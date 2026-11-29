@@ -683,8 +683,11 @@ def _remember_opentherm_connection(hass, config_entry, coordinator) -> None:
     # is unavailable. Only an explicit hub value confirms disablement.
     opentherm_data = getattr(opentherm, "json_data", None)
     explicitly_disabled = (
-        isinstance(opentherm_data, dict)
-        and opentherm_data.get("Enabled") is False
+        getattr(opentherm, "is_relay_controlled", False)
+        or (
+            isinstance(opentherm_data, dict)
+            and opentherm_data.get("Enabled") is False
+        )
     )
     if explicitly_disabled:
         if remembered:
@@ -701,7 +704,8 @@ def _remember_opentherm_connection(hass, config_entry, coordinator) -> None:
 
     boiler_parameters = getattr(opentherm, "boiler_parameters", None)
     if (
-        not hot_water_capable
+        not explicitly_disabled
+        and not hot_water_capable
         and getattr(boiler_parameters, "hw_setpoint_read_write", None) is True
     ):
         entry_data[CONF_OPENTHERM_HOT_WATER_CAPABLE] = True

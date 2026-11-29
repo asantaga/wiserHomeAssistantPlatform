@@ -25,6 +25,7 @@ def opentherm_is_detected(config_entry, opentherm) -> bool:
     """
     return bool(
         opentherm
+        and not getattr(opentherm, "is_relay_controlled", False)
         and (
             config_entry.data.get(CONF_OPENTHERM_EVER_CONNECTED, False)
             or getattr(opentherm, "connection_status", None) == "Connected"

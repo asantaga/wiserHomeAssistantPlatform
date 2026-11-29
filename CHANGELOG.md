@@ -4,6 +4,16 @@ All notable changes to the Wiser Home Assistant integration, newest release firs
 
 For releases before v3.3.5, see the [Full Change Log](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki/Full-Change-Log) on our wiki.
 
+## Unreleased
+
+### Fixed
+
+- Restore room HVAC action and heating history on explicitly relay-controlled hubs that misleadingly report OpenTherm as connected. Clear false remembered OpenTherm detection and use relay circuit feedback for circuit sensors - issue [#845](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/845).
+
+### Changed
+
+- Require `aioWiserHeatAPI` 1.7.12 for corrected relay/OpenTherm detection.
+
 ## v4.1.1
 
 ### Added

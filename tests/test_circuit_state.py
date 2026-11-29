@@ -145,6 +145,19 @@ class CircuitStateTest(unittest.TestCase):
         self.assertEqual(self.module.heating_channel_output_state(None), "Unknown")
         self.assertEqual(self.module.hot_water_output_state(None), "Unknown")
 
+    def test_explicit_relay_overrides_connected_and_remembered_opentherm(self):
+        ot = SimpleNamespace(
+            is_relay_controlled=True, enabled=False,
+            connection_status="Connected", is_configured=False,
+        )
+        for relay, expected in (("On", True), ("Off", False)):
+            with self.subTest(relay=relay):
+                channel = self._channel(relay, "Off")
+                context = {"opentherm": ot, "opentherm_detected": True}
+                self.assertTrue(self.module.heating_channel_is_available(channel, **context))
+                state = self.module.heating_channel_output_state(channel, **context)
+                self.assertIs(self.module.output_state_is_on(state), expected)
+
 
 if __name__ == "__main__":
     unittest.main()
