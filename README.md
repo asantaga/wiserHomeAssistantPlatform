@@ -20,6 +20,9 @@ For more information checkout the AMAZING community thread available on
 
 ## What's New in 4.1.1?
 
+- Rooms configured with an eligible **external temperature sensor** also get an **Temperature delta** diagnostic sensor on their room device. Its value is **external measured temperature minus Wiser measured room temperature**: a positive value means the external sensor reads warmer. It compares measurements, never the target or boosted setpoint, and supports History and long-term statistics. It becomes unavailable when either measurement is invalid, the external reading exceeds the configured stale timeout, or the hub is unavailable. Readings and freshness follow the same rules used by external temperature feedback; stale values expire within 30 seconds of that timeout. Modern Home Assistant versions convert the temperature difference correctly between °C and °F; versions without the temperature-delta device class retain °C.
+
+
 ## What's New in 4.1.0?
 
 This release expands room control, improves the Wiser interface and adds more controls for supported devices.
