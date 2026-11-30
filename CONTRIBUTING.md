@@ -152,12 +152,14 @@ integration; without that option it offers stable releases only. See
 [Adding frontend cards and panels](docs/frontend-registry.md) for the registry
 format and shared panel API.
 
-The source manifest pins the released `aioWiserHeatAPI` version. A dev-channel
-build uses the newest published API prerelease that is newer than the released
-pin; if none is available, or PyPI cannot be checked, it retains the released
+The source manifest pins an `aioWiserHeatAPI` version; dev-channel builds accept
+stable and prerelease pins. A dev-channel build uses the newest published API
+prerelease that is newer than the source pin; if none is available, or PyPI
+cannot be checked, it retains that pin. Stable-channel builds require a stable
 pin. Pass `--use-installed-api` for local testing with a manually installed API;
 this removes the API requirement from the packaged manifest so Home Assistant
-does not replace the installed version. The option cannot be combined with
+does not replace the installed version, and skips API pin validation and PyPI
+lookup. The option cannot be combined with
 `--release`. A final release package (`--release --channel stable`) always
 retains the released pin.
 

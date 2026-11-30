@@ -8,6 +8,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Fixed
 
+- Allow prerelease API pins in dev packages and skip API pin validation when using `--use-installed-api`.
 - Recognise explicitly configured OpenTherm hubs during startup outages, keeping their entities visible with unavailable circuit state until connectivity returns - issue [#846](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/846).
 - Restore room HVAC action and heating history on explicitly relay-controlled hubs that misleadingly report OpenTherm as connected. Clear false remembered OpenTherm detection and use relay circuit feedback for circuit sensors - issue [#845](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/845).
 
