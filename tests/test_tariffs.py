@@ -158,3 +158,15 @@ class TariffOptionsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(cleared["data"], {"existing": True})
         invalid = await functions.async_step_tariffs(flow, {"tariff_currency": "euros"})
         self.assertEqual(invalid["errors"], {"tariff_currency": "invalid_tariff_currency"})
+
+    async def test_websocket_reads_only_selected_hub_and_handles_unknown_hub(self):
+        hub = data(SimpleNamespace(current_price=0.21))
+        functions = load_functions("websockets.py", {"websocket_get_tariffs"}, {
+            "get_api_for_hub": lambda name: hub if name == "selected" else None,
+            "tariff_schedule_data": helpers.tariff_schedule_data,
+        })
+        connection = SimpleNamespace(send_result=Mock(), send_error=Mock())
+        await functions.websocket_get_tariffs(hub.hass, connection, {"id": 1, "hub": "selected"})
+        self.assertEqual(connection.send_result.call_args.args[1]["current_price"], 0.21)
+        await functions.websocket_get_tariffs(hub.hass, connection, {"id": 2, "hub": "other"})
+        connection.send_error.assert_called_once_with(2, "wiser error", "hub not recognised")
