@@ -1,4 +1,4 @@
-# Wiser Home Assistant Integration v4.1.1
+# Wiser Home Assistant Integration v4.1.2
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg?style=for-the-badge)](https://github.com/hacs/integration)
 [![downloads](https://shields.io/github/downloads/asantaga/wiserHomeAssistantPlatform/latest/total?style=for-the-badge)](https://github.com/asantaga/wiserHomeAssistantPlatform)
@@ -17,6 +17,12 @@ Detailed information about this integration has now been moved to our [Wiki page
 
 For more information checkout the AMAZING community thread available on
 [https://community.home-assistant.io/t/drayton-wiser-home-assistant-integration/80965](https://community.home-assistant.io/t/drayton-wiser-home-assistant-integration/80965)
+
+## What's New in 4.1.2?
+
+- **Restored heating activity on relay systems:** Fix missing room heating history and unavailable heating-channel sensors on relay-controlled hubs that incorrectly report an OpenTherm connection. Boiler control settings now take priority, restoring room heating activity and allowing channel sensors to use relay feedback or the demand on/off output - issues [#845](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/845) and [#846](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/846).
+- **OpenTherm startup reliability:** Explicitly configured OpenTherm systems remain recognised when the boiler connection is unavailable at startup. Their entities remain visible, with heating activity unknown and circuit sensors unavailable until connectivity returns. Hubs without a recognised boiler control setting retain the existing detection behaviour.
+- Updated to `aioWiserHeatAPI` 1.7.12.
 
 ## What's New in 4.1.1?
 
