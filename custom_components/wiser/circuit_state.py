@@ -24,6 +24,8 @@ def heating_channel_context(data) -> dict:
 
 
 def _uses_opentherm(opentherm, detected) -> bool:
+    if getattr(opentherm, "is_relay_controlled", False):
+        return False
     # This identifies OpenTherm at hub level, not the control source of each
     # channel. If Wiser adds supported multi-channel OpenTherm or mixed
     # OpenTherm/relay configurations, replace this assumption with explicit

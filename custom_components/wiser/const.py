@@ -9,11 +9,13 @@ from enum import StrEnum
 import json
 from pathlib import Path
 
-VERSION = "4.1.1b0"
+VERSION = "4.1.2b0"
 DOMAIN = "wiser"
 CONF_LEGACY_NAMING = "legacy_naming"
 DATA_WISER_CONFIG = "wiser_config"
 URL_BASE = "/wiser"
+CONF_LOAD_DASHBOARD_CARDS = "load_dashboard_cards"
+CONF_PRE_CACHE_RESOURCE_IMAGES = "pre_cache_resource_images"
 CONF_SHOW_WISER_SIDEBAR = "show_wiser_sidebar"
 CONF_WISER_CLIMATE_CONTROLS = "wiser_climate_controls"
 WISER_CLIMATE_CONTROLS_MIN_HA_VERSION = (2026, 7)

@@ -22,8 +22,8 @@ API_PACKAGE = "aioWiserHeatAPI"
 API_RELEASES_URL = "https://pypi.org/pypi/aioWiserHeatAPI/json"
 
 
-def api_requirement(manifest):
-    """Return the released API requirement and its position."""
+def api_requirement(manifest, *, allow_prerelease=False):
+    """Return the pinned API requirement and validate it for the channel."""
     requirements = manifest.get("requirements", [])
     matches = [
         index
@@ -39,7 +39,7 @@ def api_requirement(manifest):
     if not requirement.startswith(prefix):
         raise ValueError(f"Expected a released {API_PACKAGE} version pin")
     version = Version(requirement.removeprefix(prefix))
-    if version.is_prerelease or version.is_devrelease:
+    if version.is_devrelease or (version.is_prerelease and not allow_prerelease):
         raise ValueError(f"Expected a stable {API_PACKAGE} version pin")
     return requirements, matches[0], version
 
@@ -79,16 +79,21 @@ def set_api_requirement(
         raise ValueError("--use-installed-api cannot be combined with --release")
 
     manifest = json.loads(manifest_path.read_text("utf-8"))
-    requirements, index, released_version = api_requirement(manifest)
-
     if use_installed_api:
         # Explicit local testing uses whichever API is already installed.
-        requirements.pop(index)
-    elif channel == "dev":
-        # Dev builds prefer a published API prerelease. If none is available
-        # (or PyPI is unavailable), retain the released version pin.
-        if prerelease := latest_api_prerelease(released_version):
-            requirements[index] = f"{API_PACKAGE}=={prerelease}"
+        manifest["requirements"] = [
+            requirement for requirement in manifest.get("requirements", [])
+            if not requirement.startswith(API_PACKAGE)
+        ]
+    else:
+        requirements, index, pinned_version = api_requirement(
+            manifest, allow_prerelease=channel == "dev"
+        )
+        if channel == "dev":
+            # Prefer a newer published API prerelease, retaining the source pin
+            # if none is available or PyPI cannot be checked.
+            if prerelease := latest_api_prerelease(pinned_version):
+                requirements[index] = f"{API_PACKAGE}=={prerelease}"
 
     manifest_path.write_text(f"{json.dumps(manifest, indent=2)}\n", encoding="utf-8")
 
