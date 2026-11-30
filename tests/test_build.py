@@ -184,6 +184,60 @@ class BuildTest(unittest.TestCase):
             ["aioWiserHeatAPI==1.7.7"],
         )
 
+    def test_dev_build_accepts_beta_pin_and_selects_newer_prerelease(self):
+        path = self.source / "manifest.json"
+        manifest = json.loads(path.read_text())
+        manifest["requirements"] = ["aioWiserHeatAPI==1.7.12b0"]
+        path.write_text(json.dumps(manifest))
+        original = path.read_bytes()
+        for explicit_release in (False, True):
+            for selected in (None, BUILD.Version("1.7.12b1")):
+                with self.subTest(release=explicit_release, selected=selected):
+                    with patch.object(FETCH, "list_releases", return_value=[]), patch.object(
+                        BUILD, "latest_api_prerelease", return_value=selected
+                    ) as lookup:
+                        BUILD.build(
+                            self.source, self.output, self.root, "dev",
+                            CARD_REPOSITORIES, release=explicit_release,
+                        )
+                    lookup.assert_called_once_with(BUILD.Version("1.7.12b0"))
+                    self.assertEqual(
+                        self.packaged_manifest()["requirements"],
+                        [f"aioWiserHeatAPI=={selected or '1.7.12b0'}"],
+                    )
+                    self.assertEqual(path.read_bytes(), original)
+
+    def test_installed_api_skips_beta_pin_validation_and_pypi(self):
+        path = self.source / "manifest.json"
+        manifest = json.loads(path.read_text())
+        manifest["requirements"] = ["aioWiserHeatAPI==1.7.12b0", "other==1.0"]
+        path.write_text(json.dumps(manifest))
+        original = path.read_bytes()
+        for channel in ("dev", "stable"):
+            with self.subTest(channel=channel):
+                with patch.object(FETCH, "list_releases", return_value=[]), patch.object(
+                    BUILD, "api_requirement"
+                ) as validate, patch.object(BUILD, "urlopen") as pypi:
+                    BUILD.build(
+                        self.source, self.output, self.root, channel,
+                        CARD_REPOSITORIES, use_installed_api=True,
+                    )
+                validate.assert_not_called()
+                pypi.assert_not_called()
+                self.assertEqual(self.packaged_manifest()["requirements"], ["other==1.0"])
+                self.assertEqual(path.read_bytes(), original)
+
+    def test_stable_build_still_rejects_beta_api_pin(self):
+        path = self.source / "manifest.json"
+        manifest = json.loads(path.read_text())
+        manifest["requirements"] = ["aioWiserHeatAPI==1.7.12b0"]
+        path.write_text(json.dumps(manifest))
+        with self.assertRaisesRegex(ValueError, "Expected a stable"):
+            BUILD.build(
+                self.source, self.output, self.root, "stable", CARD_REPOSITORIES
+            )
+        self.assertFalse(self.output.exists())
+
     def test_release_build_rejects_installed_api_flag(self):
         with self.assertRaisesRegex(
             ValueError, "--use-installed-api cannot be combined with --release"

@@ -116,6 +116,9 @@ class CircuitStateTest(unittest.TestCase):
             None,
             SimpleNamespace(enabled=True, connection_status="Disconnected"),
             SimpleNamespace(enabled=False, connection_status="Connected"),
+            SimpleNamespace(
+                is_configured=True, enabled=False, connection_status="Disconnected"
+            ),
         ):
             with self.subTest(opentherm=ot):
                 channel = self._channel("On", "On")
@@ -127,6 +130,16 @@ class CircuitStateTest(unittest.TestCase):
                     self.module.heating_channel_output_state(channel, **context),
                     "Unknown",
                 )
+
+    def test_explicit_opentherm_startup_outage_without_remembered_connection(self):
+        channel = self._channel("On", "On")
+        ot = SimpleNamespace(
+            is_configured=True, enabled=False, connection_status="Disconnected"
+        )
+        self.assertFalse(self.module.heating_channel_is_available(channel, ot))
+        self.assertEqual(
+            self.module.heating_channel_output_state(channel, ot), "Unknown"
+        )
 
     def test_persisted_detection_is_used_even_without_boiler_object(self):
         data = SimpleNamespace(
@@ -144,6 +157,19 @@ class CircuitStateTest(unittest.TestCase):
     def test_missing_circuits_are_unknown(self):
         self.assertEqual(self.module.heating_channel_output_state(None), "Unknown")
         self.assertEqual(self.module.hot_water_output_state(None), "Unknown")
+
+    def test_explicit_relay_overrides_connected_and_remembered_opentherm(self):
+        ot = SimpleNamespace(
+            is_relay_controlled=True, enabled=False,
+            connection_status="Connected", is_configured=False,
+        )
+        for relay, expected in (("On", True), ("Off", False)):
+            with self.subTest(relay=relay):
+                channel = self._channel(relay, "Off")
+                context = {"opentherm": ot, "opentherm_detected": True}
+                self.assertTrue(self.module.heating_channel_is_available(channel, **context))
+                state = self.module.heating_channel_output_state(channel, **context)
+                self.assertIs(self.module.output_state_is_on(state), expected)
 
 
 if __name__ == "__main__":

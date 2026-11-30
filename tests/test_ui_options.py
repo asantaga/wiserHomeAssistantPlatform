@@ -204,6 +204,30 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             functions.opentherm_is_detected(SimpleNamespace(data={}), None)
         )
 
+    def test_configured_opentherm_startup_outage_keeps_entities_visible(self):
+        sync_registry = Mock()
+        self.namespace["_sync_opentherm_entity_registry"] = sync_registry
+        functions = load_functions(
+            "__init__.py", {"_remember_opentherm_connection"}, self.namespace
+        )
+        detection = load_functions(
+            "opentherm_detection.py", {"opentherm_is_detected"}, self.namespace
+        )
+        entry = SimpleNamespace(data={"host": "wiser.local"})
+        update = Mock()
+        hass = SimpleNamespace(config_entries=SimpleNamespace(async_update_entry=update))
+        ot = SimpleNamespace(
+            is_configured=True, enabled=False,
+            connection_status="Disconnected", json_data={},
+        )
+        coordinator = SimpleNamespace(
+            wiserhub=SimpleNamespace(system=SimpleNamespace(opentherm=ot))
+        )
+        self.assertTrue(detection.opentherm_is_detected(entry, ot))
+        functions._remember_opentherm_connection(hass, entry, coordinator)
+        update.assert_not_called()
+        sync_registry.assert_called_once_with(hass, entry, coordinator, detected=True)
+
     def test_first_opentherm_connection_is_remembered_once(self):
         sync_registry = Mock()
         self.namespace["_sync_opentherm_entity_registry"] = sync_registry
@@ -446,6 +470,33 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         sync_registry.assert_called_once_with(
             hass, entry, coordinator, detected=False
         )
+
+    def test_explicit_relay_clears_false_detection_without_endpoint_data(self):
+        sync_registry = Mock()
+        self.namespace["_sync_opentherm_entity_registry"] = sync_registry
+        functions = load_functions(
+            "__init__.py", {"_remember_opentherm_connection"}, self.namespace
+        )
+        detection = load_functions(
+            "opentherm_detection.py", {"opentherm_is_detected"}, self.namespace
+        )
+        update = Mock()
+        hass = SimpleNamespace(config_entries=SimpleNamespace(async_update_entry=update))
+        entry = SimpleNamespace(data={
+            "host": "wiser.local", "opentherm_ever_connected": True,
+            "opentherm_hot_water_capable": True,
+        })
+        ot = SimpleNamespace(
+            is_relay_controlled=True, enabled=False,
+            connection_status="Connected", json_data={},
+        )
+        coordinator = SimpleNamespace(
+            wiserhub=SimpleNamespace(system=SimpleNamespace(opentherm=ot))
+        )
+        self.assertFalse(detection.opentherm_is_detected(entry, ot))
+        functions._remember_opentherm_connection(hass, entry, coordinator)
+        update.assert_called_once_with(entry, data={"host": "wiser.local"})
+        sync_registry.assert_called_once_with(hass, entry, coordinator, detected=False)
 
     def test_missing_opentherm_data_preserves_remembered_capabilities(self):
         """An endpoint outage must not look like explicit disablement."""
