@@ -116,6 +116,9 @@ class CircuitStateTest(unittest.TestCase):
             None,
             SimpleNamespace(enabled=True, connection_status="Disconnected"),
             SimpleNamespace(enabled=False, connection_status="Connected"),
+            SimpleNamespace(
+                is_configured=True, enabled=False, connection_status="Disconnected"
+            ),
         ):
             with self.subTest(opentherm=ot):
                 channel = self._channel("On", "On")
@@ -127,6 +130,16 @@ class CircuitStateTest(unittest.TestCase):
                     self.module.heating_channel_output_state(channel, **context),
                     "Unknown",
                 )
+
+    def test_explicit_opentherm_startup_outage_without_remembered_connection(self):
+        channel = self._channel("On", "On")
+        ot = SimpleNamespace(
+            is_configured=True, enabled=False, connection_status="Disconnected"
+        )
+        self.assertFalse(self.module.heating_channel_is_available(channel, ot))
+        self.assertEqual(
+            self.module.heating_channel_output_state(channel, ot), "Unknown"
+        )
 
     def test_persisted_detection_is_used_even_without_boiler_object(self):
         data = SimpleNamespace(

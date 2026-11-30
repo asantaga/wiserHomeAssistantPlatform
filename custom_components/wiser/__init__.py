@@ -713,7 +713,11 @@ def _remember_opentherm_connection(hass, config_entry, coordinator) -> None:
     if entry_data != config_entry.data:
         hass.config_entries.async_update_entry(config_entry, data=entry_data)
 
-    detected = bool(opentherm and remembered)
+    detected = bool(
+        opentherm
+        and not getattr(opentherm, "is_relay_controlled", False)
+        and (remembered or getattr(opentherm, "is_configured", False))
+    )
     if getattr(coordinator, "_wiser_opentherm_detected", None) is detected:
         return
 
