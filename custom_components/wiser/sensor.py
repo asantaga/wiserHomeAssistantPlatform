@@ -87,6 +87,7 @@ from .opentherm import (
     relative_modulation_level as _relative_modulation_level,
 )
 from .opentherm_detection import opentherm_is_detected
+from .tariffs import tariff_currency, tariff_price_unit, tariff_schedule_data
 from .temperature import room_target_temperature
 
 _LOGGER = logging.getLogger(__name__)
@@ -1726,15 +1727,6 @@ class WiserRoomScheduledSetpointSensor(WiserSensor):
 class WiserTariffSensor(WiserSensor):
     """Expose energy tariff summaries and interval schedules."""
 
-    _TARIFF_KEYS = {
-        "daily_average": "daily_average",
-        "daily_average_100_multiplier": "daily_averagex100",
-        "current_price": "current_price",
-        "current_price_100_multiplier": "current_pricex100",
-        "forecast": "forecast",
-        "current_day": "current_day",
-    }
-
     def __init__(self, data, tariff_key: str) -> None:
         super().__init__(
             data,
@@ -1751,33 +1743,37 @@ class WiserTariffSensor(WiserSensor):
             self._data, "sensor", f"energy_tariff_{self._tariff_key}", 0
         )
 
-    def _update_state(self) -> None:
-        tariffs = getattr(self._data.wiserhub, "tariffs", None)
-        energy_tariff = getattr(tariffs, "energy_tariff", None) if tariffs else None
-        if energy_tariff is None:
-            self._state = None
-            self._attr_extra_state_attributes = {}
-            return
-
-        api_key = self._TARIFF_KEYS[self._tariff_key]
-        value = getattr(energy_tariff, api_key, None)
+    @property
+    def native_unit_of_measurement(self):
+        """Use HA currency (or the override), without converting hub prices."""
         if self._tariff_key in ("forecast", "current_day"):
-            intervals = []
-            for interval in getattr(value, "all", value) or ():
-                item = {
-                    "id": getattr(interval, "id", None),
-                    "from": getattr(interval, "begin", None),
-                    "to": getattr(interval, "end", None),
-                    "price": getattr(interval, "price", None),
-                }
-                intervals.append(
-                    {key: val for key, val in item.items() if val is not None}
-                )
-            self._attr_extra_state_attributes = {"intervals": intervals}
-            self._state = intervals[0].get("price") if intervals else None
+            return None  # The interval-count unit is translated in the catalogue.
+        multiplier = 100 if self._tariff_key.endswith("100_multiplier") else 1
+        return tariff_price_unit(tariff_currency(self._data), multiplier)
+
+    @property
+    def state_class(self):
+        """Only current prices represent a measurement at the current time."""
+        if self._tariff_key in ("current_price", "current_price_100_multiplier"):
+            return SensorStateClass.MEASUREMENT
+        return None
+
+    def _update_state(self) -> None:
+        snapshot = tariff_schedule_data(self._data)
+        if self._tariff_key in ("forecast", "current_day"):
+            intervals = snapshot[self._tariff_key]
+            self._state = len(intervals) if snapshot["available"] else None
+            self._attr_extra_state_attributes = {
+                "intervals": intervals,
+                "currency": snapshot["currency"],
+                "price_unit": snapshot["unit"],
+            }
         else:
-            self._state = value
-            self._attr_extra_state_attributes = {}
+            self._state = snapshot[self._tariff_key]
+            self._attr_extra_state_attributes = {
+                "currency": snapshot["currency"],
+                "price_multiplier": 100 if self._tariff_key.endswith("100_multiplier") else 1,
+            }
 
     @callback
     def _handle_coordinator_update(self) -> None:

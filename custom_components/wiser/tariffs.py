@@ -1,0 +1,120 @@
+"""Currency labels and read-only tariff data shared by sensors and the frontend."""
+
+from datetime import UTC, datetime
+import math
+import re
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+
+TARIFF_CURRENCY_OPTION = "tariff_currency"
+TARIFF_PRICE_KEYS = {
+    "daily_average": "daily_average",
+    "daily_average_100_multiplier": "daily_averagex100",
+    "current_price": "current_price",
+    "current_price_100_multiplier": "current_pricex100",
+}
+
+
+def normalize_tariff_currency(value):
+    """Normalize an optional three-letter currency code without converting prices."""
+    if not isinstance(value, str):
+        return None
+    value = value.strip().upper()
+    return value if re.fullmatch(r"[A-Z]{3}", value) else None
+
+
+def tariff_currency(data, hass=None):
+    """Use the hub override, falling back to Home Assistant's current currency."""
+    override = normalize_tariff_currency(getattr(data, "tariff_currency_override", None))
+    hass = hass or getattr(data, "hass", None)
+    return override or normalize_tariff_currency(
+        getattr(getattr(hass, "config", None), "currency", None)
+    )
+
+
+def tariff_price_unit(currency, multiplier=1):
+    """Label original prices and their x100 presentation without changing values."""
+    if not currency:
+        return None
+    if multiplier == 100:
+        # x100 is not necessarily a minor currency unit (for example, JPY).
+        return {"EUR": "ct/kWh", "GBP": "p/kWh", "USD": "¢/kWh"}.get(
+            currency, f"{currency}/100 kWh"
+        )
+    return f"{currency}/kWh"
+
+
+def _price(value):
+    """Keep finite numeric prices, including zero and negative values."""
+    return (
+        value if isinstance(value, (int, float))
+        and not isinstance(value, bool) and math.isfinite(value) else None
+    )
+
+
+def _zone(name):
+    """Resolve an IANA timezone, leaving unknown hub identifiers unavailable."""
+    try:
+        return ZoneInfo(name) if isinstance(name, str) else None
+    except (ValueError, ZoneInfoNotFoundError):
+        return None
+
+
+def _timestamp(value, timezone):
+    """Normalize hub-local or offset-aware interval boundaries to UTC."""
+    if not isinstance(value, str):
+        return None
+    try:
+        parsed = datetime.fromisoformat(value)
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone)
+            # Do not silently turn a nonexistent DST wall time into another time.
+            if parsed.astimezone(UTC).astimezone(timezone).replace(tzinfo=None) != parsed.replace(tzinfo=None):
+                return None
+        return parsed.astimezone(UTC)
+    except (ValueError, OverflowError):
+        return None
+
+
+def _intervals(collection, timezone):
+    """Serialize valid intervals without mutating the API's data structures."""
+    output = []
+    for interval in getattr(collection, "all", collection) or ():
+        start = _timestamp(getattr(interval, "begin", None), timezone)
+        end = _timestamp(getattr(interval, "end", None), timezone)
+        price = _price(getattr(interval, "price", None))
+        if start is None or end is None or end <= start or price is None:
+            continue
+        item = {"from": start.isoformat(), "to": end.isoformat(), "price": price}
+        if (identifier := getattr(interval, "id", None)) is not None:
+            item["id"] = identifier
+        output.append(item)
+    return sorted(output, key=lambda item: item["from"])
+
+
+def tariff_schedule_data(data, hass=None):
+    """Return a read-only, hub-scoped tariff snapshot for sensors and schedules."""
+    hass = hass or getattr(data, "hass", None)
+    config = getattr(hass, "config", None)
+    display_zone = _zone(getattr(config, "time_zone", None)) or ZoneInfo("UTC")
+    system = data.wiserhub.system
+    hub_zone = _zone(getattr(system, "timezone_identifier", None)) or display_zone
+    tariffs = getattr(data.wiserhub, "tariffs", None)
+    energy = getattr(tariffs, "energy_tariff", None)
+    currency = tariff_currency(data, hass)
+    output = {
+        "hub": system.name,
+        "currency": currency,
+        "unit": tariff_price_unit(currency),
+        "time_zone": display_zone.key,
+        **{key: _price(getattr(energy, attribute, None))
+           for key, attribute in TARIFF_PRICE_KEYS.items()},
+        "current_day": _intervals(getattr(energy, "current_day", None), hub_zone),
+        "forecast": _intervals(getattr(energy, "forecast", None), hub_zone),
+    }
+    output["available"] = bool(
+        getattr(data, "last_update_success", True)
+        and (any(output[key] is not None for key in TARIFF_PRICE_KEYS)
+             or output["current_day"] or output["forecast"])
+    )
+    return output
