@@ -544,10 +544,10 @@
         "name": "Heure d’été"
       },
       "summer_comfort_enabled": {
-        "name": "Confort d’été activé"
+        "name": "Confort d’été"
       },
       "seasonal_comfort_enabled": {
-        "name": "Confort saisonnier activé"
+        "name": "Confort saisonnier"
       },
       "window_detection": {
         "name": "Détection de fenêtre"

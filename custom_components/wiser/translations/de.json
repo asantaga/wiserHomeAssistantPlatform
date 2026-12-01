@@ -544,10 +544,10 @@
         "name": "Sommerzeit"
       },
       "summer_comfort_enabled": {
-        "name": "Sommerkomfort aktiviert"
+        "name": "Sommerkomfort"
       },
       "seasonal_comfort_enabled": {
-        "name": "Saisonaler Komfort aktiviert"
+        "name": "Saisonaler Komfort"
       },
       "window_detection": {
         "name": "Fenstererkennung"

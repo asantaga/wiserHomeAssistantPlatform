@@ -530,10 +530,10 @@
         "name": "Zomertijd"
       },
       "summer_comfort_enabled": {
-        "name": "Zomercomfort ingeschakeld"
+        "name": "Zomercomfort"
       },
       "seasonal_comfort_enabled": {
-        "name": "Seizoenscomfort ingeschakeld"
+        "name": "Seizoenscomfort"
       },
       "window_detection": {
         "name": "Raamdetectie"

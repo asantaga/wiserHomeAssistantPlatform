@@ -544,10 +544,10 @@
         "name": "Daylight saving"
       },
       "summer_comfort_enabled": {
-        "name": "Summer comfort enabled"
+        "name": "Summer comfort"
       },
       "seasonal_comfort_enabled": {
-        "name": "Seasonal comfort enabled"
+        "name": "Seasonal comfort"
       },
       "window_detection": {
         "name": "Window detection"

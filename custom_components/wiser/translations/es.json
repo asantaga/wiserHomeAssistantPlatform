@@ -530,10 +530,10 @@
         "name": "Horario de verano"
       },
       "summer_comfort_enabled": {
-        "name": "Confort de verano habilitado"
+        "name": "Confort de verano"
       },
       "seasonal_comfort_enabled": {
-        "name": "Confort estacional habilitado"
+        "name": "Confort estacional"
       },
       "window_detection": {
         "name": "Detección de ventana"

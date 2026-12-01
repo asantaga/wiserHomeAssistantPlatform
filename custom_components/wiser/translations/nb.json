@@ -530,10 +530,10 @@
         "name": "Sommertid"
       },
       "summer_comfort_enabled": {
-        "name": "Sommerkomfort aktivert"
+        "name": "Sommerkomfort"
       },
       "seasonal_comfort_enabled": {
-        "name": "Sesongkomfort aktivert"
+        "name": "Sesongkomfort"
       },
       "window_detection": {
         "name": "Vindusregistrering"
