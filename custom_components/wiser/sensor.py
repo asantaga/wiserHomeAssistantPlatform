@@ -87,6 +87,7 @@ from .opentherm import (
     relative_modulation_level as _relative_modulation_level,
 )
 from .opentherm_detection import opentherm_is_detected
+from .optional_entities import sync_optional_entities
 from .tariffs import (
     TARIFF_SENSOR_KEYS,
     reported_tariff_sensor_keys,
@@ -201,30 +202,28 @@ def _external_temperature_delta_sensors(hass, config_entry, data):
 
 
 def _tariff_sensors(hass, config_entry, data, async_add_entities):
-    """Add each metric only after real data arrives, including on later updates."""
-    discovered = set()
+    """Register every metric, enabling it only once valid tariff data arrives."""
+    sensors = [WiserTariffSensor(data, key) for key in TARIFF_SENSOR_KEYS]
+    supported = reported_tariff_sensor_keys(data)
 
-    def discover(reported):
-        sensors = []
-        for key in TARIFF_SENSOR_KEYS:
-            if key not in reported or key in discovered:
-                continue
-            sensors.append(WiserTariffSensor(data, key))
-            discovered.add(key)
-        return sensors
+    def sync_support():
+        sync_optional_entities(
+            hass, config_entry, sensors, "sensor",
+            lambda entity: entity._tariff_key in supported,
+        )
 
-    reported = reported_tariff_sensor_keys(data)
+    sync_support()
 
     @callback
-    def add_new_tariffs():
-        if len(discovered) == len(TARIFF_SENSOR_KEYS):
-            return
-        sensors = discover(reported_tariff_sensor_keys(data))
-        if sensors:
-            async_add_entities(sensors, True)
+    def enable_new_tariffs():
+        # Missing readings after discovery are an outage, not lost capability.
+        reported = reported_tariff_sensor_keys(data)
+        if reported - supported:
+            supported.update(reported)
+            sync_support()
 
-    config_entry.async_on_unload(data.async_add_listener(add_new_tariffs))
-    return discover(reported)
+    config_entry.async_on_unload(data.async_add_listener(enable_new_tariffs))
+    return sensors
 
 
 async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entities):

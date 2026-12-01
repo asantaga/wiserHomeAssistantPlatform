@@ -226,61 +226,65 @@ class _TariffDiscoveryFixture:
 
 
 class TariffDiscoveryTest(_TariffDiscoveryFixture, unittest.TestCase):
-    def test_empty_api_placeholders_never_create_sensors(self):
+    def test_empty_api_placeholders_register_all_metrics_disabled(self):
         for energy in (None, SimpleNamespace(), SimpleNamespace(current_price=None),
                        SimpleNamespace(current_price=False, current_day=[], forecast=[])):
             with self.subTest(energy=energy):
                 self.hub.wiserhub.tariffs.energy_tariff = energy
-                self.assertEqual(self.setup_sensors(), [])
+                sensors = self.setup_sensors()
+                self.assertEqual(len(sensors), 6)
+                self.assertTrue(all(not sensor._attr_entity_registry_enabled_default for sensor in sensors))
         self.add_entities.assert_not_called()
 
-    def test_only_reported_metrics_are_created_including_zero_negative_and_intervals(self):
+    def test_only_reported_metrics_are_enabled_including_zero_negative_and_intervals(self):
         self.hub.wiserhub.tariffs.energy_tariff = SimpleNamespace(
             current_price=0, daily_average=-0.05, forecast=[interval(price=-0.1)],
             current_pricex100=float("nan"), current_day=[]
         )
         sensors = self.setup_sensors()
-        self.assertEqual({sensor._tariff_key for sensor in sensors},
+        enabled = [sensor for sensor in sensors if sensor._attr_entity_registry_enabled_default]
+        self.assertEqual({sensor._tariff_key for sensor in enabled},
                          {"current_price", "daily_average", "forecast"})
-        self.assertTrue(all(sensor.available for sensor in sensors))
+        self.assertTrue(all(sensor.available for sensor in enabled))
 
-    def test_late_support_is_discovered_once_and_new_metrics_can_follow(self):
-        self.assertEqual(self.setup_sensors(), [])
+    def test_late_support_enables_existing_entities_without_duplicates(self):
+        entry = self.register("current_price", disabled_by="integration")
+        sensors = self.setup_sensors()
         self.refresh(SimpleNamespace(current_price=0))
-        self.add_entities.assert_called_once()
-        sensors, update_before_add = self.add_entities.call_args.args
-        self.assertEqual([sensor._tariff_key for sensor in sensors], ["current_price"])
-        self.assertTrue(update_before_add)
+        self.registry.async_update_entity.assert_called_once_with(entry.entity_id, disabled_by=None)
+        self.assertTrue(next(sensor for sensor in sensors if sensor._tariff_key == "current_price")._attr_entity_registry_enabled_default)
+        self.registry.reset_mock()
         self.refresh(SimpleNamespace(current_price=0))
-        self.assertEqual(self.add_entities.call_count, 1)
+        self.registry.async_update_entity.assert_not_called()
         self.refresh(SimpleNamespace(current_price=0.25, current_pricex100=25))
-        self.assertEqual(self.add_entities.call_count, 2)
-        self.assertEqual([sensor._tariff_key for sensor in self.add_entities.call_args.args[0]],
-                         ["current_price_100_multiplier"])
+        self.assertTrue(next(sensor for sensor in sensors if sensor._tariff_key == "current_price_100_multiplier")._attr_entity_registry_enabled_default)
+        self.add_entities.assert_not_called()
 
     def test_invalid_data_does_not_prove_support(self):
-        self.setup_sensors()
+        sensors = self.setup_sensors()
         self.refresh(SimpleNamespace(current_price=float("inf"), daily_average=True,
                                      current_day=[interval(start="invalid")]))
+        self.assertTrue(all(not sensor._attr_entity_registry_enabled_default for sensor in sensors))
         self.add_entities.assert_not_called()
 
-    def test_outage_does_not_discover_stale_values_and_recovers_later(self):
-        self.setup_sensors()
+    def test_outage_does_not_enable_stale_values_and_recovers_later(self):
+        sensors = self.setup_sensors()
         self.hub.last_update_success = False
         self.refresh(SimpleNamespace(current_price=0.25))
-        self.add_entities.assert_not_called()
+        self.assertTrue(all(not sensor._attr_entity_registry_enabled_default for sensor in sensors))
         self.hub.last_update_success = True
         self.refresh(SimpleNamespace(current_price=0.25))
-        self.add_entities.assert_called_once()
+        self.assertTrue(next(sensor for sensor in sensors if sensor._tariff_key == "current_price")._attr_entity_registry_enabled_default)
 
-    def test_discovered_sensor_survives_missing_data_without_unknown_or_recreation(self):
+    def test_supported_sensor_survives_missing_data_without_disablement(self):
         self.hub.wiserhub.tariffs.energy_tariff = SimpleNamespace(current_price=0.25)
-        sensor, = self.setup_sensors()
+        sensor = next(sensor for sensor in self.setup_sensors() if sensor._tariff_key == "current_price")
         sensor.async_write_ha_state = Mock()
         self.refresh(None)
         sensor._handle_coordinator_update()
         self.assertFalse(sensor.available)
         self.assertIsNone(sensor.native_value)
+        self.assertTrue(sensor._attr_entity_registry_enabled_default)
         self.registry.async_remove.assert_not_called()
         self.refresh(SimpleNamespace(current_price=-0.05))
         sensor._handle_coordinator_update()
@@ -295,6 +299,18 @@ class TariffDiscoveryTest(_TariffDiscoveryFixture, unittest.TestCase):
         self.assertEqual(entry.disabled_by, "user")
         self.registry.async_update_entity.assert_not_called()
         self.registry.async_remove.assert_not_called()
+
+    def test_existing_unsupported_entity_is_disabled_without_deletion(self):
+        entry = self.register("current_price")
+        self.setup_sensors()
+        self.registry.async_update_entity.assert_called_once_with(entry.entity_id, disabled_by="integration")
+        self.registry.async_remove.assert_not_called()
+        self.hass.states.async_remove.assert_not_called()
+
+    def test_other_hub_entries_are_not_changed(self):
+        self.register("current_price", owner="other")
+        self.setup_sensors()
+        self.registry.async_update_entity.assert_not_called()
 
     def test_discovery_listener_is_registered_for_unload_cleanup(self):
         self.setup_sensors()
