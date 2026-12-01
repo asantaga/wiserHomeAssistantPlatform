@@ -201,7 +201,7 @@ def _external_temperature_delta_sensors(hass, config_entry, data):
     return sensors
 
 
-def _tariff_sensors(hass, config_entry, data, async_add_entities):
+def _tariff_sensors(hass, config_entry, data):
     """Register every metric, enabling it only once valid tariff data arrives."""
     sensors = [WiserTariffSensor(data, key) for key in TARIFF_SENSOR_KEYS]
     supported = reported_tariff_sensor_keys(data)
@@ -321,7 +321,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     _LOGGER.debug("Setting up Cloud sensor")
     wiser_sensors.append(WiserSystemCloudSensor(data, sensor_type="Cloud"))
 
-    wiser_sensors.extend(_tariff_sensors(hass, config_entry, data, async_add_entities))
+    wiser_sensors.extend(_tariff_sensors(hass, config_entry, data))
 
     # Add operation sensor
     _LOGGER.debug("Setting up Heating Operation Mode sensor")

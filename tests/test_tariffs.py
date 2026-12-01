@@ -257,7 +257,7 @@ class _TariffDiscoveryFixture:
         return entry
 
     def setup_sensors(self):
-        return self.module._tariff_sensors(self.hass, self.entry, self.hub, self.add_entities)
+        return self.module._tariff_sensors(self.hass, self.entry, self.hub)
 
     def refresh(self, energy):
         self.hub.wiserhub.tariffs.energy_tariff = energy
