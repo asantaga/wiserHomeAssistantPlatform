@@ -1787,7 +1787,7 @@ class WiserTariffSensor(WiserSensor):
         snapshot = tariff_schedule_data(self._data)
         if self._tariff_key in ("forecast", "current_day"):
             intervals = snapshot[self._tariff_key]
-            self._state = len(intervals) if snapshot["available"] else None
+            self._state = len(intervals) if snapshot["available"] and intervals else None
             self._attr_extra_state_attributes = {
                 "intervals": intervals,
                 "currency": snapshot["currency"],

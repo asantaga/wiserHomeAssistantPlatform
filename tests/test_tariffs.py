@@ -141,6 +141,46 @@ class TariffSensorTest(unittest.TestCase):
         self.assertIsNone(sensor.native_value)
         self.assertEqual(sensor._attr_extra_state_attributes["intervals"], [])
 
+    def test_missing_schedule_intervals_are_unavailable_with_other_live_tariffs(self):
+        for key, other_key in (("forecast", "current_day"), ("current_day", "forecast")):
+            for missing in ("absent", None, [], [interval(start="invalid")]):
+                with self.subTest(key=key, missing=missing):
+                    hub = data(SimpleNamespace(current_price=0, **{key: [interval()]}))
+                    sensor = self.module.WiserTariffSensor(hub, key)
+                    sensor.async_write_ha_state = Mock()
+                    unique_id = sensor.unique_id
+                    self.assertEqual(sensor.native_value, 1)
+                    self.assertTrue(sensor.available)
+
+                    values = {"current_price": 0, other_key: [interval(price=-0.1)]}
+                    if missing != "absent":
+                        values[key] = missing
+                    hub.wiserhub.tariffs.energy_tariff = SimpleNamespace(**values)
+                    sensor._handle_coordinator_update()
+                    self.assertIsNone(sensor.native_value)
+                    self.assertFalse(sensor.available)
+                    self.assertEqual(sensor._attr_extra_state_attributes["intervals"], [])
+                    self.assertEqual(sensor.unique_id, unique_id)
+
+                    values[key] = [interval(price=-0.05)]
+                    hub.wiserhub.tariffs.energy_tariff = SimpleNamespace(**values)
+                    sensor._handle_coordinator_update()
+                    self.assertEqual(sensor.native_value, 1)
+                    self.assertTrue(sensor.available)
+                    self.assertEqual(sensor.unique_id, unique_id)
+                    self.assertEqual(sensor._attr_extra_state_attributes["intervals"][0]["price"], -0.05)
+
+    def test_schedule_sensor_is_unavailable_during_hub_outage(self):
+        for key in ("forecast", "current_day"):
+            with self.subTest(key=key):
+                hub = data(SimpleNamespace(**{key: [interval()]}))
+                sensor = self.module.WiserTariffSensor(hub, key)
+                self.assertTrue(sensor.available)
+                hub.last_update_success = False
+                sensor._update_state()
+                self.assertIsNone(sensor.native_value)
+                self.assertFalse(sensor.available)
+
 
 class TariffOptionsTest(unittest.IsolatedAsyncioTestCase):
     async def test_override_saves_normalized_currency_and_blank_restores_ha(self):
@@ -290,6 +330,22 @@ class TariffDiscoveryTest(_TariffDiscoveryFixture, unittest.TestCase):
         sensor._handle_coordinator_update()
         self.assertTrue(sensor.available)
         self.assertEqual(sensor.native_value, -0.05)
+        self.add_entities.assert_not_called()
+
+    def test_supported_schedule_stays_enabled_when_its_intervals_disappear(self):
+        self.register("forecast")
+        self.hub.wiserhub.tariffs.energy_tariff = SimpleNamespace(
+            current_price=0, forecast=[interval()]
+        )
+        sensor = next(sensor for sensor in self.setup_sensors() if sensor._tariff_key == "forecast")
+        sensor.async_write_ha_state = Mock()
+        self.refresh(SimpleNamespace(current_price=0))
+        sensor._handle_coordinator_update()
+        self.assertTrue(sensor._attr_entity_registry_enabled_default)
+        self.assertIsNone(sensor.native_value)
+        self.assertFalse(sensor.available)
+        self.registry.async_update_entity.assert_not_called()
+        self.registry.async_remove.assert_not_called()
         self.add_entities.assert_not_called()
 
     def test_user_disabled_entries_are_not_overridden(self):
