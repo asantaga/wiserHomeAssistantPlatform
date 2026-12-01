@@ -530,10 +530,10 @@
         "name": "Nyári időszámítás"
       },
       "summer_comfort_enabled": {
-        "name": "Nyári komfort"
+        "name": "Nyári komfort mód"
       },
       "seasonal_comfort_enabled": {
-        "name": "Szezonális komfort"
+        "name": "Szezonális komfort mód"
       },
       "window_detection": {
         "name": "Ablaknyitás-érzékelés"
