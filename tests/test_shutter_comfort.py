@@ -17,7 +17,9 @@ class ShutterComfortTest(unittest.TestCase):
         const.DOMAIN = "wiser"
         spec = importlib.util.spec_from_file_location("comfort_test.shutter_comfort", SOURCE)
         self.module = importlib.util.module_from_spec(spec)
-        with patch.dict(sys.modules, {"comfort_test.const": const}):
+        package = ModuleType("comfort_test")
+        package.__path__ = [str(SOURCE.parent)]
+        with patch.dict(sys.modules, {"comfort_test": package, "comfort_test.const": const}):
             spec.loader.exec_module(self.module)
         self.system = SimpleNamespace(**{
             key: False for key in self.module.SHUTTER_COMFORT_KEYS

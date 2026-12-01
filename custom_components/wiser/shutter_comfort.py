@@ -1,6 +1,6 @@
 """Enable hub shutter-comfort entities only when their API data is supported."""
 
-from .const import DOMAIN
+from .optional_entities import sync_optional_entities
 
 
 SHUTTER_COMFORT_KEYS = frozenset(
@@ -39,19 +39,10 @@ def sync_shutter_comfort_entities(hass, config_entry, data, entities, domain) ->
     if not comfort_entities:
         return
 
-    from homeassistant.helpers import entity_registry as er
-
-    registry = er.async_get(hass)
-    for entity in comfort_entities:
-        supported = shutter_comfort_supported(data, entity._attr_translation_key)
-        entity._attr_entity_registry_enabled_default = supported
-        entity_id = registry.async_get_entity_id(domain, DOMAIN, entity.unique_id)
-        entry = registry.async_get(entity_id) if entity_id else None
-        if entry is None or entry.config_entry_id != config_entry.entry_id:
-            continue
-        if not supported and entry.disabled_by is None:
-            registry.async_update_entity(
-                entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
-            )
-        elif supported and entry.disabled_by == er.RegistryEntryDisabler.INTEGRATION:
-            registry.async_update_entity(entity_id, disabled_by=None)
+    sync_optional_entities(
+        hass,
+        config_entry,
+        comfort_entities,
+        domain,
+        lambda entity: shutter_comfort_supported(data, entity._attr_translation_key),
+    )
