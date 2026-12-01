@@ -75,7 +75,11 @@ def _load_sensor_module() -> ModuleType:
         UnitOfVolumeFlowRate=SimpleNamespace(LITERS_PER_MINUTE="L/min"),
     )
     _module("homeassistant.core", HomeAssistant=object, callback=lambda func: func)
-    entity_registry = _module("homeassistant.helpers.entity_registry")
+    entity_registry = _module(
+        "homeassistant.helpers.entity_registry",
+        async_get=lambda _hass: SimpleNamespace(async_get_entity_id=lambda *_args: None),
+        RegistryEntryDisabler=SimpleNamespace(INTEGRATION="integration"),
+    )
     _module("homeassistant.helpers", entity_registry=entity_registry)
 
     class CoordinatorEntity:
@@ -287,6 +291,13 @@ def _load_sensor_module() -> ModuleType:
             else room.current_target_temperature
         ),
     )
+
+    optional_spec = importlib.util.spec_from_file_location(
+        "wiser.optional_entities", SOURCE_PATH.parent / "optional_entities.py"
+    )
+    optional_entities = importlib.util.module_from_spec(optional_spec)
+    sys.modules[optional_spec.name] = optional_entities
+    optional_spec.loader.exec_module(optional_entities)
 
     # Load the real shared circuit-state logic so the sensor tests exercise it.
     circuit_spec = importlib.util.spec_from_file_location(
