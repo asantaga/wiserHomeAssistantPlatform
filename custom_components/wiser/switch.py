@@ -37,6 +37,7 @@ from .helpers import (
     get_unique_id,
     hub_error_handler,
 )
+from .shutter_comfort import SHUTTER_COMFORT_KEYS, sync_shutter_comfort_entities
 from custom_components.wiser.schedules import WiserScheduleEntity
 
 _LOGGER = logging.getLogger(__name__)
@@ -180,9 +181,12 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
         elif (
             switch["type"] == "system"
             # System capabilities vary by hub/library version. Treat a missing
-            # property the same as an unsupported switch so one optional
-            # capability cannot abort platform setup.
-            and getattr(data.wiserhub.system, switch["key"], None) is not None
+            # property as unsupported. Keep shutter modes registered so their
+            # IDs survive while the shared capability guard disables them.
+            and (
+                getattr(data.wiserhub.system, switch["key"], None) is not None
+                or (switch["key"] in SHUTTER_COMFORT_KEYS and data.hub_version >= 2)
+            )
         ):
             wiser_switches.append(
                 WiserSystemSwitch(data, switch["name"], switch["key"], switch["icon"])
@@ -321,6 +325,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     if data.wiserhub.hotwater and not data.enable_hw_climate:
         wiser_switches.append(WiserHotWaterSwitch(data, 0, "Hot Water"))
 
+    sync_shutter_comfort_entities(
+        hass, config_entry, data, wiser_switches, "switch"
+    )
     async_add_entities(wiser_switches)
 
     return True
@@ -410,13 +417,13 @@ class WiserSystemSwitch(WiserSwitch):
         """Initialize the sensor."""
         super().__init__(data, name, key, "system", icon)
         self._away_temperature = None
-        self._is_on = getattr(self._data.wiserhub.system, self._key)
+        self._is_on = getattr(self._data.wiserhub.system, self._key, None)
 
     @callback
     def _handle_coordinator_update(self) -> None:
         """Async Update to HA."""
         super()._handle_coordinator_update()
-        self._is_on = getattr(self._data.wiserhub.system, self._key)
+        self._is_on = getattr(self._data.wiserhub.system, self._key, None)
         if self._name == "Away Mode":
             self._away_temperature = (
                 self._data.wiserhub.system.away_mode_target_temperature

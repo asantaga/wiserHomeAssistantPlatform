@@ -17,6 +17,7 @@ from .helpers import (
     get_unique_id,
     hub_error_handler,
 )
+from .shutter_comfort import sync_shutter_comfort_entities
 
 from aioWiserHeatAPI.wiserhub import TEMP_MINIMUM, TEMP_MAXIMUM
 
@@ -43,7 +44,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
 
     # add discomfort indoor and outdoor temperatures
     _LOGGER.debug(" v2 hub Setting up Discomfort temperatures setter")
-    if data.wiserhub.system.hardware_generation == 2:
+    if data.wiserhub.system.hardware_generation >= 2:
         wiser_numbers.extend(
             [
                 WiserDiscomfortIndoorTempNumber(data, "Indoor Discomfort Temperature"),
@@ -79,6 +80,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
                     [WiserPowerOnLevelNumber(data, light.light_id)]
                 )
 
+    sync_shutter_comfort_entities(
+        hass, config_entry, data, wiser_numbers, "number"
+    )
     async_add_entities(wiser_numbers)
 
 

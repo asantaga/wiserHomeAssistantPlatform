@@ -90,7 +90,7 @@ def _load_sensor_module() -> ModuleType:
     )
 
     package = _module("wiser")
-    package.__path__ = []
+    package.__path__ = [str(SOURCE_PATH.parent)]
     _module(
         "wiser.const",
         DATA="data",

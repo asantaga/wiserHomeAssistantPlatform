@@ -49,7 +49,7 @@ def _load_number_module() -> ModuleType:
     )
 
     package = _module("wiser")
-    package.__path__ = []
+    package.__path__ = [str(SOURCE_PATH.parent)]
     _module("wiser.const", DATA="data", DOMAIN="wiser")
 
     def hub_error_handler(func):

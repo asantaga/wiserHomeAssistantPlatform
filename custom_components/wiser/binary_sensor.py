@@ -43,6 +43,7 @@ from .helpers import (
     get_unique_id,
     get_uuid_unique_id,
 )
+from .shutter_comfort import sync_shutter_comfort_entities
 from .opentherm import (
     OPENTHERM_BINARY_SENSOR_KEYS,
     OPENTHERM_DIAGNOSTIC_SENSOR_KEYS,
@@ -266,6 +267,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
             ]
         )
 
+    sync_shutter_comfort_entities(
+        hass, config_entry, data, binary_sensors, "binary_sensor"
+    )
     async_add_entities(binary_sensors, True)
 
 

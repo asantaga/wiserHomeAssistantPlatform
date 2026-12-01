@@ -167,6 +167,15 @@ class WiserSeasonalSetupTest(unittest.IsolatedAsyncioTestCase):
         await self.module.async_setup_entry(
             hass, SimpleNamespace(entry_id="entry"), add_entities
         )
+        for entity in add_entities.call_args.args[0]:
+            if getattr(entity, "_attr_translation_key", None) in (
+                "summer_comfort_enabled", "seasonal_comfort_enabled"
+            ):
+                reported = getattr(system, entity._attr_translation_key, None)
+                self.assertEqual(
+                    entity._attr_entity_registry_enabled_default,
+                    generation >= 2 and has_shutters and reported is not None,
+                )
         return [entity for entity in add_entities.call_args.args[0]
                 if isinstance(entity, self.module.WiserShutterSeasonalComfortSwitch)]
 
