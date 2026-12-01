@@ -43,6 +43,7 @@ from .helpers import (
     get_unique_id,
     get_uuid_unique_id,
 )
+from .optional_entities import sync_optional_entities
 from .opentherm import (
     OPENTHERM_BINARY_SENSOR_KEYS,
     OPENTHERM_DIAGNOSTIC_SENSOR_KEYS,
@@ -65,10 +66,6 @@ SUMMER_COMFORT_BINARY_SENSOR_TYPES = (
     SUMMER_DISCOMFORT_PREVENTION,
     SUMMER_COMFORT_AVAILABLE,
 )
-PCM_BINARY_SENSOR_TYPES = (PCM_DEVICE_LIMIT_REACHED,)
-PCM_STATUS_BINARY_SENSOR_TYPES = (PCM_ONLINE,)
-PCM_CONTROL_BINARY_SENSOR_TYPES = (CAN_ACTIVATE_PCM,)
-RMB_BINARY_SENSOR_TYPES = (RMB_FOLLOW_SMART,)
 CIRCUIT_HEATING = "heating"
 CIRCUIT_HOT_WATER = "hot_water"
 
@@ -120,10 +117,10 @@ def _requires_v2_entity_cleanup(data) -> bool:
     return data.hub_version < 2
 
 
-def _remove_unsupported_v2_entities(
+def _disable_unsupported_v2_entities(
     hass: HomeAssistant, config_entry_id: str, data, sensor_types
 ) -> None:
-    """Remove V2-only registry entries from an unsupported hub."""
+    """Disable V2-only registry entries while preserving their IDs and history."""
     registry = er.async_get(hass)
     legacy_hub_name = data.wiserhub.system.name.replace("WiserHeat", "HeatHub")
     for sensor_type in sensor_types:
@@ -138,8 +135,76 @@ def _remove_unsupported_v2_entities(
         entity_id = registry.async_get_entity_id("binary_sensor", DOMAIN, unique_id)
         if entity_id is not None:
             entry = registry.async_get(entity_id)
-            if entry and entry.config_entry_id == config_entry_id:
-                registry.async_remove(entity_id)
+            if (
+                entry
+                and entry.config_entry_id == config_entry_id
+                and entry.disabled_by is None
+            ):
+                registry.async_update_entity(
+                    entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
+                )
+
+
+def _supports_energy_management_property(data, key):
+    """Distinguish actual reported flags from the API's false defaults."""
+    if data.hub_version < 2:
+        return False
+    raw = getattr(data.wiserhub, "raw_hub_data", None)
+    if isinstance(raw, dict):
+        domain = raw.get("Domain")
+        system = domain.get("System") if isinstance(domain, dict) else None
+        if not isinstance(system, dict):
+            return False
+        raw_key = {
+            "pcm_device_limit_reached": "PCMDeviceLimitReached",
+            "pcm_online": "PCMOnline",
+            "can_activate_pcm": "CanActivatePCM",
+            "rmb_follow_smart": "RMBFollowSmart",
+        }[key]
+        return isinstance(system.get(raw_key), bool)
+    # Compatibility with API versions that do not expose a raw snapshot.
+    if key.startswith("pcm_") or key == "can_activate_pcm":
+        return _supports_pcm_binary_sensor(data) and _supports_v2_system_property(data, key)
+    return _supports_rmb_follow_smart(data)
+
+
+def _energy_management_binary_sensors(hass, config_entry, data):
+    """Keep optional entities registered and enable newly reported capabilities."""
+    entities = [
+        WiserPCMDeviceLimitReached(data, 0, PCM_DEVICE_LIMIT_REACHED),
+        WiserPCMOnline(data, 0, PCM_ONLINE),
+        WiserCanActivatePCM(data, 0, CAN_ACTIVATE_PCM),
+        WiserRMBFollowSmart(data, 0, RMB_FOLLOW_SMART),
+    ]
+    supported = set()
+
+    @callback
+    def sync_support():
+        if getattr(data, "last_update_success", True):
+            supported.update(
+                entity._attr_translation_key for entity in entities
+                if _supports_energy_management_property(data, entity._attr_translation_key)
+            )
+        sync_optional_entities(
+            hass, config_entry, entities, "binary_sensor",
+            lambda entity: entity._attr_translation_key in supported,
+        )
+
+    sync_support()
+
+    @callback
+    def enable_new_capabilities():
+        if not getattr(data, "last_update_success", True):
+            return
+        if any(
+            entity._attr_translation_key not in supported
+            and _supports_energy_management_property(data, entity._attr_translation_key)
+            for entity in entities
+        ):
+            sync_support()
+
+    config_entry.async_on_unload(data.async_add_listener(enable_new_capabilities))
+    return entities
 
 
 async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entities):
@@ -178,18 +243,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
             WiserSummerComfortAvailable(data, 0, SUMMER_COMFORT_AVAILABLE)
         )
 
-    if _supports_pcm_binary_sensor(data):
-        binary_sensors.append(
-            WiserPCMDeviceLimitReached(data, 0, PCM_DEVICE_LIMIT_REACHED)
-        )
-    if _supports_v2_system_property(data, "pcm_online"):
-        binary_sensors.append(WiserPCMOnline(data, 0, PCM_ONLINE))
-    if _supports_v2_system_property(data, "can_activate_pcm"):
-        binary_sensors.append(WiserCanActivatePCM(data, 0, CAN_ACTIVATE_PCM))
-    if _supports_rmb_follow_smart(data):
-        binary_sensors.append(
-            WiserRMBFollowSmart(data, 0, RMB_FOLLOW_SMART)
-        )
+    binary_sensors.extend(_energy_management_binary_sensors(hass, config_entry, data))
     # Heating and hot water circuit running sensors
     if data.wiserhub.heating_channels:
         for heating_channel in data.wiserhub.heating_channels.all:
@@ -204,15 +258,11 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
         )
 
     if _requires_v2_entity_cleanup(data):
-        _remove_unsupported_v2_entities(
+        _disable_unsupported_v2_entities(
             hass,
             config_entry.entry_id,
             data,
-            SUMMER_COMFORT_BINARY_SENSOR_TYPES
-            + PCM_BINARY_SENSOR_TYPES
-            + PCM_STATUS_BINARY_SENSOR_TYPES
-            + PCM_CONTROL_BINARY_SENSOR_TYPES
-            + RMB_BINARY_SENSOR_TYPES,
+            SUMMER_COMFORT_BINARY_SENSOR_TYPES,
         )
 
     # Smoke alarm sensors
@@ -459,6 +509,7 @@ class SystemBinarySensor(WiserEntityMixin, CoordinatorEntity, BinarySensorEntity
                 "_state_attribute",
                 self._sensor_type.replace(" ", "_").lower(),
             ),
+            None,
         )
         _LOGGER.debug(
             f"{self._data.wiserhub.system.name} {self._sensor_type} initialise"
@@ -480,6 +531,11 @@ class SystemBinarySensor(WiserEntityMixin, CoordinatorEntity, BinarySensorEntity
         self.async_write_ha_state()
 
     @property
+    def available(self):
+        """Missing system readings are unavailable, rather than unknown."""
+        return super().available and self._state is not None
+
+    @property
     def is_on(self):
         """Return the state of the sensor."""
         return self._state
@@ -488,7 +544,7 @@ class SystemBinarySensor(WiserEntityMixin, CoordinatorEntity, BinarySensorEntity
     def unique_id(self):
         """Return uniqueid."""
         # Keep the historical "sensor" ID component for registry continuity
-        # and compatibility with _remove_unsupported_v2_entities.
+        # and compatibility with _disable_unsupported_v2_entities.
         legacy_hub_name = self._data.wiserhub.system.name.replace(
             "WiserHeat", "HeatHub"
         )
@@ -764,7 +820,17 @@ class WiserSummerComfortAvailable(SystemBinarySensor):
     _attr_icon = "mdi:sofa"
     _attr_device_class = BinarySensorDeviceClass.HEAT
 
-class WiserPCMDeviceLimitReached(SystemBinarySensor):
+class WiserEnergyManagementBinarySensor(SystemBinarySensor):
+    """Require a live reported field, rather than an API default false value."""
+
+    @property
+    def available(self):
+        return super().available and _supports_energy_management_property(
+            self._data, self._attr_translation_key
+        )
+
+
+class WiserPCMDeviceLimitReached(WiserEnergyManagementBinarySensor):
     """PCM device limit reached sensor."""
     _attr_device_class = BinarySensorDeviceClass.POWER
 
@@ -779,17 +845,17 @@ class WiserPCMDeviceLimitReached(SystemBinarySensor):
         return attrs
 
 
-class WiserPCMOnline(SystemBinarySensor):
+class WiserPCMOnline(WiserEnergyManagementBinarySensor):
     """PCM online status sensor."""
 
     _attr_device_class = BinarySensorDeviceClass.CONNECTIVITY
 
 
-class WiserCanActivatePCM(SystemBinarySensor):
+class WiserCanActivatePCM(WiserEnergyManagementBinarySensor):
     """Whether PCM can be activated."""
 
 
-class WiserRMBFollowSmart(SystemBinarySensor):
+class WiserRMBFollowSmart(WiserEnergyManagementBinarySensor):
     """RMB Reduce My Bill follow smart sensor."""
     _state_attribute = "rmb_follow_smart"
 

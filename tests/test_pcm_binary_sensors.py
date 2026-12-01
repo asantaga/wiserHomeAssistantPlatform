@@ -7,6 +7,9 @@ import json
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
+from unittest.mock import Mock, patch
+
+from test_sensor import _load_binary_sensor_module
 
 
 BINARY_SENSOR_SOURCE = (
@@ -24,13 +27,15 @@ class SystemFeatureBinarySensorTest(unittest.TestCase):
         wanted = {
             "_supports_v2_system_property",
             "_supports_rmb_follow_smart",
+            "_supports_pcm_binary_sensor",
+            "_supports_energy_management_property",
         }
         functions = [
             node
             for node in tree.body
             if isinstance(node, ast.FunctionDef) and node.name in wanted
         ]
-        namespace = {}
+        namespace = {"TEXT_UNKNOWN": "Unknown"}
         exec(
             compile(
                 ast.Module(body=functions, type_ignores=[]),
@@ -43,6 +48,7 @@ class SystemFeatureBinarySensorTest(unittest.TestCase):
             namespace["_supports_v2_system_property"]
         )
         cls.supports_rmb = staticmethod(namespace["_supports_rmb_follow_smart"])
+        cls.supports_energy = staticmethod(namespace["_supports_energy_management_property"])
         cls.tree = tree
 
     def test_pcm_properties_support_false_as_a_present_value(self) -> None:
@@ -77,52 +83,36 @@ class SystemFeatureBinarySensorTest(unittest.TestCase):
         data.wiserhub.system = SimpleNamespace(RMB_follow_smart=True)
         self.assertFalse(self.supports_rmb(data))
 
-    def test_setup_registers_pcm_and_rmb_entities_behind_property_guards(self) -> None:
-        setup = next(
-            node
-            for node in self.tree.body
-            if isinstance(node, ast.AsyncFunctionDef)
-            and node.name == "async_setup_entry"
-        )
-        expected = {
-            "pcm_online": "WiserPCMOnline",
-            "can_activate_pcm": "WiserCanActivatePCM",
-        }
-        for property_name, entity_class in expected.items():
-            with self.subTest(property_name=property_name):
-                guard = next(
-                    node
-                    for node in ast.walk(setup)
-                    if isinstance(node, ast.If)
-                    and isinstance(node.test, ast.Call)
-                    and isinstance(node.test.func, ast.Name)
-                    and node.test.func.id == "_supports_v2_system_property"
-                    and len(node.test.args) == 2
-                    and isinstance(node.test.args[1], ast.Constant)
-                    and node.test.args[1].value == property_name
-                )
-                calls = {
-                    node.func.id
-                    for node in ast.walk(guard)
-                    if isinstance(node, ast.Call)
-                    and isinstance(node.func, ast.Name)
-                }
-                self.assertIn(entity_class, calls)
+    def test_reported_false_is_supported_but_missing_default_false_is_not(self):
+        data = SimpleNamespace(hub_version=2, wiserhub=SimpleNamespace(
+            raw_hub_data={"Domain": {"System": {}}},
+            system=SimpleNamespace(pcm_online=False, can_activate_pcm=False, rmb_follow_smart=False),
+        ))
+        for key, raw_key in (
+            ("pcm_online", "PCMOnline"),
+            ("pcm_device_limit_reached", "PCMDeviceLimitReached"),
+            ("can_activate_pcm", "CanActivatePCM"),
+            ("rmb_follow_smart", "RMBFollowSmart"),
+        ):
+            with self.subTest(key=key):
+                raw = data.wiserhub.raw_hub_data["Domain"]["System"]
+                self.assertFalse(self.supports_energy(data, key))
+                raw[raw_key] = False
+                self.assertTrue(self.supports_energy(data, key))
+                raw[raw_key] = None
+                self.assertFalse(self.supports_energy(data, key))
+                raw[raw_key] = "false"
+                self.assertFalse(self.supports_energy(data, key))
+                raw.pop(raw_key)
 
-        rmb_guard = next(
-            node
-            for node in ast.walk(setup)
-            if isinstance(node, ast.If)
-            and isinstance(node.test, ast.Call)
-            and isinstance(node.test.func, ast.Name)
-            and node.test.func.id == "_supports_rmb_follow_smart"
-        )
-        rmb_calls = {
-            node.func.id
-            for node in ast.walk(rmb_guard)
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-        }
-        self.assertIn("WiserRMBFollowSmart", rmb_calls)
+    def test_v1_and_incomplete_raw_snapshots_remain_unsupported(self):
+        for generation, raw in (
+            (1, {"Domain": {"System": {"PCMOnline": True}}}),
+            (2, {}), (2, {"Domain": None}), (2, {"Domain": {"System": None}}),
+        ):
+            with self.subTest(generation=generation, raw=raw):
+                data = SimpleNamespace(hub_version=generation, wiserhub=SimpleNamespace(raw_hub_data=raw))
+                self.assertFalse(self.supports_energy(data, "pcm_online"))
 
     def test_translation_catalogues_have_no_duplicate_keys(self) -> None:
         def unique_object(pairs):
@@ -162,6 +152,82 @@ class SystemFeatureBinarySensorTest(unittest.TestCase):
                         self.assertNotEqual(
                             translations[key]["name"], english[key]["name"]
                         )
+
+
+class EnergyManagementDisablementTest(unittest.TestCase):
+    def setUp(self):
+        self.module = _load_binary_sensor_module()
+        self.raw = {}
+        self.data = SimpleNamespace(
+            hub_version=2, last_update_success=True,
+            wiserhub=SimpleNamespace(
+                raw_hub_data={"Domain": {"System": self.raw}},
+                system=SimpleNamespace(name="WiserHeat123456", pcm_online=False,
+                    pcm_device_limit_reached=False, can_activate_pcm=False, rmb_follow_smart=False),
+            ),
+        )
+        self.listeners = []
+        self.unsubscribe = Mock()
+        self.data.async_add_listener = Mock(side_effect=lambda callback: (
+            self.listeners.append(callback) or self.unsubscribe
+        ))
+        self.entry = SimpleNamespace(entry_id="entry", async_on_unload=Mock())
+        self.registry = Mock()
+        self.registry.async_get_entity_id.side_effect = lambda domain, platform, uid: f"{domain}.{uid}"
+        self.entries = {}
+        self.registry.async_get.side_effect = lambda entity_id: self.entries.setdefault(
+            entity_id, SimpleNamespace(config_entry_id="entry", disabled_by=None)
+        )
+        def update(entity_id, **changes):
+            for key, value in changes.items():
+                setattr(self.entries[entity_id], key, value)
+        self.registry.async_update_entity.side_effect = update
+        self.registry_patch = patch.object(self.module.er, "async_get", return_value=self.registry)
+        self.registry_patch.start()
+        self.addCleanup(self.registry_patch.stop)
+        id_patch = patch.object(self.module, "get_unique_id", side_effect=lambda data, domain, key, legacy: key.lower().replace(" ", "_"))
+        id_patch.start()
+        self.addCleanup(id_patch.stop)
+
+    def setup_entities(self):
+        return self.module._energy_management_binary_sensors(object(), self.entry, self.data)
+
+    def test_unsupported_existing_entities_are_disabled_without_deletion(self):
+        entities = self.setup_entities()
+        self.assertEqual(len(entities), 4)
+        self.assertTrue(all(not entity._attr_entity_registry_enabled_default for entity in entities))
+        self.assertTrue(all(entry.disabled_by == "integration" for entry in self.entries.values()))
+        self.registry.async_remove.assert_not_called()
+
+    def test_reported_false_enables_only_its_entity_and_outage_preserves_support(self):
+        entities = self.setup_entities()
+        self.raw["PCMOnline"] = False
+        self.listeners[0]()
+        entity = next(entity for entity in entities if entity._attr_translation_key == "pcm_online")
+        self.assertIsNone(self.entries["binary_sensor.pcm_online"].disabled_by)
+        self.assertTrue(entity._attr_entity_registry_enabled_default)
+        self.assertEqual(sum(entry.disabled_by is None for entry in self.entries.values()), 1)
+        self.registry.reset_mock()
+        self.raw.clear()
+        self.assertFalse(entity.available)
+        self.data.last_update_success = False
+        self.listeners[0]()
+        self.assertTrue(entity._attr_entity_registry_enabled_default)
+        self.assertFalse(entity.available)
+        self.registry.async_update_entity.assert_not_called()
+
+    def test_user_disablement_and_other_hubs_are_preserved(self):
+        self.entries["binary_sensor.pcm_online"] = SimpleNamespace(config_entry_id="entry", disabled_by="user")
+        self.entries["binary_sensor.rmb_follow_smart"] = SimpleNamespace(config_entry_id="other", disabled_by=None)
+        self.setup_entities()
+        self.raw.update(PCMOnline=False, RMBFollowSmart=False)
+        self.listeners[0]()
+        self.assertEqual(self.entries["binary_sensor.pcm_online"].disabled_by, "user")
+        self.assertIsNone(self.entries["binary_sensor.rmb_follow_smart"].disabled_by)
+
+    def test_listener_is_removed_on_unload(self):
+        self.setup_entities()
+        self.entry.async_on_unload.assert_called_once_with(self.unsubscribe)
 
 
 if __name__ == "__main__":

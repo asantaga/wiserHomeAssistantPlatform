@@ -376,7 +376,7 @@ class WiserSummerComfortSetupTest(unittest.TestCase):
                 "_supports_summer_comfort_available",
                 "_supports_pcm_binary_sensor",
                 "_requires_v2_entity_cleanup",
-                "_remove_unsupported_v2_entities",
+                "_disable_unsupported_v2_entities",
             }
         ]
         cls.registry = Mock()
@@ -386,7 +386,7 @@ class WiserSummerComfortSetupTest(unittest.TestCase):
             "DOMAIN": "wiser",
             "HomeAssistant": object,
             "TEXT_UNKNOWN": "Unknown",
-            "er": SimpleNamespace(async_get=lambda _hass: cls.registry),
+            "er": SimpleNamespace(async_get=lambda _hass: cls.registry, RegistryEntryDisabler=SimpleNamespace(INTEGRATION="integration")),
             "get_legacy_unique_id": cls.get_legacy_unique_id,
             "get_uuid_unique_id": cls.get_uuid_unique_id,
         }
@@ -409,7 +409,7 @@ class WiserSummerComfortSetupTest(unittest.TestCase):
             namespace["_requires_v2_entity_cleanup"]
         )
         cls.remove_unsupported_entities = staticmethod(
-            namespace["_remove_unsupported_v2_entities"]
+            namespace["_disable_unsupported_v2_entities"]
         )
 
     def setUp(self) -> None:
@@ -483,10 +483,10 @@ class WiserSummerComfortSetupTest(unittest.TestCase):
         self.assertFalse(self.requires_cleanup(SimpleNamespace(hub_version=2)))
         self.assertFalse(self.requires_cleanup(SimpleNamespace(hub_version=3)))
 
-    def test_cleanup_removes_owned_migrated_entity(self) -> None:
+    def test_cleanup_disables_owned_migrated_entity(self) -> None:
         self.registry.async_get_entity_id.return_value = "binary_sensor.pcm_limit"
         self.registry.async_get.return_value = SimpleNamespace(
-            config_entry_id="entry-id"
+            config_entry_id="entry-id", disabled_by=None
         )
         data = SimpleNamespace(
             wiserhub=SimpleNamespace(system=SimpleNamespace(name="WiserHeat123456"))
@@ -506,9 +506,10 @@ class WiserSummerComfortSetupTest(unittest.TestCase):
         self.registry.async_get_entity_id.assert_called_once_with(
             "binary_sensor", "wiser", "uuid-unique-id"
         )
-        self.registry.async_remove.assert_called_once_with(
-            "binary_sensor.pcm_limit"
+        self.registry.async_update_entity.assert_called_once_with(
+            "binary_sensor.pcm_limit", disabled_by="integration"
         )
+        self.registry.async_remove.assert_not_called()
 
     def test_cleanup_keeps_entity_owned_by_another_entry(self) -> None:
         self.registry.async_get_entity_id.return_value = "binary_sensor.pcm_limit"
@@ -565,23 +566,12 @@ class WiserSummerComfortSetupTest(unittest.TestCase):
             comfort_calls,
         )
 
-        pcm_guard = guard_for("_supports_pcm_binary_sensor")
-        pcm_calls = {
-            node.func.id
-            for node in ast.walk(pcm_guard)
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-        }
-        self.assertIn(
-            "WiserPCMDeviceLimitReached",
-            pcm_calls,
-        )
-
         cleanup_call = next(
             node
             for node in ast.walk(setup)
             if isinstance(node, ast.Call)
             and isinstance(node.func, ast.Name)
-            and node.func.id == "_remove_unsupported_v2_entities"
+            and node.func.id == "_disable_unsupported_v2_entities"
         )
         self.assertIsNotNone(cleanup_call)
 
@@ -696,7 +686,7 @@ class WiserSystemBinarySensorIdentityTest(unittest.TestCase):
             "RMB Follow Smart",
         )
         registry = Mock()
-        registry.async_get.return_value = SimpleNamespace(config_entry_id="entry")
+        registry.async_get.return_value = SimpleNamespace(config_entry_id="entry", disabled_by=None)
         with patch.multiple(self.module, **self.id_helpers):
             entries = {}
             for index, label in enumerate(labels):
@@ -710,11 +700,11 @@ class WiserSystemBinarySensorIdentityTest(unittest.TestCase):
             with patch.object(
                 self.module.er, "async_get", return_value=registry, create=True
             ):
-                self.module._remove_unsupported_v2_entities(
+                self.module._disable_unsupported_v2_entities(
                     object(), "entry", self.data, labels
                 )
         self.assertEqual(
-            {item.args[0] for item in registry.async_remove.call_args_list},
+            {item.args[0] for item in registry.async_update_entity.call_args_list},
             set(entries.values()),
         )
 
@@ -729,10 +719,10 @@ class WiserEnergyManagementEntityTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.data = SimpleNamespace(
             hub_version=2,
-            last_update_success=True,
+            last_update_success=True, async_add_listener=Mock(return_value=Mock()),
             wiserhub=SimpleNamespace(
                 system=SimpleNamespace(
-                    name="WiserHeat123456", opentherm=None,
+                    name="WiserHeat123456", opentherm=None, pcm_version="1.0",
                     pcm_online=False, can_activate_pcm=False,
                     rmb_follow_smart=False,
                 ),
@@ -751,35 +741,40 @@ class WiserEnergyManagementEntityTest(unittest.IsolatedAsyncioTestCase):
             with self.subTest(generation=generation):
                 self.data.hub_version = generation
                 hass = SimpleNamespace(data={"wiser": {"entry": {"data": self.data}}})
-                entry = SimpleNamespace(entry_id="entry", options={}, data={})
+                entry = SimpleNamespace(entry_id="entry", options={}, data={}, async_on_unload=Mock())
                 add_entities = Mock()
                 await self.module.async_setup_entry(hass, entry, add_entities)
                 entities, update = add_entities.call_args.args
                 self.assertTrue(update)
                 self.assertEqual(
                     {entity._attr_translation_key for entity in entities},
+                    {"pcm_device_limit_reached", "pcm_online", "can_activate_pcm", "rmb_follow_smart"},
+                )
+                self.assertEqual(
+                    {entity._attr_translation_key for entity in entities if entity._attr_entity_registry_enabled_default},
                     {"pcm_online", "can_activate_pcm", "rmb_follow_smart"},
                 )
-                self.assertTrue(all(entity.is_on is False for entity in entities))
 
-    async def test_setup_skips_properties_absent_from_api(self):
+    async def test_setup_disables_properties_absent_from_api(self):
         self.data.wiserhub.system = SimpleNamespace(name="WiserHeat123456")
         hass = SimpleNamespace(data={"wiser": {"entry": {"data": self.data}}})
-        entry = SimpleNamespace(entry_id="entry", options={}, data={})
+        entry = SimpleNamespace(entry_id="entry", options={}, data={}, async_on_unload=Mock())
         add_entities = Mock()
         await self.module.async_setup_entry(hass, entry, add_entities)
-        self.assertEqual(add_entities.call_args.args[0], [])
+        self.assertEqual(len(add_entities.call_args.args[0]), 4)
+        self.assertTrue(all(not entity._attr_entity_registry_enabled_default for entity in add_entities.call_args.args[0]))
 
     async def test_v1_setup_skips_v2_sensors_and_checks_owned_registry_entries(self):
         self.data.hub_version = 1
         hass = SimpleNamespace(data={"wiser": {"entry": {"data": self.data}}})
-        entry = SimpleNamespace(entry_id="entry", options={}, data={})
+        entry = SimpleNamespace(entry_id="entry", options={}, data={}, async_on_unload=Mock())
         add_entities = Mock()
         registry = Mock()
         registry.async_get_entity_id.return_value = None
         with patch.object(self.module.er, "async_get", return_value=registry, create=True):
             await self.module.async_setup_entry(hass, entry, add_entities)
-        self.assertEqual(add_entities.call_args.args[0], [])
+        self.assertEqual(len(add_entities.call_args.args[0]), 4)
+        self.assertTrue(all(not entity._attr_entity_registry_enabled_default for entity in add_entities.call_args.args[0]))
         self.assertEqual(registry.async_get_entity_id.call_count, 6)
         registry.async_remove.assert_not_called()
 
@@ -2652,6 +2647,7 @@ class WiserCircuitActiveBinarySensorTest(unittest.TestCase):
         import asyncio
 
         data.hub_version = 2
+        data.async_add_listener = Mock(return_value=Mock())
         data.wiserhub.system.opentherm = None
         data.wiserhub.devices = SimpleNamespace(
             all=[],
@@ -2661,7 +2657,7 @@ class WiserCircuitActiveBinarySensorTest(unittest.TestCase):
             binary_sensor=SimpleNamespace(all=[]),
         )
         hass = SimpleNamespace(data={"wiser": {"entry": {"data": data}}})
-        config_entry = SimpleNamespace(entry_id="entry", options={})
+        config_entry = SimpleNamespace(entry_id="entry", options={}, async_on_unload=Mock())
         added = []
         patches = {
             "opentherm_is_detected": lambda *_args: False,
