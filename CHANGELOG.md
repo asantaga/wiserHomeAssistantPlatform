@@ -4,6 +4,12 @@ All notable changes to the Wiser Home Assistant integration, newest release firs
 
 For releases before v3.3.5, see the [Full Change Log](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki/Full-Change-Log) on our wiki.
 
+## v4.2.0b0
+
+### Breaking changes
+
+- Rename the shutter switches to **Summer comfort mode** and **Seasonal comfort mode**, matching **Comfort mode**. Existing entity IDs ending in `summer_comfort_enabled` / `summer_comfort` or `seasonal_comfort_enabled` / `seasonal_comfort` migrate to `summer_comfort_mode` and `seasonal_comfort_mode` on integration reload. Update references to the old IDs in automations, scripts, templates and dashboards. Internal unique IDs stay unchanged; unrelated custom IDs are retained and occupied target IDs are never overwritten.
+
 ## v4.1.1b0
 
 ### Upgrade notes

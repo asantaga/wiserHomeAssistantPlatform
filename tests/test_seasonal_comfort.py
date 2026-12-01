@@ -193,3 +193,98 @@ class WiserSeasonalSetupTest(unittest.IsolatedAsyncioTestCase):
     async def test_absent_or_unsupported_shutters_do_not_create_switches(self):
         self.assertEqual(await self._setup(2, has_shutters=False), [])
         self.assertEqual(await self._setup(2, supports_seasonal=False), [])
+
+
+class WiserComfortModeIdMigrationTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.module = _load_switch_module()
+
+    def setUp(self):
+        self.entries = {}
+        self.registry = Mock()
+        self.registry.async_get_entity_id.side_effect = lambda domain, platform, unique_id: next(
+            (entity_id for entity_id, entry in self.entries.items() if entry.unique_id == unique_id), None
+        )
+        self.registry.async_get.side_effect = self.entries.get
+        def update(entity_id, *, new_entity_id):
+            self.entries[new_entity_id] = self.entries.pop(entity_id)
+        self.registry.async_update_entity.side_effect = update
+        registry_patch = patch.object(self.module.er, "async_get", return_value=self.registry)
+        registry_patch.start()
+        self.addCleanup(registry_patch.stop)
+        self.config_entry = SimpleNamespace(entry_id="hub-a")
+
+    def entity(self, entity_id, key="summer_comfort_enabled", owner="hub-a"):
+        unique_id = f"stable-{len(self.entries)}"
+        self.entries[entity_id] = SimpleNamespace(
+            unique_id=unique_id, config_entry_id=owner, disabled_by="user"
+        )
+        return SimpleNamespace(_attr_translation_key=key, unique_id=unique_id)
+
+    def migrate(self, *entities):
+        self.module._migrate_comfort_mode_entity_ids(object(), self.config_entry, entities)
+
+    def test_old_ids_migrate_once_without_recreating_registry_entries(self):
+        for mode in ("summer", "seasonal"):
+            for old_suffix in (f"{mode}_comfort_enabled", f"{mode}_comfort"):
+                for prefix in ("switch.", "switch.wiser_058a52_"):
+                    with self.subTest(mode=mode, old_suffix=old_suffix, prefix=prefix):
+                        old_id = prefix + old_suffix
+                        entity = self.entity(old_id, f"{mode}_comfort_enabled")
+                        original = self.entries[old_id]
+                        new_id = prefix + f"{mode}_comfort_mode"
+                        self.migrate(entity)
+                        self.assertNotIn(old_id, self.entries)
+                        self.assertIs(self.entries[new_id], original)
+                        self.assertEqual(original.unique_id, entity.unique_id)
+                        self.assertEqual(original.disabled_by, "user")
+                        self.registry.reset_mock()
+                        self.migrate(entity)
+                        self.registry.async_update_entity.assert_not_called()
+                        self.entries.clear()
+        self.registry.async_remove.assert_not_called()
+
+    def test_custom_and_already_migrated_entity_ids_are_retained(self):
+        for entity_id in ("switch.my_sun_protection", "switch.wiser_summer_comfort_mode"):
+            with self.subTest(entity_id=entity_id):
+                entity = self.entity(entity_id)
+                self.migrate(entity)
+                self.assertIn(entity_id, self.entries)
+        self.registry.async_update_entity.assert_not_called()
+
+    def test_other_hub_registry_entries_are_not_renamed(self):
+        entity = self.entity("switch.other_summer_comfort_enabled", owner="hub-b")
+        self.migrate(entity)
+        self.registry.async_update_entity.assert_not_called()
+
+    def test_occupied_target_id_is_not_overwritten(self):
+        entity = self.entity("switch.wiser_summer_comfort_enabled")
+        self.entity("switch.wiser_summer_comfort_mode", owner="hub-b")
+        original = dict(self.entries)
+        with self.assertLogs(self.module._LOGGER, level="WARNING"):
+            self.migrate(entity)
+        self.assertEqual(self.entries, original)
+        self.registry.async_update_entity.assert_not_called()
+
+    def test_heating_and_per_shutter_comfort_entities_are_not_renamed(self):
+        for key in ("comfort_mode", "respect_summer_comfort", "respect_seasonal_comfort"):
+            entity = self.entity(f"switch.wiser_{key}", key)
+            self.migrate(entity)
+        self.registry.async_get_entity_id.assert_not_called()
+        self.registry.async_update_entity.assert_not_called()
+
+    def test_mode_switches_keep_their_legacy_unique_id_inputs(self):
+        data = SimpleNamespace(wiserhub=SimpleNamespace(system=SimpleNamespace(
+            name="WiserHeat123456", summer_comfort_enabled=False, seasonal_comfort_enabled=False,
+        )))
+        for label, key in (
+            ("Summer Comfort Enabled", "summer_comfort_enabled"),
+            ("Seasonal Comfort Enabled", "seasonal_comfort_enabled"),
+        ):
+            with self.subTest(key=key):
+                entity = self.module.WiserSystemSwitch(data, label, key, "mdi:sofa")
+                with patch.object(self.module, "get_device_name", return_value=f"Legacy {label}"):
+                    with patch.object(self.module, "get_unique_id") as unique_id:
+                        entity.unique_id
+                        unique_id.assert_called_once_with(data, "system", "switch", f"Legacy {label}")

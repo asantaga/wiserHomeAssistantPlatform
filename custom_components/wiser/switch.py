@@ -159,6 +159,35 @@ def _remove_disabled_passive_mode_entities(hass: HomeAssistant, data) -> None:
             entity_registry.async_remove(entity_id)
 
 
+def _migrate_comfort_mode_entity_ids(hass, config_entry, entities) -> None:
+    """Rename the two historical comfort ID suffixes without recreating entities."""
+    suffixes = {
+        "summer_comfort_enabled": "summer_comfort",
+        "seasonal_comfort_enabled": "seasonal_comfort",
+    }
+    registry = er.async_get(hass)
+    for entity in entities:
+        suffix = suffixes.get(getattr(entity, "_attr_translation_key", None))
+        if suffix is None:
+            continue
+        entity_id = registry.async_get_entity_id("switch", DOMAIN, entity.unique_id)
+        entry = registry.async_get(entity_id) if entity_id else None
+        if entry is None or entry.config_entry_id != config_entry.entry_id:
+            continue
+        for old_suffix in (f"{suffix}_enabled", suffix):
+            if not entity_id.endswith((f".{old_suffix}", f"_{old_suffix}")):
+                continue
+            new_entity_id = f"{entity_id[:-len(old_suffix)]}{suffix}_mode"
+            if registry.async_get(new_entity_id) is not None:
+                _LOGGER.warning(
+                    "Cannot rename %s to %s: the target entity ID already exists",
+                    entity_id, new_entity_id,
+                )
+                break
+            registry.async_update_entity(entity_id, new_entity_id=new_entity_id)
+            break
+
+
 async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entities):
     """Add the Wiser System Switch entities."""
     data = hass.data[DOMAIN][config_entry.entry_id][DATA]  # Get Handler
@@ -325,6 +354,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     if data.wiserhub.hotwater and not data.enable_hw_climate:
         wiser_switches.append(WiserHotWaterSwitch(data, 0, "Hot Water"))
 
+    _migrate_comfort_mode_entity_ids(hass, config_entry, wiser_switches)
     sync_shutter_comfort_entities(
         hass, config_entry, data, wiser_switches, "switch"
     )
