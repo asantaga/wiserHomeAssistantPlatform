@@ -13,6 +13,7 @@ TARIFF_PRICE_KEYS = {
     "current_price": "current_price",
     "current_price_100_multiplier": "current_pricex100",
 }
+TARIFF_SENSOR_KEYS = (*TARIFF_PRICE_KEYS, "forecast", "current_day")
 
 
 def normalize_tariff_currency(value):
@@ -118,3 +119,13 @@ def tariff_schedule_data(data, hass=None):
              or output["current_day"] or output["forecast"])
     )
     return output
+
+
+def reported_tariff_sensor_keys(data):
+    """Discover metrics from real data, not the API's empty placeholder objects."""
+    snapshot = tariff_schedule_data(data)
+    if not snapshot["available"]:
+        return set()
+    reported = {key for key in TARIFF_PRICE_KEYS if snapshot[key] is not None}
+    reported.update(key for key in ("forecast", "current_day") if snapshot[key])
+    return reported

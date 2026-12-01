@@ -2041,6 +2041,7 @@ class WiserDeviceReceptionSensorSetupTest(unittest.IsolatedAsyncioTestCase):
         devices_by_id = {device.id: device for device in devices}
         data = SimpleNamespace(
             last_update_success=True,
+            async_add_listener=Mock(return_value=Mock()),
             wiserhub=SimpleNamespace(
                 devices=SimpleNamespace(
                     all=devices,
@@ -2067,7 +2068,9 @@ class WiserDeviceReceptionSensorSetupTest(unittest.IsolatedAsyncioTestCase):
             ),
         )
         hass = SimpleNamespace(data={"wiser": {"entry-id": {"data": data}}})
-        config_entry = SimpleNamespace(entry_id="entry-id", options={})
+        config_entry = SimpleNamespace(
+            entry_id="entry-id", options={}, async_on_unload=Mock()
+        )
         add_entities = Mock()
 
         with patch.object(

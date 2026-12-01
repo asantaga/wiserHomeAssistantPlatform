@@ -14,6 +14,8 @@ The override changes labels only. It does not convert prices or exchange currenc
 
 ## Sensors and read-only API
 
+Each tariff sensor is discovered only after the hub reports a valid price or a valid interval for that metric. Empty API placeholder objects do not prove tariff support. Later hub updates can discover additional sensors without restarting HA. Once discovered, sensors keep their IDs through missing data or connection failures and become unavailable until readings return; zero and negative prices remain valid. User-disabled sensors stay disabled.
+
 The four price sensors retain their original unique IDs. The Current day and Forecast sensors also retain their IDs, expose an interval count as their state, and provide the normalized intervals, currency and price unit in attributes. This avoids putting a potentially long schedule into a sensor state.
 
 The authenticated WebSocket command `wiser/tariffs` accepts an optional `hub` name, resolved in the same way as other Wiser read commands. Its result includes `available`, `hub`, `currency`, `unit`, `time_zone`, `current_price`, `current_price_100_multiplier`, `daily_average`, `daily_average_100_multiplier`, `current_day` and `forecast`. Each interval contains `from`, `to` (ISO 8601 UTC timestamps), `price`, and an optional `id`. Missing summaries are `null`; missing interval collections are empty lists. `available` is false when the coordinator is unavailable or no valid tariff values are present. There are no tariff write commands.

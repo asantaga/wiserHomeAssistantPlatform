@@ -87,7 +87,13 @@ from .opentherm import (
     relative_modulation_level as _relative_modulation_level,
 )
 from .opentherm_detection import opentherm_is_detected
-from .tariffs import tariff_currency, tariff_price_unit, tariff_schedule_data
+from .tariffs import (
+    TARIFF_SENSOR_KEYS,
+    reported_tariff_sensor_keys,
+    tariff_currency,
+    tariff_price_unit,
+    tariff_schedule_data,
+)
 from .temperature import room_target_temperature
 
 _LOGGER = logging.getLogger(__name__)
@@ -194,6 +200,33 @@ def _external_temperature_delta_sensors(hass, config_entry, data):
     return sensors
 
 
+def _tariff_sensors(hass, config_entry, data, async_add_entities):
+    """Add each metric only after real data arrives, including on later updates."""
+    discovered = set()
+
+    def discover(reported):
+        sensors = []
+        for key in TARIFF_SENSOR_KEYS:
+            if key not in reported or key in discovered:
+                continue
+            sensors.append(WiserTariffSensor(data, key))
+            discovered.add(key)
+        return sensors
+
+    reported = reported_tariff_sensor_keys(data)
+
+    @callback
+    def add_new_tariffs():
+        if len(discovered) == len(TARIFF_SENSOR_KEYS):
+            return
+        sensors = discover(reported_tariff_sensor_keys(data))
+        if sensors:
+            async_add_entities(sensors, True)
+
+    config_entry.async_on_unload(data.async_add_listener(add_new_tariffs))
+    return discover(reported)
+
+
 async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entities):
     """Initialize the entry."""
     data = hass.data[DOMAIN][config_entry.entry_id][DATA]  # Get Handler
@@ -289,19 +322,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     _LOGGER.debug("Setting up Cloud sensor")
     wiser_sensors.append(WiserSystemCloudSensor(data, sensor_type="Cloud"))
 
-    # Energy tariff data is optional and may not be available on every hub.
-    # Keep the entities present so they become populated when the API reports it.
-    wiser_sensors.extend(
-        WiserTariffSensor(data, tariff_key)
-        for tariff_key in (
-            "daily_average",
-            "daily_average_100_multiplier",
-            "current_price",
-            "current_price_100_multiplier",
-            "forecast",
-            "current_day",
-        )
-    )
+    wiser_sensors.extend(_tariff_sensors(hass, config_entry, data, async_add_entities))
 
     # Add operation sensor
     _LOGGER.debug("Setting up Heating Operation Mode sensor")
@@ -1742,6 +1763,11 @@ class WiserTariffSensor(WiserSensor):
         return get_unique_id(
             self._data, "sensor", f"energy_tariff_{self._tariff_key}", 0
         )
+
+    @property
+    def available(self):
+        """Keep discovered sensors through outages without reporting Unknown."""
+        return super().available and self._state is not None
 
     @property
     def native_unit_of_measurement(self):

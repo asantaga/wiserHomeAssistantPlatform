@@ -170,3 +170,134 @@ class TariffOptionsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(connection.send_result.call_args.args[1]["current_price"], 0.21)
         await functions.websocket_get_tariffs(hub.hass, connection, {"id": 2, "hub": "other"})
         connection.send_error.assert_called_once_with(2, "wiser error", "hub not recognised")
+
+
+class _TariffDiscoveryFixture:
+    def setUp(self):
+        self.module = _load_sensor_module()
+        self.hub = data()
+        self.hass = self.hub.hass
+        self.entries = {}
+        self.states = {}
+        self.registry = Mock()
+        self.registry.async_get_entity_id.side_effect = lambda _domain, _platform, unique_id: (
+            self.entries[unique_id].entity_id if unique_id in self.entries else None
+        )
+        self.registry.async_get.side_effect = lambda entity_id: next(
+            (entry for entry in self.entries.values() if entry.entity_id == entity_id), None
+        )
+        self.hass.states = SimpleNamespace(
+            get=self.states.get, async_remove=Mock(side_effect=lambda entity_id: self.states.pop(entity_id, None))
+        )
+        import sys
+        er = sys.modules["homeassistant.helpers.entity_registry"]
+        patcher = patch.object(er, "async_get", return_value=self.registry, create=True)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        patcher = patch.object(self.module, "get_unique_id", side_effect=lambda _data, _domain, key, _id: key)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.listeners = []
+        self.unsubscribe = Mock()
+        self.hub.async_add_listener = Mock(side_effect=self.subscribe)
+        self.entry = SimpleNamespace(entry_id="entry", async_on_unload=Mock())
+        self.add_entities = Mock()
+
+    def subscribe(self, callback):
+        self.listeners.append(callback)
+        return self.unsubscribe
+
+    def register(self, key, state="unknown", owner="entry", disabled_by=None):
+        entry = SimpleNamespace(
+            entity_id=f"sensor.test_{key}", config_entry_id=owner, disabled_by=disabled_by
+        )
+        self.entries[f"energy_tariff_{key}"] = entry
+        if state is not None:
+            self.states[entry.entity_id] = SimpleNamespace(state=state)
+        return entry
+
+    def setup_sensors(self):
+        return self.module._tariff_sensors(self.hass, self.entry, self.hub, self.add_entities)
+
+    def refresh(self, energy):
+        self.hub.wiserhub.tariffs.energy_tariff = energy
+        for listener in self.listeners:
+            listener()
+
+
+class TariffDiscoveryTest(_TariffDiscoveryFixture, unittest.TestCase):
+    def test_empty_api_placeholders_never_create_sensors(self):
+        for energy in (None, SimpleNamespace(), SimpleNamespace(current_price=None),
+                       SimpleNamespace(current_price=False, current_day=[], forecast=[])):
+            with self.subTest(energy=energy):
+                self.hub.wiserhub.tariffs.energy_tariff = energy
+                self.assertEqual(self.setup_sensors(), [])
+        self.add_entities.assert_not_called()
+
+    def test_only_reported_metrics_are_created_including_zero_negative_and_intervals(self):
+        self.hub.wiserhub.tariffs.energy_tariff = SimpleNamespace(
+            current_price=0, daily_average=-0.05, forecast=[interval(price=-0.1)],
+            current_pricex100=float("nan"), current_day=[]
+        )
+        sensors = self.setup_sensors()
+        self.assertEqual({sensor._tariff_key for sensor in sensors},
+                         {"current_price", "daily_average", "forecast"})
+        self.assertTrue(all(sensor.available for sensor in sensors))
+
+    def test_late_support_is_discovered_once_and_new_metrics_can_follow(self):
+        self.assertEqual(self.setup_sensors(), [])
+        self.refresh(SimpleNamespace(current_price=0))
+        self.add_entities.assert_called_once()
+        sensors, update_before_add = self.add_entities.call_args.args
+        self.assertEqual([sensor._tariff_key for sensor in sensors], ["current_price"])
+        self.assertTrue(update_before_add)
+        self.refresh(SimpleNamespace(current_price=0))
+        self.assertEqual(self.add_entities.call_count, 1)
+        self.refresh(SimpleNamespace(current_price=0.25, current_pricex100=25))
+        self.assertEqual(self.add_entities.call_count, 2)
+        self.assertEqual([sensor._tariff_key for sensor in self.add_entities.call_args.args[0]],
+                         ["current_price_100_multiplier"])
+
+    def test_invalid_data_does_not_prove_support(self):
+        self.setup_sensors()
+        self.refresh(SimpleNamespace(current_price=float("inf"), daily_average=True,
+                                     current_day=[interval(start="invalid")]))
+        self.add_entities.assert_not_called()
+
+    def test_outage_does_not_discover_stale_values_and_recovers_later(self):
+        self.setup_sensors()
+        self.hub.last_update_success = False
+        self.refresh(SimpleNamespace(current_price=0.25))
+        self.add_entities.assert_not_called()
+        self.hub.last_update_success = True
+        self.refresh(SimpleNamespace(current_price=0.25))
+        self.add_entities.assert_called_once()
+
+    def test_discovered_sensor_survives_missing_data_without_unknown_or_recreation(self):
+        self.hub.wiserhub.tariffs.energy_tariff = SimpleNamespace(current_price=0.25)
+        sensor, = self.setup_sensors()
+        sensor.async_write_ha_state = Mock()
+        self.refresh(None)
+        sensor._handle_coordinator_update()
+        self.assertFalse(sensor.available)
+        self.assertIsNone(sensor.native_value)
+        self.registry.async_remove.assert_not_called()
+        self.refresh(SimpleNamespace(current_price=-0.05))
+        sensor._handle_coordinator_update()
+        self.assertTrue(sensor.available)
+        self.assertEqual(sensor.native_value, -0.05)
+        self.add_entities.assert_not_called()
+
+    def test_user_disabled_entries_are_not_overridden(self):
+        entry = self.register("current_price", disabled_by="user")
+        self.setup_sensors()
+        self.refresh(SimpleNamespace(current_price=0.25))
+        self.assertEqual(entry.disabled_by, "user")
+        self.registry.async_update_entity.assert_not_called()
+        self.registry.async_remove.assert_not_called()
+
+    def test_discovery_listener_is_registered_for_unload_cleanup(self):
+        self.setup_sensors()
+        self.entry.async_on_unload.assert_called_once_with(self.unsubscribe)
+        self.entry.async_on_unload.call_args.args[0]()
+        self.unsubscribe.assert_called_once_with()
