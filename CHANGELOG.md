@@ -10,15 +10,33 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 - Rename the shutter switches to **Summer comfort mode** and **Seasonal comfort mode**, matching **Comfort mode**. Existing entity IDs ending in `summer_comfort_enabled` / `summer_comfort` or `seasonal_comfort_enabled` / `seasonal_comfort` migrate to `summer_comfort_mode` and `seasonal_comfort_mode` on integration reload. Update references to the old IDs in automations, scripts, templates and dashboards. Internal unique IDs stay unchanged; unrelated custom IDs are retained and occupied target IDs are never overwritten.
 
-## v4.1.1b0
-
-### Upgrade notes
-
-### Added
+## v4.1.2b0
 
 ### Fixed
 
+- Allow prerelease API pins in dev packages and skip API pin validation when using `--use-installed-api`.
+- Recognise explicitly configured OpenTherm hubs during startup outages, keeping their entities visible with unavailable circuit state until connectivity returns - issue [#846](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/846).
+- Restore room HVAC action and heating history on explicitly relay-controlled hubs that misleadingly report OpenTherm as connected. Clear false remembered OpenTherm detection and use relay circuit feedback for circuit sensors - issue [#845](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/845).
+
 ### Changed
+
+- Require `aioWiserHeatAPI` 1.7.12 for corrected relay/OpenTherm detection.
+
+## v4.1.1
+
+### Added
+
+- Added **Load dashboard cards** under **UI options** (enabled by default). Disable it on all Wiser hubs to remove automatic dashboard resources while retaining sidebar panels - issue [#841](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/841).
+- Room climates now identify their assigned external temperature feedback source and its availability. Eligible rooms also get an Temperature delta diagnostic sensor (external measurement minus Wiser room measurement), with history, stale-reading handling and stable identity across source reassignment - issue [#839](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/839).
+
+### Fixed
+
+- Ignore discovery-only, disabled and unloaded Wiser entries when checking dashboard loading, image pre-caching and multi-hub UI descriptions, so ignored duplicate discoveries cannot override a hub’s preferences - issue [#841](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/841).
+
+### Changed
+
+- Load Wiser sidebar panel bundles and create their views only when their tabs are first opened, preserving visited panel state and allowing retries without blocking other tabs - issue [#841](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/841).
+- Serve shared card device artwork from `wiser/frontend/images` and add **Pre-cache resource images** under **UI options** (disabled by default); artwork loads only when needed unless pre-caching is explicitly enabled - issue [#841](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/841).
 
 
 ## v4.1.0
