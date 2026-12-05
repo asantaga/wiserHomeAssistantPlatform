@@ -4,6 +4,22 @@ All notable changes to the Wiser Home Assistant integration, newest release firs
 
 For releases before v3.3.5, see the [Full Change Log](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki/Full-Change-Log) on our wiki.
 
+## v4.2.0b0
+
+### Breaking changes
+
+- Rename the shutter switches to **Summer comfort mode** and **Seasonal comfort mode**, matching **Comfort mode**, in every integration language. Recognised old entity ID suffixes `summer_comfort_enabled` / `summer_comfort` and `seasonal_comfort_enabled` / `seasonal_comfort` migrate to `summer_comfort_mode` and `seasonal_comfort_mode` on integration reload. Update references in automations, scripts, templates and dashboards. Internal unique IDs remain unchanged; IDs without the historical suffixes are retained, and occupied target IDs are never overwritten. [PR #829](https://github.com/asantaga/wiserHomeAssistantPlatform/pull/829)
+
+### Added
+
+- Add the **Seasonal comfort mode** hub switch and per-shutter **Respect seasonal comfort** controls on supported second-generation and later hubs.
+- Expose each shutter's reference temperature room, covering type, facade, seasonal target lift and manual derogation time.
+- Add current weather temperature and the next day's 2 pm weather temperature sensors. Only the current reading contributes measurement statistics.
+
+### Changed
+
+- Disable hub shutter-comfort switches, temperature thresholds and status entities when no shutters are installed or the relevant property is unsupported. Supported Off states remain usable, and manual disablements and registry identities are preserved. Heating Comfort mode remains separate.
+
 ## v4.1.2b1
 
 ### Fixed

@@ -545,6 +545,9 @@
       }
     },
     "switch": {
+      "respect_seasonal_comfort": {
+        "name": "Saisonkomfort berücksichtigen"
+      },
       "valve_protection": {
         "name": "Ventilschutz"
       },
@@ -564,7 +567,10 @@
         "name": "Sommerzeit"
       },
       "summer_comfort_enabled": {
-        "name": "Sommerkomfort aktiviert"
+        "name": "Sommerkomfortmodus"
+      },
+      "seasonal_comfort_enabled": {
+        "name": "Saisonaler Komfortmodus"
       },
       "window_detection": {
         "name": "Fenstererkennung"
@@ -741,6 +747,12 @@
       }
     },
     "sensor": {
+      "weather_temperature": {
+        "name": "Wettertemperatur"
+      },
+      "weather_next_day_2pm_temperature": {
+        "name": "Wettertemperatur am nächsten Tag um 14 Uhr"
+      },
       "signal": {
         "name": "Signal"
       },

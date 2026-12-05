@@ -531,6 +531,9 @@
       }
     },
     "switch": {
+      "respect_seasonal_comfort": {
+        "name": "Szezonális komfort figyelembevétele"
+      },
       "valve_protection": {
         "name": "Szelepvédelem"
       },
@@ -550,7 +553,10 @@
         "name": "Nyári időszámítás"
       },
       "summer_comfort_enabled": {
-        "name": "Nyári komfort engedélyezve"
+        "name": "Nyári komfort mód"
+      },
+      "seasonal_comfort_enabled": {
+        "name": "Szezonális komfort mód"
       },
       "window_detection": {
         "name": "Ablaknyitás-érzékelés"
@@ -727,6 +733,12 @@
       }
     },
     "sensor": {
+      "weather_temperature": {
+        "name": "Időjárási hőmérséklet"
+      },
+      "weather_next_day_2pm_temperature": {
+        "name": "Másnapi hőmérséklet 14 órakor"
+      },
       "signal": {
         "name": "Jel"
       },
