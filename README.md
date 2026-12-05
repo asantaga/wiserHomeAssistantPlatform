@@ -1,4 +1,4 @@
-# Wiser Home Assistant Integration v4.1.1
+# Wiser Home Assistant Integration v4.1.2
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg?style=for-the-badge)](https://github.com/hacs/integration)
 [![downloads](https://shields.io/github/downloads/asantaga/wiserHomeAssistantPlatform/latest/total?style=for-the-badge)](https://github.com/asantaga/wiserHomeAssistantPlatform)
@@ -18,7 +18,22 @@ Detailed information about this integration has now been moved to our [Wiki page
 For more information checkout the AMAZING community thread available on
 [https://community.home-assistant.io/t/drayton-wiser-home-assistant-integration/80965](https://community.home-assistant.io/t/drayton-wiser-home-assistant-integration/80965)
 
+## What's New in 4.1.2?
+
+- **Restored heating activity on relay systems:** Fix missing room heating history and unavailable heating-channel sensors on relay-controlled hubs that incorrectly report an OpenTherm connection. Boiler control settings now take priority, restoring room heating activity and allowing channel sensors to use relay feedback or the demand on/off output - issues [#845](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/845) and [#846](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/846).
+- **OpenTherm startup reliability:** Explicitly configured OpenTherm systems remain recognised when the boiler connection is unavailable at startup. Their entities remain visible, with heating activity unknown and circuit sensors unavailable until connectivity returns. Hubs without a recognised boiler control setting retain the existing detection behaviour.
+- **Passive Mode during Away Mode:** Rooms now use away temperatures while Away Mode actively controls their setpoint. Modulation uses frost protection (5°C) as the lower bound and the Away Mode temperature as the upper bound. Temperature limiter uses the Away Mode temperature as the lower bound and keeps its configured upper bound, raised to the away temperature if necessary - issue [#621](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/621).
+- **Optional standard away control:** Enable **Disable Passive Mode while Away Mode is active** under the **Passive Mode** section of the integration's automation options to let affected rooms follow standard Wiser away-temperature control. Their saved Passive Mode settings automatically resume when Away Mode stops controlling them. This option is disabled by default.
+- Updated to `aioWiserHeatAPI` 1.7.13b0.
+
+Away Mode must actively control a room's setpoint for either behaviour to apply. Merely enabling Away Mode, while it is suppressed or not controlling that room, leaves its Passive Mode behaviour unchanged.
+
 ## What's New in 4.1.1?
+
+- Load Wiser sidebar panel bundles and create their views only when their tabs are first opened, preserving visited panel state and allowing retries without blocking other tabs - issue [#841](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/841).
+- Serve shared card device artwork from `wiser/frontend/images` and add **Pre-cache resource images** under **UI options** (disabled by default); artwork loads only when needed unless pre-caching is explicitly enabled - issue [#841](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/841).
+- Rooms configured with an eligible **external temperature sensor** also get an **Temperature delta** diagnostic sensor on their room device. Its value is **external measured temperature minus Wiser measured room temperature**: a positive value means the external sensor reads warmer. It compares measurements, never the target or boosted setpoint, and supports History and long-term statistics. It becomes unavailable when either measurement is invalid, the external reading exceeds the configured stale timeout, or the hub is unavailable. Readings and freshness follow the same rules used by external temperature feedback; stale values expire within 30 seconds of that timeout. Modern Home Assistant versions convert the temperature difference correctly between °C and °F; versions without the temperature-delta device class retain °C.
+
 
 ## What's New in 4.1.0?
 

@@ -81,6 +81,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             "CONF_AUTOMATIONS_PASSIVE": "automations_passive_mode",
             "CONF_AUTOMATIONS_PASSIVE_TYPE": "passive_type",
             "CONF_PASSIVE_ROOM_STRATEGIES": "room_strategies",
+            "CONF_PASSIVE_DISABLE_WHEN_AWAY": "disable_when_away",
             "CONF_CONTROL_STRATEGY": "control_strategy",
             "CONF_EXTERNAL_ROOM_CONTROL_ASSIGNMENTS": (
                 "external_room_control_assignments"
@@ -112,12 +113,15 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             "CONF_OPENTHERM_HOT_WATER_CAPABLE": "opentherm_hot_water_capable",
             "CONF_OPENTHERM_HOT_WATER_CONTROL": "opentherm_hot_water_control",
             "CONF_OPENTHERM_HOT_WATER_SENSOR_ENTITY_ID": "opentherm_hot_water_sensor_entity_id",
+            "CONF_LOAD_DASHBOARD_CARDS": "load_dashboard_cards",
+            "CONF_PRE_CACHE_RESOURCE_IMAGES": "pre_cache_resource_images",
             "CONF_SHOW_WISER_SIDEBAR": "show_wiser_sidebar",
             "CONF_WISER_CLIMATE_CONTROLS": "wiser_climate_controls",
             "WISER_CLIMATE_CONTROLS_MIN_HA_VERSION": (2026, 7),
             "CONF_NAME": "name",
             "DATA": "data",
             "DOMAIN": "wiser",
+            "loaded_wiser_entries": lambda hass: hass.config_entries.async_entries("wiser"),
             "DEFAULT_PASSIVE_CONTROL_STRATEGY": "modulating",
             "CONTROL_STRATEGY_TEMPERATURE_LIMITER": "temperature_limiter",
             "DEFAULT_PASSIVE_TYPE": "internal",
@@ -200,6 +204,30 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(
             functions.opentherm_is_detected(SimpleNamespace(data={}), None)
         )
+
+    def test_configured_opentherm_startup_outage_keeps_entities_visible(self):
+        sync_registry = Mock()
+        self.namespace["_sync_opentherm_entity_registry"] = sync_registry
+        functions = load_functions(
+            "__init__.py", {"_remember_opentherm_connection"}, self.namespace
+        )
+        detection = load_functions(
+            "opentherm_detection.py", {"opentherm_is_detected"}, self.namespace
+        )
+        entry = SimpleNamespace(data={"host": "wiser.local"})
+        update = Mock()
+        hass = SimpleNamespace(config_entries=SimpleNamespace(async_update_entry=update))
+        ot = SimpleNamespace(
+            is_configured=True, enabled=False,
+            connection_status="Disconnected", json_data={},
+        )
+        coordinator = SimpleNamespace(
+            wiserhub=SimpleNamespace(system=SimpleNamespace(opentherm=ot))
+        )
+        self.assertTrue(detection.opentherm_is_detected(entry, ot))
+        functions._remember_opentherm_connection(hass, entry, coordinator)
+        update.assert_not_called()
+        sync_registry.assert_called_once_with(hass, entry, coordinator, detected=True)
 
     def test_first_opentherm_connection_is_remembered_once(self):
         sync_registry = Mock()
@@ -443,6 +471,33 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         sync_registry.assert_called_once_with(
             hass, entry, coordinator, detected=False
         )
+
+    def test_explicit_relay_clears_false_detection_without_endpoint_data(self):
+        sync_registry = Mock()
+        self.namespace["_sync_opentherm_entity_registry"] = sync_registry
+        functions = load_functions(
+            "__init__.py", {"_remember_opentherm_connection"}, self.namespace
+        )
+        detection = load_functions(
+            "opentherm_detection.py", {"opentherm_is_detected"}, self.namespace
+        )
+        update = Mock()
+        hass = SimpleNamespace(config_entries=SimpleNamespace(async_update_entry=update))
+        entry = SimpleNamespace(data={
+            "host": "wiser.local", "opentherm_ever_connected": True,
+            "opentherm_hot_water_capable": True,
+        })
+        ot = SimpleNamespace(
+            is_relay_controlled=True, enabled=False,
+            connection_status="Connected", json_data={},
+        )
+        coordinator = SimpleNamespace(
+            wiserhub=SimpleNamespace(system=SimpleNamespace(opentherm=ot))
+        )
+        self.assertFalse(detection.opentherm_is_detected(entry, ot))
+        functions._remember_opentherm_connection(hass, entry, coordinator)
+        update.assert_called_once_with(entry, data={"host": "wiser.local"})
+        sync_registry.assert_called_once_with(hass, entry, coordinator, detected=False)
 
     def test_missing_opentherm_data_preserves_remembered_capabilities(self):
         """An endpoint outage must not look like explicit disablement."""
@@ -1640,6 +1695,38 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("select_passive_mode_strategy", select_source)
         self.assertIn("get_identifier", select_source)
 
+    async def test_passive_away_option_is_saved_with_existing_room_strategies(self):
+        functions = load_functions(
+            "config_flow.py", {"async_step_automation_params"}, self.namespace
+        )
+        options = {
+            "scan_interval": 30,
+            "automations_external_room_control": {
+                "external_room_control_assignments": {"1": ["climate.trv"]},
+            },
+            "automations_passive_mode": {
+                "automations_passive_mode": True,
+                "room_strategies": {"1": "temperature_limiter"},
+            },
+        }
+        flow = SimpleNamespace(
+            config_entry=SimpleNamespace(options=options),
+            async_create_entry=lambda **kwargs: kwargs,
+        )
+        for disabled in (True, False):
+            saved = await functions.async_step_automation_params(flow, {
+                "automations_passive_mode": {
+                    "automations_passive_mode": True,
+                    "disable_when_away": disabled,
+                    "temperature_increment": 0.5,
+                },
+            })
+            passive = saved["data"]["automations_passive_mode"]
+            self.assertIs(passive["disable_when_away"], disabled)
+            self.assertEqual(passive["room_strategies"], {"1": "temperature_limiter"})
+            self.assertEqual(saved["data"]["scan_interval"], 30)
+            flow.config_entry.options = saved["data"]
+
     async def test_room_passive_strategy_is_preserved_by_options_flow(self):
         functions = load_functions(
             "config_flow.py", {"async_step_automation_params"}, self.namespace
@@ -1977,6 +2064,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         functions = load_functions("config_flow.py", {"async_step_ui_options"}, self.namespace)
         for enabled in (False, True):
             flow = SimpleNamespace(
+                hass=SimpleNamespace(config_entries=SimpleNamespace(async_entries=lambda domain: [object()])),
                 config_entry=SimpleNamespace(options={"scan_interval": 30}),
                 async_create_entry=lambda **kwargs: kwargs,
             )
@@ -1984,6 +2072,8 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
                 "legacy_naming": enabled,
                 "show_wiser_sidebar": enabled,
                 "wiser_climate_controls": enabled,
+                "pre_cache_resource_images": enabled,
+                "load_dashboard_cards": enabled,
             }
             result = await functions.async_step_ui_options(flow, preferences)
             self.assertEqual(result["data"], {"scan_interval": 30} | preferences)
@@ -1996,14 +2086,24 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         functions = load_functions("config_flow.py", {"async_step_ui_options"}, self.namespace)
         for enabled in (False, True):
             flow = SimpleNamespace(
+                hass=SimpleNamespace(config_entries=SimpleNamespace(async_entries=lambda domain: [object()])),
                 config_entry=SimpleNamespace(options={
                     "legacy_naming": enabled,
                     "show_wiser_sidebar": enabled,
                     "wiser_climate_controls": enabled,
+                    "pre_cache_resource_images": enabled,
+                    "load_dashboard_cards": enabled,
                 }),
                 async_show_form=lambda **kwargs: kwargs,
             )
             result = await functions.async_step_ui_options(flow)
+            self.assertIn(("load_dashboard_cards", enabled), result["data_schema"])
+            self.assertEqual(
+                [key for key, default in result["data_schema"]],
+                ["legacy_naming", "show_wiser_sidebar", "load_dashboard_cards",
+                 "wiser_climate_controls", "pre_cache_resource_images"],
+            )
+            self.assertIn(("pre_cache_resource_images", enabled), result["data_schema"])
             self.assertIn(("legacy_naming", enabled), result["data_schema"])
             self.assertIn(("show_wiser_sidebar", enabled), result["data_schema"])
             self.assertIn(
@@ -2018,11 +2118,18 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         )
         functions = load_functions("config_flow.py", {"async_step_ui_options"}, self.namespace)
         flow = SimpleNamespace(
+            hass=SimpleNamespace(config_entries=SimpleNamespace(async_entries=lambda domain: [object()])),
             config_entry=SimpleNamespace(options={"wiser_climate_controls": True}),
             async_show_form=lambda **kwargs: kwargs,
             async_create_entry=lambda **kwargs: kwargs,
         )
         form = await functions.async_step_ui_options(flow)
+        self.assertIn(("load_dashboard_cards", True), form["data_schema"])
+        self.assertIn(("pre_cache_resource_images", False), form["data_schema"])
+        self.assertEqual(
+            [key for key, default in form["data_schema"]][-2:],
+            ["load_dashboard_cards", "pre_cache_resource_images"],
+        )
         self.assertNotIn(("wiser_climate_controls", True), form["data_schema"])
         result = await functions.async_step_ui_options(
             flow, {"wiser_climate_controls": False, "show_wiser_sidebar": True}
@@ -2033,3 +2140,69 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         self.namespace["MINOR_VERSION"] = 7
         form = await functions.async_step_ui_options(flow)
         self.assertIn(("wiser_climate_controls", True), form["data_schema"])
+
+
+    async def test_ui_descriptions_follow_configured_hub_count(self):
+        self.namespace.update(
+            vol=SimpleNamespace(Optional=lambda key, default: (key, default), Schema=lambda data: data),
+            BooleanSelector=lambda: bool,
+        )
+        functions = load_functions("config_flow.py", {"async_step_ui_options", "async_step_ui_options_multi_hub"}, self.namespace)
+        for count in (1, 2, 3):
+            entries = [SimpleNamespace(options={}) for _ in range(count)]
+            flow = SimpleNamespace(
+                hass=SimpleNamespace(config_entries=SimpleNamespace(async_entries=lambda domain: entries)),
+                config_entry=entries[0],
+                async_show_form=lambda **kwargs: kwargs,
+                async_create_entry=lambda **kwargs: kwargs,
+            )
+            flow.async_step_ui_options = lambda user_input=None: functions.async_step_ui_options(flow, user_input)
+            form = await flow.async_step_ui_options()
+            self.assertEqual(form["step_id"], "ui_options" if count == 1 else "ui_options_multi_hub")
+            self.assertEqual(
+                [key for key, default in form["data_schema"]],
+                ["legacy_naming", "show_wiser_sidebar", "load_dashboard_cards",
+                 "wiser_climate_controls", "pre_cache_resource_images"],
+            )
+            if count > 1:
+                # The alternative form ID must submit through the same save path.
+                result = await functions.async_step_ui_options_multi_hub(
+                    flow, {"load_dashboard_cards": False, "pre_cache_resource_images": False}
+                )
+                self.assertEqual(result["data"], {
+                    "load_dashboard_cards": False, "pre_cache_resource_images": False
+                })
+
+
+    async def test_ignored_discoveries_do_not_show_multihub_descriptions(self):
+        self.namespace.update(
+            vol=SimpleNamespace(Optional=lambda key, default: (key, default), Schema=lambda data: data),
+            BooleanSelector=lambda: bool,
+            loaded_wiser_entries=load_functions(
+                "helpers.py", {"loaded_wiser_entries"}, {"DOMAIN": "wiser"}
+            ).loaded_wiser_entries,
+        )
+        functions = load_functions("config_flow.py", {"async_step_ui_options"}, self.namespace)
+        hub = SimpleNamespace(entry_id="hub", disabled_by=None, options={})
+        entries = [
+            hub,
+            SimpleNamespace(entry_id="ignored-1", source="ignore", disabled_by=None, options={}),
+            SimpleNamespace(entry_id="ignored-2", source="ignore", disabled_by=None, options={}),
+            SimpleNamespace(entry_id="unloaded", disabled_by=None, options={}),
+            SimpleNamespace(entry_id="disabled", disabled_by="user", options={}),
+        ]
+        loaded = {"hub": {}, "disabled": {}}
+        flow = SimpleNamespace(
+            hass=SimpleNamespace(
+                data={"wiser": loaded},
+                config_entries=SimpleNamespace(async_entries=lambda domain: entries),
+            ),
+            config_entry=hub,
+            async_show_form=lambda **kwargs: kwargs,
+        )
+        form = await functions.async_step_ui_options(flow)
+        self.assertEqual(form["step_id"], "ui_options")
+        self.assertIn(("pre_cache_resource_images", False), form["data_schema"])
+        loaded["unloaded"] = {}
+        form = await functions.async_step_ui_options(flow)
+        self.assertEqual(form["step_id"], "ui_options_multi_hub")

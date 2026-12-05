@@ -20,6 +20,13 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 - Disable hub shutter-comfort switches, temperature thresholds and status entities when no shutters are installed or the relevant property is unsupported. Supported Off states remain usable, and manual disablements and registry identities are preserved. Heating Comfort mode remains separate.
 
+## v4.1.2b1
+
+### Fixed
+
+- Use active room Away Mode temperatures for Passive Mode, with frost protection as the modulation lower bound, and add a Passive Mode option to suspend it while Away Mode controls a room - issue [#621](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/621).
+- Infer heating-channel relay activity from valid channel demand for explicitly relay-controlled BoilerInterface channels without relay feedback. This keeps the text and binary circuit sensors active when the reported TPI output cycles off while the physical relay remains on. Explicit relay feedback and OpenTherm behaviour are unchanged - issue [#846](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/846).
+
 ## v4.1.2b0
 
 ### Fixed
