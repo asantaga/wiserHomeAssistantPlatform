@@ -4,6 +4,18 @@ All notable changes to the Wiser Home Assistant integration, newest release firs
 
 For releases before v3.3.5, see the [Full Change Log](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki/Full-Change-Log) on our wiki.
 
+## v4.2.0b0
+
+### Added
+
+- Add **PCM online**, **Can activate PCM** and **RMB follow smart** hub binary sensors, with translated names in every integration language. [PR #819](https://github.com/asantaga/wiserHomeAssistantPlatform/pull/819)
+- Include PCM online, WEC version, WES status availability and RMB follow-smart attributes in hub signal diagnostics.
+
+### Changed
+
+- Keep unsupported energy-management entities registered but disabled, preserving unique IDs and manual disablements. Actual reported fields determine support; API default-false values do not prove support. Later successful updates enable newly supported entities automatically, and missing readings become unavailable.
+- Disable existing unsupported V1 diagnostics instead of deleting their registry entries.
+
 ## v4.1.2b1
 
 ### Fixed
