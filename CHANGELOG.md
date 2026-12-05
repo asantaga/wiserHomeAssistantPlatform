@@ -4,6 +4,22 @@ All notable changes to the Wiser Home Assistant integration, newest release firs
 
 For releases before v3.3.5, see the [Full Change Log](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki/Full-Change-Log) on our wiki.
 
+## v4.2.0b0
+
+### Added
+
+- Expose Wiser energy tariff current price, daily average, their ×100 values, and current-day and forecast intervals. Schedule sensors use interval counts with their prices and times retained in attributes. [PR #831](https://github.com/asantaga/wiserHomeAssistantPlatform/pull/831)
+- Use Home Assistant's configured currency by default, with an optional per-hub override under **Configure → Tariffs**. The override labels existing prices without currency conversion.
+- Supply authenticated, read-only tariff schedule data for the existing Schedules UI. Normalize interval timestamps using the hub timezone and retain valid zero and negative prices.
+
+### Changed
+
+- Register unsupported tariff metrics as disabled and enable each automatically when valid data is first reported. Preserve entity identities, user disablements and existing entries belonging to other hubs.
+
+### Fixed
+
+- Mark current-day and forecast sensors unavailable when their own intervals are missing, empty or invalid, even if another tariff price remains valid. Keep already supported sensors enabled and restore their readings when data returns.
+
 ## v4.1.2b1
 
 ### Fixed

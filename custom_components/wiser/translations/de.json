@@ -45,7 +45,8 @@
           "external_room_control": "Externe Raumregelung",
           "opentherm": "OpenTherm",
           "equipment_sensors": "Gerätesensoren",
-          "ui_options": "UI-Optionen"
+          "ui_options": "UI-Optionen",
+          "tariffs": "Tarife"
         }
       },
       "external_room_control": {
@@ -286,6 +287,15 @@
           "wiser_climate_controls": "Wenden Sie die Wiser-Darstellung für Wärmebedarf und passiven Modus mit denselben Theme-Variablen auf die Thermostatkarten der Wiser-Räume und die Klimasteuerung unter Mehr Informationen an. Die normale Temperaturverarbeitung, der Dialog, der Verlauf und die Einstellungen von Home Assistant bleiben erhalten.",
           "pre_cache_resource_images": "Gemeinsame Wiser-Gerätebilder im Voraus laden. Deaktivieren, um Bilder nur bei Bedarf zu laden. Bei mehreren Hubs genügt die Aktivierung auf einem Hub. Nach Änderungen den Browser neu laden."
         }
+      },
+      "tariffs": {
+        "title": "Tarife",
+        "data": {
+          "tariff_currency": "Abweichende Währung"
+        },
+        "data_description": {
+          "tariff_currency": "Leer lassen, um die Währung von Home Assistant zu verwenden. Andernfalls den dreistelligen Währungscode des Hubs eingeben (z. B. EUR oder GBP). Ändert nur die Beschriftung, nicht die Preise."
+        }
       }
     },
     "error": {
@@ -295,7 +305,8 @@
       "external_sensor_must_not_be_wiser": "Wählen Sie einen externen Temperatursensor. Eine Wiser-Entität kann nicht als externe Rückkopplung verwendet werden.",
       "external_sensor_duplicate_assignment": "Ein externer Temperatursensor kann nur einem Wiser-Raum zugewiesen werden.",
       "external_sensor_requires_no_wiser_thermostat": "Ein externer Temperatursensor kann nur für einen Raum ohne Wiser-Raumthermostat ausgewählt werden.",
-      "external_room_control_conflicting_assignment": "Wählen Sie für jeden Wiser-Raum entweder externe Klimageräte oder einen externen Temperatursensor, nicht beides."
+      "external_room_control_conflicting_assignment": "Wählen Sie für jeden Wiser-Raum entweder externe Klimageräte oder einen externen Temperatursensor, nicht beides.",
+      "invalid_tariff_currency": "Geben Sie einen dreistelligen Währungscode ein, zum Beispiel EUR oder GBP."
     },
     "abort": {
       "opentherm_not_available": "Für diesen Wiser Heat Hub sind keine OpenTherm-Daten verfügbar.",
@@ -785,6 +796,26 @@
       },
       "hot_water_operation_mode": {
         "name": "Warmwasserbetriebsart"
+      },
+      "energy_tariff_daily_average": {
+        "name": "Durchschnittlicher täglicher Energiepreis"
+      },
+      "energy_tariff_daily_average_100_multiplier": {
+        "name": "Durchschnittlicher täglicher Energiepreis ×100"
+      },
+      "energy_tariff_current_price": {
+        "name": "Aktueller Energiepreis"
+      },
+      "energy_tariff_current_price_100_multiplier": {
+        "name": "Aktueller Energiepreis ×100"
+      },
+      "energy_tariff_forecast": {
+        "name": "Energiepreisprognose",
+        "unit_of_measurement": "Intervalle"
+      },
+      "energy_tariff_current_day": {
+        "name": "Energiepreise des aktuellen Tages",
+        "unit_of_measurement": "Intervalle"
       },
       "target_temperature": {
         "name": "Zieltemperatur"

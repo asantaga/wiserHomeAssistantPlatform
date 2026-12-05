@@ -45,7 +45,8 @@
           "external_room_control": "Ulkoinen huoneohjaus",
           "opentherm": "OpenTherm",
           "equipment_sensors": "Laiteanturit",
-          "ui_options": "Käyttöliittymän asetukset"
+          "ui_options": "Käyttöliittymän asetukset",
+          "tariffs": "Tariffit"
         }
       },
       "external_room_control": {
@@ -286,6 +287,15 @@
           "wiser_climate_controls": "Käytä samoilla teemamuuttujilla Wiserin lämmöntarpeen ja passiivisen tilan tyylejä Wiser-huoneiden termostaattikorteissa ja Lisätiedot-ikkunan ilmastointiohjaimessa. Home Assistantin oma lämpötilankäsittely, valintaikkuna, historia ja asetukset säilyvät.",
           "pre_cache_resource_images": "Lataa jaetut Wiser-laitekuvat etukäteen. Poista käytöstä ladataksesi kuvat vain tarvittaessa. Usean keskittimen tapauksessa yhden keskittimen valinta riittää. Päivitä selain muutoksen jälkeen."
         }
+      },
+      "tariffs": {
+        "title": "Tariffit",
+        "data": {
+          "tariff_currency": "Valuutan ohitus"
+        },
+        "data_description": {
+          "tariff_currency": "Jätä tyhjäksi käyttääksesi Home Assistantin valuuttaa. Muussa tapauksessa anna keskittimen kolmikirjaiminen valuuttakoodi (esim. EUR tai GBP). Muuttaa vain yksikön nimeä, ei hintoja."
+        }
       }
     },
     "abort": {
@@ -300,7 +310,8 @@
       "external_sensor_must_not_be_wiser": "Valitse ulkoinen lämpötila-anturi. Wiser-entiteettiä ei voi käyttää ulkoisena palautteena.",
       "external_sensor_duplicate_assignment": "Ulkoisen lämpötila-anturin voi määrittää vain yhteen Wiser-huoneeseen.",
       "external_sensor_requires_no_wiser_thermostat": "Ulkoisen lämpötila-anturin voi valita vain huoneeseen, jossa ei ole Wiser-huonetermostaattia.",
-      "external_room_control_conflicting_assignment": "Valitse kullekin Wiser-huoneelle joko ulkoiset ilmastointilaitteet tai ulkoinen lämpötila-anturi, ei molempia."
+      "external_room_control_conflicting_assignment": "Valitse kullekin Wiser-huoneelle joko ulkoiset ilmastointilaitteet tai ulkoinen lämpötila-anturi, ei molempia.",
+      "invalid_tariff_currency": "Anna kolmikirjaiminen valuuttakoodi, esimerkiksi EUR tai GBP."
     }
   },
   "services": {
@@ -897,6 +908,26 @@
       },
       "report_count": {
         "name": "Raporttien määrä"
+      },
+      "energy_tariff_daily_average": {
+        "name": "Energian vuorokauden keskihinta"
+      },
+      "energy_tariff_daily_average_100_multiplier": {
+        "name": "Energian vuorokauden keskihinta ×100"
+      },
+      "energy_tariff_current_price": {
+        "name": "Energian nykyinen hinta"
+      },
+      "energy_tariff_current_price_100_multiplier": {
+        "name": "Energian nykyinen hinta ×100"
+      },
+      "energy_tariff_forecast": {
+        "name": "Energian hintaennuste",
+        "unit_of_measurement": "aikaväliä"
+      },
+      "energy_tariff_current_day": {
+        "name": "Tämän päivän energiahinnat",
+        "unit_of_measurement": "aikaväliä"
       }
     },
     "water_heater": {

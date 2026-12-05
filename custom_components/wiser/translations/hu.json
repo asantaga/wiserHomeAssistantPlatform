@@ -45,7 +45,8 @@
           "external_room_control": "Külső helyiségszabályozás",
           "opentherm": "OpenTherm",
           "equipment_sensors": "Berendezésérzékelők",
-          "ui_options": "Felhasználói felület beállításai"
+          "ui_options": "Felhasználói felület beállításai",
+          "tariffs": "Tarifák"
         }
       },
       "external_room_control": {
@@ -286,6 +287,15 @@
           "wiser_climate_controls": "Alkalmazza a Wiser hőigény- és passzív módú megjelenítését a Wiser-helyiségek termosztátkártyáira és a További információk ablak klímavezérlőjére, ugyanazokkal a témaváltozókkal. A Home Assistant saját hőmérséklet-kezelése, párbeszédablaka, előzményei és beállításai megmaradnak.",
           "pre_cache_resource_images": "A megosztott Wiser-eszközképek előzetes letöltése. Kikapcsolva a képek csak szükség esetén töltődnek le. Több központ esetén elegendő egy központnál engedélyezni. Módosítás után töltse újra a böngészőt."
         }
+      },
+      "tariffs": {
+        "title": "Tarifák",
+        "data": {
+          "tariff_currency": "Pénznem felülbírálása"
+        },
+        "data_description": {
+          "tariff_currency": "Hagyja üresen a Home Assistant pénznemének használatához. Egyébként adja meg a központ hárombetűs pénznemkódját (pl. EUR vagy GBP). Csak a címkéket módosítja, az árakat nem."
+        }
       }
     },
     "abort": {
@@ -300,7 +310,8 @@
       "external_sensor_must_not_be_wiser": "Válasszon külső hőmérséklet-érzékelőt. Wiser-entitás nem használható külső visszacsatolásként.",
       "external_sensor_duplicate_assignment": "Egy külső hőmérséklet-érzékelő csak egy Wiser-helyiséghez rendelhető.",
       "external_sensor_requires_no_wiser_thermostat": "Külső hőmérséklet-érzékelő csak Wiser szobatermosztát nélküli helyiséghez választható.",
-      "external_room_control_conflicting_assignment": "Minden Wiser-helyiséghez külső klímaszabályozó eszközöket vagy külső hőmérséklet-érzékelőt válasszon, ne mindkettőt."
+      "external_room_control_conflicting_assignment": "Minden Wiser-helyiséghez külső klímaszabályozó eszközöket vagy külső hőmérséklet-érzékelőt válasszon, ne mindkettőt.",
+      "invalid_tariff_currency": "Adjon meg egy hárombetűs pénznemkódot, például EUR vagy GBP."
     }
   },
   "services": {
@@ -897,6 +908,26 @@
       },
       "report_count": {
         "name": "Jelentések száma"
+      },
+      "energy_tariff_daily_average": {
+        "name": "Napi átlagos energiaár"
+      },
+      "energy_tariff_daily_average_100_multiplier": {
+        "name": "Napi átlagos energiaár ×100"
+      },
+      "energy_tariff_current_price": {
+        "name": "Aktuális energiaár"
+      },
+      "energy_tariff_current_price_100_multiplier": {
+        "name": "Aktuális energiaár ×100"
+      },
+      "energy_tariff_forecast": {
+        "name": "Energiaár-előrejelzés",
+        "unit_of_measurement": "időszak"
+      },
+      "energy_tariff_current_day": {
+        "name": "Mai energiaárak",
+        "unit_of_measurement": "időszak"
       }
     },
     "water_heater": {

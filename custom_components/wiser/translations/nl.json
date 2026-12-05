@@ -45,7 +45,8 @@
           "external_room_control": "Externe ruimteregeling",
           "opentherm": "OpenTherm",
           "equipment_sensors": "Apparatuursensoren",
-          "ui_options": "Opties voor de gebruikersinterface"
+          "ui_options": "Opties voor de gebruikersinterface",
+          "tariffs": "Tarieven"
         }
       },
       "external_room_control": {
@@ -286,6 +287,15 @@
           "wiser_climate_controls": "Pas de Wiser-opmaak voor warmtevraag en passieve modus toe op de thermostaatkaarten van Wiser-ruimtes en de klimaatbediening in Meer informatie, met dezelfde themavariabelen. De standaard temperatuurverwerking, het dialoogvenster, de geschiedenis en de instellingen van Home Assistant blijven behouden.",
           "pre_cache_resource_images": "Download gedeelde Wiser-apparaatafbeeldingen vooraf. Schakel uit om afbeeldingen alleen te laden wanneer nodig. Bij meerdere hubs is inschakelen op één hub voldoende. Herlaad de browser na een wijziging."
         }
+      },
+      "tariffs": {
+        "title": "Tarieven",
+        "data": {
+          "tariff_currency": "Afwijkende valuta"
+        },
+        "data_description": {
+          "tariff_currency": "Laat leeg om de valuta van Home Assistant te gebruiken. Voer anders de drieletterige valutacode van de hub in (bijv. EUR of GBP). Wijzigt alleen de labels, niet de prijzen."
+        }
       }
     },
     "abort": {
@@ -300,7 +310,8 @@
       "external_sensor_must_not_be_wiser": "Selecteer een externe temperatuursensor. Een Wiser-entiteit kan niet als externe terugkoppeling worden gebruikt.",
       "external_sensor_duplicate_assignment": "Een externe temperatuursensor kan slechts aan één Wiser-ruimte worden toegewezen.",
       "external_sensor_requires_no_wiser_thermostat": "Een externe temperatuursensor kan alleen worden geselecteerd voor een ruimte zonder Wiser-kamerthermostaat.",
-      "external_room_control_conflicting_assignment": "Kies voor elke Wiser-ruimte externe klimaatapparaten of een externe temperatuursensor, niet beide."
+      "external_room_control_conflicting_assignment": "Kies voor elke Wiser-ruimte externe klimaatapparaten of een externe temperatuursensor, niet beide.",
+      "invalid_tariff_currency": "Voer een drieletterige valutacode in, bijvoorbeeld EUR of GBP."
     }
   },
   "services": {
@@ -897,6 +908,26 @@
       },
       "report_count": {
         "name": "Aantal rapporten"
+      },
+      "energy_tariff_daily_average": {
+        "name": "Gemiddelde dagelijkse energieprijs"
+      },
+      "energy_tariff_daily_average_100_multiplier": {
+        "name": "Gemiddelde dagelijkse energieprijs ×100"
+      },
+      "energy_tariff_current_price": {
+        "name": "Huidige energieprijs"
+      },
+      "energy_tariff_current_price_100_multiplier": {
+        "name": "Huidige energieprijs ×100"
+      },
+      "energy_tariff_forecast": {
+        "name": "Energieprijsprognose",
+        "unit_of_measurement": "intervallen"
+      },
+      "energy_tariff_current_day": {
+        "name": "Energietarieven vandaag",
+        "unit_of_measurement": "intervallen"
       }
     },
     "water_heater": {

@@ -45,7 +45,8 @@
           "external_room_control": "Ekstern rumstyring",
           "opentherm": "OpenTherm",
           "equipment_sensors": "Udstyrssensorer",
-          "ui_options": "Brugerfladeindstillinger"
+          "ui_options": "Brugerfladeindstillinger",
+          "tariffs": "Tariffer"
         }
       },
       "external_room_control": {
@@ -286,6 +287,15 @@
           "wiser_climate_controls": "Anvend Wisers visning af varmebehov og passiv tilstand på termostatkort for Wiser-rum og klimastyringen i Mere info med de samme temavariabler. Home Assistants normale temperaturhåndtering, dialog, historik og indstillinger bevares.",
           "pre_cache_resource_images": "Hent fælles Wiser-enhedsbilleder på forhånd. Slå fra for kun at hente billeder efter behov. Med flere hubs er forudindlæsning aktiv, hvis mindst én hub aktiverer den. Genindlæs browseren efter ændringen."
         }
+      },
+      "tariffs": {
+        "title": "Tariffer",
+        "data": {
+          "tariff_currency": "Tilsidesæt valuta"
+        },
+        "data_description": {
+          "tariff_currency": "Lad feltet stå tomt for at bruge Home Assistants valuta. Angiv ellers hubbens valutakode på tre bogstaver (f.eks. EUR eller GBP). Kun etiketter ændres, ikke priser."
+        }
       }
     },
     "abort": {
@@ -300,7 +310,8 @@
       "external_sensor_must_not_be_wiser": "Vælg en ekstern temperatursensor. En Wiser-entitet kan ikke bruges som ekstern tilbagemelding.",
       "external_sensor_duplicate_assignment": "En ekstern temperatursensor kan kun tildeles ét Wiser-rum.",
       "external_sensor_requires_no_wiser_thermostat": "En ekstern temperatursensor kan kun vælges til et rum uden en Wiser-rumtermostat.",
-      "external_room_control_conflicting_assignment": "Vælg enten eksterne klimaenheder eller en ekstern temperatursensor til hvert Wiser-rum, ikke begge dele."
+      "external_room_control_conflicting_assignment": "Vælg enten eksterne klimaenheder eller en ekstern temperatursensor til hvert Wiser-rum, ikke begge dele.",
+      "invalid_tariff_currency": "Angiv en valutakode på tre bogstaver, f.eks. EUR eller GBP."
     }
   },
   "services": {
@@ -897,6 +908,26 @@
       },
       "report_count": {
         "name": "Antal rapporter"
+      },
+      "energy_tariff_daily_average": {
+        "name": "Gennemsnitlig daglig energipris"
+      },
+      "energy_tariff_daily_average_100_multiplier": {
+        "name": "Gennemsnitlig daglig energipris ×100"
+      },
+      "energy_tariff_current_price": {
+        "name": "Aktuel energipris"
+      },
+      "energy_tariff_current_price_100_multiplier": {
+        "name": "Aktuel energipris ×100"
+      },
+      "energy_tariff_forecast": {
+        "name": "Prognose for energipriser",
+        "unit_of_measurement": "intervaller"
+      },
+      "energy_tariff_current_day": {
+        "name": "Dagens energipriser",
+        "unit_of_measurement": "intervaller"
       }
     },
     "water_heater": {

@@ -45,7 +45,8 @@
           "external_room_control": "Controlo externo de divisões",
           "opentherm": "OpenTherm",
           "equipment_sensors": "Sensores de equipamento",
-          "ui_options": "Opções da interface do utilizador"
+          "ui_options": "Opções da interface do utilizador",
+          "tariffs": "Tarifas"
         }
       },
       "external_room_control": {
@@ -286,6 +287,15 @@
           "wiser_climate_controls": "Aplique o estilo de pedido de calor e modo passivo da Wiser aos cartões Termóstato das divisões Wiser e ao controlo de climatização em Mais informações, usando as mesmas variáveis do tema. A gestão da temperatura, a caixa de diálogo, o histórico e as definições nativas do Home Assistant são mantidos.",
           "pre_cache_resource_images": "Transfere antecipadamente as imagens partilhadas dos dispositivos Wiser. Desative para carregar imagens apenas quando necessário. Com vários hubs, basta ativar esta opção num deles. Recarregue o navegador após a alteração."
         }
+      },
+      "tariffs": {
+        "title": "Tarifas",
+        "data": {
+          "tariff_currency": "Moeda alternativa"
+        },
+        "data_description": {
+          "tariff_currency": "Deixe em branco para usar a moeda do Home Assistant. Caso contrário, introduza o código de três letras da moeda do hub (p. ex., EUR ou GBP). Altera apenas os rótulos, não os preços."
+        }
       }
     },
     "abort": {
@@ -300,7 +310,8 @@
       "external_sensor_must_not_be_wiser": "Selecione um sensor de temperatura externo. Uma entidade Wiser não pode ser usada como realimentação externa.",
       "external_sensor_duplicate_assignment": "Um sensor de temperatura externo só pode ser atribuído a uma divisão Wiser.",
       "external_sensor_requires_no_wiser_thermostat": "Um sensor de temperatura externo só pode ser selecionado para uma divisão sem termóstato de divisão Wiser.",
-      "external_room_control_conflicting_assignment": "Escolha dispositivos de climatização externos ou um sensor de temperatura externo para cada divisão Wiser, não ambos."
+      "external_room_control_conflicting_assignment": "Escolha dispositivos de climatização externos ou um sensor de temperatura externo para cada divisão Wiser, não ambos.",
+      "invalid_tariff_currency": "Introduza um código de moeda de três letras, por exemplo EUR ou GBP."
     }
   },
   "services": {
@@ -897,6 +908,26 @@
       },
       "report_count": {
         "name": "Contagem de relatórios"
+      },
+      "energy_tariff_daily_average": {
+        "name": "Preço médio diário da energia"
+      },
+      "energy_tariff_daily_average_100_multiplier": {
+        "name": "Preço médio diário da energia ×100"
+      },
+      "energy_tariff_current_price": {
+        "name": "Preço atual da energia"
+      },
+      "energy_tariff_current_price_100_multiplier": {
+        "name": "Preço atual da energia ×100"
+      },
+      "energy_tariff_forecast": {
+        "name": "Previsão de tarifas energéticas",
+        "unit_of_measurement": "intervalos"
+      },
+      "energy_tariff_current_day": {
+        "name": "Tarifas energéticas do dia",
+        "unit_of_measurement": "intervalos"
       }
     },
     "water_heater": {
