@@ -36,6 +36,7 @@ from .const import (
     CONF_AUTOMATIONS_HW_SENSOR_ENTITY_ID,
     CONF_AUTOMATIONS_PASSIVE,
     CONF_PASSIVE_ROOM_STRATEGIES,
+    CONF_PASSIVE_DISABLE_WHEN_AWAY,
     CONF_TEMPERATURE_INCREMENT,
     CONF_AUTOMATIONS_HW_CLIMATE_EXPERIMENTAL,
     CONF_HEATING_BOOST_TEMP,
@@ -208,6 +209,9 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
         )
         self.wiserhub.api_parameters.passive_mode_increment = (
             self.passive_temperature_increment
+        )
+        self.wiserhub.api_parameters.passive_mode_disable_when_away = bool(
+            passive_options.get(CONF_PASSIVE_DISABLE_WHEN_AWAY, False)
         )
         self.wiserhub.api_parameters.passive_mode_temperature_limiter_provider = (
             self.external_room_control.uses_temperature_limiter
