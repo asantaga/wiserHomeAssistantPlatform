@@ -74,6 +74,7 @@ from .const import (
     CONF_AUTOMATIONS_PASSIVE,
     CONF_AUTOMATIONS_PASSIVE_TYPE,
     CONF_PASSIVE_ROOM_STRATEGIES,
+    CONF_PASSIVE_DISABLE_WHEN_AWAY,
     CONF_TEMPERATURE_INCREMENT,
     CONF_AUTOMATIONS_EXTERNAL_ROOM_CONTROL,
     CONF_CONTROL_STRATEGY,
@@ -1454,6 +1455,10 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
             vol.Optional(
                 CONF_AUTOMATIONS_PASSIVE,
                 default=passive_enabled,
+            ): bool,
+            vol.Optional(
+                CONF_PASSIVE_DISABLE_WHEN_AWAY,
+                default=passive_options.get(CONF_PASSIVE_DISABLE_WHEN_AWAY, False),
             ): bool,
         }
         passive_section_schema[

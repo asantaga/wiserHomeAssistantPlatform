@@ -118,6 +118,7 @@
             "description": "Ative o modo passivo. As estratégias de controlo são configuradas separadamente em cada dispositivo de divisão compatível.",
             "data": {
               "automations_passive_mode": "Modo passivo",
+              "disable_when_away": "Desativar o modo passivo enquanto o modo ausente estiver ativo",
               "temperature_increment": "Incremento de temperatura"
             }
           },

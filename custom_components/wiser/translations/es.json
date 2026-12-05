@@ -118,6 +118,7 @@
             "description": "Activa el modo pasivo. Las estrategias de control se configuran por separado en cada dispositivo de habitación compatible.",
             "data": {
               "automations_passive_mode": "Modo pasivo",
+              "disable_when_away": "Desactivar el modo pasivo mientras el modo ausente esté activo",
               "temperature_increment": "Incremento de temperatura"
             }
           },

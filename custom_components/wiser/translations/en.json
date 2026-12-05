@@ -118,6 +118,7 @@
             "description": "Enable Passive Mode. Control strategies are configured separately on each eligible room device.",
             "data": {
               "automations_passive_mode": "Passive Mode",
+              "disable_when_away": "Disable Passive Mode while Away Mode is active",
               "temperature_increment": "Temperature increment"
             }
           },

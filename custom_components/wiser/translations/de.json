@@ -118,6 +118,7 @@
             "description": "Aktiviert den Passivmodus. Die Regelungsstrategien werden separat am jeweiligen geeigneten Raumgerät konfiguriert.",
             "data": {
               "automations_passive_mode": "Passivmodus",
+              "disable_when_away": "Passivmodus deaktivieren, während der Abwesenheitsmodus aktiv ist",
               "temperature_increment": "Temperaturschritt"
             }
           },

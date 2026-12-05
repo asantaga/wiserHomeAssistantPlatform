@@ -118,6 +118,7 @@
             "description": "Active le mode passif. Les stratégies de régulation sont configurées séparément sur chaque appareil de pièce compatible.",
             "data": {
               "automations_passive_mode": "Mode passif",
+              "disable_when_away": "Désactiver le mode passif lorsque le mode absence est actif",
               "temperature_increment": "Incrément de température"
             }
           },

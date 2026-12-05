@@ -9,7 +9,7 @@ from enum import StrEnum
 import json
 from pathlib import Path
 
-VERSION = "4.1.2b0"
+VERSION = "4.1.2b1"
 DOMAIN = "wiser"
 CONF_LEGACY_NAMING = "legacy_naming"
 DATA_WISER_CONFIG = "wiser_config"
@@ -106,6 +106,7 @@ SETPOINT_MODE_BOOST_AUTO = "boost auto mode only"
 CONF_ADDITIONAL_SENSORS = "additional_sensors"
 CONF_AUTOMATIONS_PASSIVE = "automations_passive_mode"
 CONF_AUTOMATIONS_PASSIVE_TYPE = "passive_type"
+CONF_PASSIVE_DISABLE_WHEN_AWAY = "disable_when_away"
 CONF_PASSIVE_ROOM_STRATEGIES = "room_strategies"
 CONF_TEMPERATURE_INCREMENT = "temperature_increment"
 CONF_LEGACY_PASSIVE_TEMP_INCREMENT = "passive_mode_temperature_increments"

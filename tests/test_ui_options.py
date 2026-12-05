@@ -81,6 +81,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             "CONF_AUTOMATIONS_PASSIVE": "automations_passive_mode",
             "CONF_AUTOMATIONS_PASSIVE_TYPE": "passive_type",
             "CONF_PASSIVE_ROOM_STRATEGIES": "room_strategies",
+            "CONF_PASSIVE_DISABLE_WHEN_AWAY": "disable_when_away",
             "CONF_CONTROL_STRATEGY": "control_strategy",
             "CONF_EXTERNAL_ROOM_CONTROL_ASSIGNMENTS": (
                 "external_room_control_assignments"
@@ -1693,6 +1694,38 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("CONF_PASSIVE_ROOM_STRATEGIES", select_source)
         self.assertIn("select_passive_mode_strategy", select_source)
         self.assertIn("get_identifier", select_source)
+
+    async def test_passive_away_option_is_saved_with_existing_room_strategies(self):
+        functions = load_functions(
+            "config_flow.py", {"async_step_automation_params"}, self.namespace
+        )
+        options = {
+            "scan_interval": 30,
+            "automations_external_room_control": {
+                "external_room_control_assignments": {"1": ["climate.trv"]},
+            },
+            "automations_passive_mode": {
+                "automations_passive_mode": True,
+                "room_strategies": {"1": "temperature_limiter"},
+            },
+        }
+        flow = SimpleNamespace(
+            config_entry=SimpleNamespace(options=options),
+            async_create_entry=lambda **kwargs: kwargs,
+        )
+        for disabled in (True, False):
+            saved = await functions.async_step_automation_params(flow, {
+                "automations_passive_mode": {
+                    "automations_passive_mode": True,
+                    "disable_when_away": disabled,
+                    "temperature_increment": 0.5,
+                },
+            })
+            passive = saved["data"]["automations_passive_mode"]
+            self.assertIs(passive["disable_when_away"], disabled)
+            self.assertEqual(passive["room_strategies"], {"1": "temperature_limiter"})
+            self.assertEqual(saved["data"]["scan_interval"], 30)
+            flow.config_entry.options = saved["data"]
 
     async def test_room_passive_strategy_is_preserved_by_options_flow(self):
         functions = load_functions(

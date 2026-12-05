@@ -118,6 +118,7 @@
             "description": "Aktiver passiv modus. Styringsstrategier konfigureres separat på hver kompatible romenhet.",
             "data": {
               "automations_passive_mode": "Passiv modus",
+              "disable_when_away": "Deaktiver passiv modus mens bortemodus er aktiv",
               "temperature_increment": "Temperaturtrinn"
             }
           },

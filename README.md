@@ -22,7 +22,11 @@ For more information checkout the AMAZING community thread available on
 
 - **Restored heating activity on relay systems:** Fix missing room heating history and unavailable heating-channel sensors on relay-controlled hubs that incorrectly report an OpenTherm connection. Boiler control settings now take priority, restoring room heating activity and allowing channel sensors to use relay feedback or the demand on/off output - issues [#845](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/845) and [#846](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/846).
 - **OpenTherm startup reliability:** Explicitly configured OpenTherm systems remain recognised when the boiler connection is unavailable at startup. Their entities remain visible, with heating activity unknown and circuit sensors unavailable until connectivity returns. Hubs without a recognised boiler control setting retain the existing detection behaviour.
-- Updated to `aioWiserHeatAPI` 1.7.12.
+- **Passive Mode during Away Mode:** Rooms now use away temperatures while Away Mode actively controls their setpoint. Modulation uses frost protection (5°C) as the lower bound and the Away Mode temperature as the upper bound. Temperature limiter uses the Away Mode temperature as the lower bound and keeps its configured upper bound, raised to the away temperature if necessary - issue [#621](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/621).
+- **Optional standard away control:** Enable **Disable Passive Mode while Away Mode is active** under the **Passive Mode** section of the integration's automation options to let affected rooms follow standard Wiser away-temperature control. Their saved Passive Mode settings automatically resume when Away Mode stops controlling them. This option is disabled by default.
+- Updated to `aioWiserHeatAPI` 1.7.13b0.
+
+Away Mode must actively control a room's setpoint for either behaviour to apply. Merely enabling Away Mode, while it is suppressed or not controlling that room, leaves its Passive Mode behaviour unchanged.
 
 ## What's New in 4.1.1?
 
