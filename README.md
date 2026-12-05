@@ -46,6 +46,8 @@ This release expands room control, improves the Wiser interface and adds more co
 
 In **Temperature limiter** mode, the lower bound sets Wiser's target for calling for heat. The upper bound closes the assigned external valves; they reopen below the upper bound minus the configured temperature increment. **Advance Schedule** applies the next period's Passive Mode enablement, strategy and paired limits until the next scheduled transition or **Cancel Overrides**.
 
+When Away Mode actively controls a room, Passive **Modulation** uses frost protection (5°C) as its lower bound and the Away Mode temperature as its upper bound. **Temperature limiter** uses the Away Mode temperature as its lower bound and keeps its configured upper bound (raised to the away temperature if necessary). Enable **Disable Passive Mode while Away Mode is active** in the **Passive Mode** options section to suspend Passive Mode for those rooms instead. Their saved Passive Mode setting is preserved and resumes when Away Mode stops controlling them. Merely enabling Away Mode, while it is suppressed or not controlling a room's setpoint, does not change that room's Passive Mode behaviour.
+
 See the [change log](CHANGELOG.md) for full release details.
 
 ## Installing

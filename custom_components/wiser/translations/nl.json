@@ -117,6 +117,7 @@
             "description": "Schakel de passieve modus in. Regelstrategieën worden afzonderlijk ingesteld op elk geschikt kamerapparaat.",
             "data": {
               "automations_passive_mode": "Passieve modus",
+              "disable_when_away": "Passieve modus uitschakelen terwijl afwezigheidsmodus actief is",
               "temperature_increment": "Temperatuurstap"
             }
           },

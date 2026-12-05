@@ -117,6 +117,7 @@
             "description": "Aktivér passiv tilstand. Styringsstrategier konfigureres separat på hver kompatibel rumenhed.",
             "data": {
               "automations_passive_mode": "Passiv tilstand",
+              "disable_when_away": "Deaktivér passiv tilstand, mens ude-tilstand er aktiv",
               "temperature_increment": "Temperaturtrin"
             }
           },
