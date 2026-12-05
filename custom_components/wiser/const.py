@@ -9,7 +9,10 @@ from enum import StrEnum
 import json
 from pathlib import Path
 
-VERSION = "4.1.2b1"
+# Keep the manifest as the single source of truth for the integration version.
+VERSION = json.loads(Path(__file__).with_name("manifest.json").read_text("utf-8"))[
+    "version"
+]
 DOMAIN = "wiser"
 CONF_LEGACY_NAMING = "legacy_naming"
 DATA_WISER_CONFIG = "wiser_config"
