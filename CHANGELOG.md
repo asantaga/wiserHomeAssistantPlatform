@@ -4,6 +4,12 @@ All notable changes to the Wiser Home Assistant integration, newest release firs
 
 For releases before v3.3.5, see the [Full Change Log](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki/Full-Change-Log) on our wiki.
 
+## v4.1.2b1
+
+### Fixed
+
+- Infer heating-channel relay activity from valid channel demand for explicitly relay-controlled BoilerInterface channels without relay feedback. This keeps the text and binary circuit sensors active when the reported TPI output cycles off while the physical relay remains on. Explicit relay feedback and OpenTherm behaviour are unchanged - issue [#846](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/846).
+
 ## v4.1.2b0
 
 ### Fixed
