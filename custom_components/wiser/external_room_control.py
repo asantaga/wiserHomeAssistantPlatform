@@ -471,6 +471,16 @@ class ExternalRoomControlController:
 
     def upper_temperature(self, room_id) -> float:
         """Return the cutoff used only by an external temperature limiter."""
+        room = self._room(room_id)
+        if room.is_passive_mode and room.is_away_mode:
+            return max(
+                float(self.coordinator.wiserhub.system.away_mode_target_temperature),
+                self._home_upper_temperature(room_id),
+            )
+        return self._home_upper_temperature(room_id)
+
+    def _home_upper_temperature(self, room_id) -> float:
+        """Return the configured cutoff without applying Away Mode."""
         settings = self._settings(room_id)
         if settings.get("passive_upper_override") is not None:
             return float(settings["passive_upper_override"])
@@ -1649,6 +1659,12 @@ class ExternalRoomControlController:
             if target_temperature is None:
                 continue
             await self._async_set_external_climates(room.id, target_temperature)
+
+    def external_temperature(self, room_id) -> float | None:
+        """Return the usable feedback measurement in Celsius, never a setpoint."""
+        if not self.has_temperature_sensor(room_id):
+            return None
+        return self._external_temperature(room_id)
 
     def _external_temperature(self, room_id) -> float | None:
         """Return a fresh assigned sensor temperature converted to Celsius."""
