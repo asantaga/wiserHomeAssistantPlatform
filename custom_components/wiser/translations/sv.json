@@ -117,6 +117,7 @@
             "description": "Aktivera passivt läge. Styrstrategier konfigureras separat på varje kompatibel rumsenhet.",
             "data": {
               "automations_passive_mode": "Passivt läge",
+              "disable_when_away": "Inaktivera passivt läge medan bortaläget är aktivt",
               "temperature_increment": "Temperatursteg"
             }
           },

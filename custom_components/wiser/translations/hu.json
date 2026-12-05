@@ -117,6 +117,7 @@
             "description": "Engedélyezi a passzív módot. A vezérlési stratégiák külön állíthatók be az egyes kompatibilis helyiségeszközökön.",
             "data": {
               "automations_passive_mode": "Passzív mód",
+              "disable_when_away": "Passzív mód kikapcsolása, amíg a távolléti mód aktív",
               "temperature_increment": "Hőmérséklet-növekmény"
             }
           },

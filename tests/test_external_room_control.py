@@ -740,6 +740,37 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
             blocking=True,
         )
 
+    def test_away_limiter_cutoff_keeps_valid_range_and_restores_override(self):
+        self.room.is_passive_mode = True
+        self.room.is_away_mode = True
+        self.controller._settings(1)["passive_upper_override"] = 18
+        for away in (10, 25):
+            self.controller.coordinator.wiserhub.system.away_mode_target_temperature = away
+            self.assertEqual(self.controller.upper_temperature(1), max(18, away))
+        self.room.is_away_mode = False
+        self.assertEqual(self.controller.upper_temperature(1), 18)
+
+    async def test_away_suspension_releases_limiter_and_mirrors_away_target(self):
+        self.controller.coordinator.passive_room_strategies = {
+            "1": "temperature_limiter"
+        }
+        self.room.is_away_mode = True
+        self.room.passive_mode_enabled = True
+        self.room.is_passive_mode = False
+        self.room.current_target_temperature = 10
+        self.controller._closed_limiter_rooms.add("1")
+
+        await self.controller.async_update()
+
+        self.assertNotIn("1", self.controller._closed_limiter_rooms)
+        self.assertTrue(self.room.passive_mode_enabled)
+        self.room.set_passive_mode.assert_not_awaited()
+        self.hass.services.async_call.assert_awaited_once_with(
+            "climate", "set_temperature",
+            {"entity_id": "climate.external_trv", "temperature": 10},
+            blocking=True,
+        )
+
     async def test_temperature_limiter_opens_external_trv_below_upper(self):
         self.controller.coordinator.passive_room_strategies = {
             "1": "temperature_limiter"

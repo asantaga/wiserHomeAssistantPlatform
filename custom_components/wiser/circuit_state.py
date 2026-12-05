@@ -6,20 +6,40 @@ two always agree. Kept free of Home Assistant imports.
 
 from __future__ import annotations
 
+from math import isfinite
+
 from aioWiserHeatAPI.const import TEXT_OFF, TEXT_ON, TEXT_UNKNOWN
 
 
 def heating_channel_context(data) -> dict:
-    """Return current boiler data and persisted OpenTherm detection."""
+    """Return current boiler data and scoped BoilerInterface demand readings."""
     system = getattr(data.wiserhub, "system", None)
     entry = getattr(data, "config_entry", None)
     # This persisted flag also identifies OpenTherm during a startup outage.
     detected = bool(
         entry and entry.data.get("opentherm_ever_connected", False)
     )
+    opentherm = getattr(system, "opentherm", None)
+    boiler_interface_demands = {}
+    if getattr(opentherm, "is_relay_controlled", False):
+        # Use the public raw snapshot: channel objects do not expose DeviceId,
+        # and percentage_demand defaults to zero when the reading is missing.
+        raw = getattr(data.wiserhub, "raw_hub_data", None)
+        domain = raw.get("Domain", {}) if isinstance(raw, dict) else {}
+        device_ids = {
+            interface.get("DeviceId")
+            for interface in domain.get("BoilerInterface", [])
+            if interface.get("DeviceId")
+        }
+        boiler_interface_demands = {
+            channel["id"]: channel.get("PercentageDemand")
+            for channel in domain.get("HeatingChannel", [])
+            if "id" in channel and channel.get("DeviceId") in device_ids
+        }
     return {
-        "opentherm": getattr(system, "opentherm", None),
+        "opentherm": opentherm,
         "opentherm_detected": detected,
+        "boiler_interface_demands": boiler_interface_demands,
     }
 
 
@@ -46,7 +66,8 @@ def _uses_opentherm(opentherm, detected) -> bool:
 
 
 def heating_channel_is_available(
-    channel, opentherm=None, *, opentherm_detected=False
+    channel, opentherm=None, *, opentherm_detected=False,
+    boiler_interface_demands=None,
 ) -> bool:
     """Require live boiler connectivity on a known OpenTherm installation."""
     if channel is None:
@@ -61,7 +82,8 @@ def heating_channel_is_available(
 
 
 def heating_channel_output_state(
-    channel, opentherm=None, *, opentherm_detected=False
+    channel, opentherm=None, *, opentherm_detected=False,
+    boiler_interface_demands=None,
 ) -> str:
     """Return boiler CH activity for OpenTherm, or channel output for relays.
 
@@ -80,6 +102,23 @@ def heating_channel_output_state(
         return TEXT_ON if status & (1 << 1) else TEXT_OFF
     if channel.heating_relay_status != TEXT_UNKNOWN:
         return channel.heating_relay_status
+    if (
+        getattr(opentherm, "is_relay_controlled", False)
+        and boiler_interface_demands is not None
+        and channel.id in boiler_interface_demands
+    ):
+        # On relay BoilerInterfaces without relay feedback, the reported TPI
+        # output can cycle while the physical relay stays closed (#846).
+        # Channel demand matched the relay in the observed partial-demand test.
+        demand = boiler_interface_demands[channel.id]
+        if (
+            isinstance(demand, bool)
+            or not isinstance(demand, (int, float))
+            or not isfinite(demand)
+            or not 0 <= demand <= 100
+        ):
+            return TEXT_UNKNOWN
+        return TEXT_ON if demand > 0 else TEXT_OFF
     return channel.demand_on_off_output
 
 

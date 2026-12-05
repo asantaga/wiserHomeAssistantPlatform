@@ -471,6 +471,16 @@ class ExternalRoomControlController:
 
     def upper_temperature(self, room_id) -> float:
         """Return the cutoff used only by an external temperature limiter."""
+        room = self._room(room_id)
+        if room.is_passive_mode and room.is_away_mode:
+            return max(
+                float(self.coordinator.wiserhub.system.away_mode_target_temperature),
+                self._home_upper_temperature(room_id),
+            )
+        return self._home_upper_temperature(room_id)
+
+    def _home_upper_temperature(self, room_id) -> float:
+        """Return the configured cutoff without applying Away Mode."""
         settings = self._settings(room_id)
         if settings.get("passive_upper_override") is not None:
             return float(settings["passive_upper_override"])
