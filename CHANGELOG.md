@@ -12,6 +12,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Changed
 
+- Register unsupported tariff metrics as disabled and enable each automatically when valid data is first reported. Preserve entity identities, user disablements and existing entries belonging to other hubs.
 - Disable hub shutter-comfort switches, temperature thresholds and status entities when no shutters are installed or the relevant property is unsupported. Supported Off states remain usable, and manual disablements and registry identities are preserved. Heating Comfort mode remains separate.
 - Keep unsupported energy-management entities registered but disabled, preserving unique IDs and manual disablements. Actual reported fields determine support; API default-false values do not prove support. Later successful updates enable newly supported entities automatically, and missing readings become unavailable.
 - Disable existing unsupported V1 diagnostics instead of deleting their registry entries.
@@ -19,11 +20,18 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Added
 
+- Expose Wiser energy tariff current price, daily average, their ×100 values, and current-day and forecast intervals. Schedule sensors use interval counts with their prices and times retained in attributes. [PR #831](https://github.com/asantaga/wiserHomeAssistantPlatform/pull/831)
+- Use Home Assistant's configured currency by default, with an optional per-hub override under **Configure → Tariffs**. The override labels existing prices without currency conversion.
+- Supply authenticated, read-only tariff schedule data for the existing Schedules UI. Normalize interval timestamps using the hub timezone and retain valid zero and negative prices.
 - Add the **Seasonal comfort mode** hub switch and per-shutter **Respect seasonal comfort** controls on supported second-generation and later hubs.
 - Expose each shutter's reference temperature room, covering type, facade, seasonal target lift and manual derogation time.
 - Add current weather temperature and the next day's 2 pm weather temperature sensors. Only the current reading contributes measurement statistics.
 - Add **PCM online**, **Can activate PCM** and **RMB follow smart** hub binary sensors, with translated names in every integration language. [PR #819](https://github.com/asantaga/wiserHomeAssistantPlatform/pull/819)
 - Include PCM online, WEC version, WES status availability and RMB follow-smart attributes in hub signal diagnostics.
+
+### Fixed
+
+- Mark current-day and forecast sensors unavailable when their own intervals are missing, empty or invalid, even if another tariff price remains valid. Keep already supported sensors enabled and restore their readings when data returns.
 
 ## v4.1.2
 

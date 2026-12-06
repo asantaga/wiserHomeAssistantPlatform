@@ -45,7 +45,8 @@
           "external_room_control": "Ekstern romstyring",
           "opentherm": "OpenTherm",
           "equipment_sensors": "Utstyrssensorer",
-          "ui_options": "Brukergrensesnittalternativer"
+          "ui_options": "Brukergrensesnittalternativer",
+          "tariffs": "Tariffer"
         }
       },
       "external_room_control": {
@@ -286,6 +287,15 @@
           "wiser_climate_controls": "Bruk Wisers visning av varmebehov og passiv modus på termostatkort for Wiser-rom og klimakontrollen i Mer informasjon, med de samme temavariablene. Home Assistants vanlige temperaturhåndtering, dialog, historikk og innstillinger beholdes.",
           "pre_cache_resource_images": "Last ned delte Wiser-enhetsbilder på forhånd. Slå av for å laste bilder kun ved behov. Med flere huber er forhåndslasting aktivert hvis én hub aktiverer dette valget. Last nettleseren på nytt etter endringen."
         }
+      },
+      "tariffs": {
+        "title": "Tariffer",
+        "data": {
+          "tariff_currency": "Overstyr valuta"
+        },
+        "data_description": {
+          "tariff_currency": "La feltet stå tomt for å bruke valutaen i Home Assistant. Ellers angir du hubens valutakode på tre bokstaver (f.eks. EUR eller GBP). Endrer bare etikettene, ikke prisene."
+        }
       }
     },
     "abort": {
@@ -300,7 +310,8 @@
       "external_sensor_must_not_be_wiser": "Velg en ekstern temperatursensor. En Wiser-entitet kan ikke brukes som ekstern tilbakemelding.",
       "external_sensor_duplicate_assignment": "En ekstern temperatursensor kan bare tilordnes ett Wiser-rom.",
       "external_sensor_requires_no_wiser_thermostat": "En ekstern temperatursensor kan bare velges for et rom uten en Wiser-romtermostat.",
-      "external_room_control_conflicting_assignment": "Velg enten eksterne klimaenheter eller en ekstern temperatursensor for hvert Wiser-rom, ikke begge deler."
+      "external_room_control_conflicting_assignment": "Velg enten eksterne klimaenheter eller en ekstern temperatursensor for hvert Wiser-rom, ikke begge deler.",
+      "invalid_tariff_currency": "Angi en valutakode på tre bokstaver, for eksempel EUR eller GBP."
     }
   },
   "services": {
@@ -918,6 +929,26 @@
       },
       "report_count": {
         "name": "Antall rapporter"
+      },
+      "energy_tariff_daily_average": {
+        "name": "Gjennomsnittlig energipris per dag"
+      },
+      "energy_tariff_daily_average_100_multiplier": {
+        "name": "Gjennomsnittlig energipris per dag ×100"
+      },
+      "energy_tariff_current_price": {
+        "name": "Gjeldende energipris"
+      },
+      "energy_tariff_current_price_100_multiplier": {
+        "name": "Gjeldende energipris ×100"
+      },
+      "energy_tariff_forecast": {
+        "name": "Prognose for energipriser",
+        "unit_of_measurement": "intervaller"
+      },
+      "energy_tariff_current_day": {
+        "name": "Dagens energipriser",
+        "unit_of_measurement": "intervaller"
       }
     },
     "water_heater": {

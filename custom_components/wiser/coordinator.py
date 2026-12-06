@@ -124,6 +124,7 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
         self.maximum_temp = TEMP_MAXIMUM
 
         self.legacy_naming = config_entry.options.get(CONF_LEGACY_NAMING, True)
+        self.tariff_currency_override = config_entry.options.get("tariff_currency")
         self.wiser_climate_controls = (
             (MAJOR_VERSION, MINOR_VERSION) >= WISER_CLIMATE_CONTROLS_MIN_HA_VERSION
             and config_entry.options.get(CONF_WISER_CLIMATE_CONTROLS, False)

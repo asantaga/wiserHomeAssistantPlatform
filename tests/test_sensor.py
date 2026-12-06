@@ -299,6 +299,14 @@ def _load_sensor_module() -> ModuleType:
     sys.modules[optional_spec.name] = optional_entities
     optional_spec.loader.exec_module(optional_entities)
 
+    # Load the real tariff serializer rather than replacing currency/interval logic.
+    tariff_spec = importlib.util.spec_from_file_location(
+        "wiser.tariffs", SOURCE_PATH.parent / "tariffs.py"
+    )
+    tariffs = importlib.util.module_from_spec(tariff_spec)
+    sys.modules[tariff_spec.name] = tariffs
+    tariff_spec.loader.exec_module(tariffs)
+
     # Load the real shared circuit-state logic so the sensor tests exercise it.
     circuit_spec = importlib.util.spec_from_file_location(
         "wiser.circuit_state", SOURCE_PATH.parent / "circuit_state.py"
@@ -2212,6 +2220,7 @@ class WiserDeviceReceptionSensorSetupTest(unittest.IsolatedAsyncioTestCase):
         devices_by_id = {device.id: device for device in devices}
         data = SimpleNamespace(
             last_update_success=True,
+            async_add_listener=Mock(return_value=Mock()),
             wiserhub=SimpleNamespace(
                 devices=SimpleNamespace(
                     all=devices,
@@ -2238,7 +2247,9 @@ class WiserDeviceReceptionSensorSetupTest(unittest.IsolatedAsyncioTestCase):
             ),
         )
         hass = SimpleNamespace(data={"wiser": {"entry-id": {"data": data}}})
-        config_entry = SimpleNamespace(entry_id="entry-id", options={})
+        config_entry = SimpleNamespace(
+            entry_id="entry-id", options={}, async_on_unload=Mock()
+        )
         add_entities = Mock()
 
         with patch.object(

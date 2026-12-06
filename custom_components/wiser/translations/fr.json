@@ -45,7 +45,8 @@
           "external_room_control": "Régulation externe des pièces",
           "opentherm": "OpenTherm",
           "equipment_sensors": "Capteurs d’équipement",
-          "ui_options": "Options de l’interface"
+          "ui_options": "Options de l’interface",
+          "tariffs": "Tarifs"
         }
       },
       "external_room_control": {
@@ -286,6 +287,15 @@
           "wiser_climate_controls": "Appliquez les styles Wiser de demande de chauffage et de mode passif aux cartes Thermostat des pièces Wiser et à la commande de chauffage dans Plus d’informations, avec les mêmes variables de thème. La gestion de la température, la boîte de dialogue, l’historique et les paramètres natifs de Home Assistant sont conservés.",
           "pre_cache_resource_images": "Télécharger à l’avance les images partagées des appareils Wiser. Désactiver pour charger les images uniquement si nécessaire. Avec plusieurs hubs, un seul hub activant cette option suffit. Recharger le navigateur après modification."
         }
+      },
+      "tariffs": {
+        "title": "Tarifs",
+        "data": {
+          "tariff_currency": "Devise personnalisée"
+        },
+        "data_description": {
+          "tariff_currency": "Laissez vide pour utiliser la devise de Home Assistant. Sinon, saisissez le code à trois lettres de la devise du hub (par ex. EUR ou GBP). Modifie uniquement les libellés, pas les prix."
+        }
       }
     },
     "error": {
@@ -295,7 +305,8 @@
       "external_sensor_must_not_be_wiser": "Sélectionnez une sonde de température externe. Une entité Wiser ne peut pas servir de retour de température externe.",
       "external_sensor_duplicate_assignment": "Une sonde de température externe ne peut être affectée qu’à une seule pièce Wiser.",
       "external_sensor_requires_no_wiser_thermostat": "Une sonde de température externe ne peut être sélectionnée que pour une pièce sans thermostat d’ambiance Wiser.",
-      "external_room_control_conflicting_assignment": "Choisissez pour chaque pièce Wiser soit des appareils de chauffage et de climatisation externes, soit une sonde de température externe, mais pas les deux."
+      "external_room_control_conflicting_assignment": "Choisissez pour chaque pièce Wiser soit des appareils de chauffage et de climatisation externes, soit une sonde de température externe, mais pas les deux.",
+      "invalid_tariff_currency": "Saisissez un code de devise à trois lettres, par exemple EUR ou GBP."
     },
     "abort": {
       "opentherm_not_available": "Les données OpenTherm ne sont pas disponibles pour cette passerelle Wiser.",
@@ -806,6 +817,26 @@
       },
       "hot_water_operation_mode": {
         "name": "Mode de fonctionnement de l’eau chaude"
+      },
+      "energy_tariff_daily_average": {
+        "name": "Prix moyen journalier de l’énergie"
+      },
+      "energy_tariff_daily_average_100_multiplier": {
+        "name": "Prix moyen journalier de l’énergie ×100"
+      },
+      "energy_tariff_current_price": {
+        "name": "Prix actuel de l’énergie"
+      },
+      "energy_tariff_current_price_100_multiplier": {
+        "name": "Prix actuel de l’énergie ×100"
+      },
+      "energy_tariff_forecast": {
+        "name": "Prévisions du tarif énergétique",
+        "unit_of_measurement": "créneaux"
+      },
+      "energy_tariff_current_day": {
+        "name": "Tarifs de la journée",
+        "unit_of_measurement": "créneaux"
       },
       "target_temperature": {
         "name": "Température cible"

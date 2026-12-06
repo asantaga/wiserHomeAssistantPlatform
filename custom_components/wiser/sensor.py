@@ -87,6 +87,14 @@ from .opentherm import (
     relative_modulation_level as _relative_modulation_level,
 )
 from .opentherm_detection import opentherm_is_detected
+from .optional_entities import sync_optional_entities
+from .tariffs import (
+    TARIFF_SENSOR_KEYS,
+    reported_tariff_sensor_keys,
+    tariff_currency,
+    tariff_price_unit,
+    tariff_schedule_data,
+)
 from .temperature import room_target_temperature
 
 _LOGGER = logging.getLogger(__name__)
@@ -193,6 +201,31 @@ def _external_temperature_delta_sensors(hass, config_entry, data):
     return sensors
 
 
+def _tariff_sensors(hass, config_entry, data):
+    """Register every metric, enabling it only once valid tariff data arrives."""
+    sensors = [WiserTariffSensor(data, key) for key in TARIFF_SENSOR_KEYS]
+    supported = reported_tariff_sensor_keys(data)
+
+    def sync_support():
+        sync_optional_entities(
+            hass, config_entry, sensors, "sensor",
+            lambda entity: entity._tariff_key in supported,
+        )
+
+    sync_support()
+
+    @callback
+    def enable_new_tariffs():
+        # Missing readings after discovery are an outage, not lost capability.
+        reported = reported_tariff_sensor_keys(data)
+        if reported - supported:
+            supported.update(reported)
+            sync_support()
+
+    config_entry.async_on_unload(data.async_add_listener(enable_new_tariffs))
+    return sensors
+
+
 async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entities):
     """Initialize the entry."""
     data = hass.data[DOMAIN][config_entry.entry_id][DATA]  # Get Handler
@@ -287,6 +320,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     # Add cloud status sensor
     _LOGGER.debug("Setting up Cloud sensor")
     wiser_sensors.append(WiserSystemCloudSensor(data, sensor_type="Cloud"))
+
+    wiser_sensors.extend(_tariff_sensors(hass, config_entry, data))
 
     # Add operation sensor
     _LOGGER.debug("Setting up Heating Operation Mode sensor")
@@ -1721,6 +1756,69 @@ class WiserRoomScheduledSetpointSensor(WiserSensor):
             "suggested_area": room.name,
             **get_hub_via_device_info(self._data),
         }
+
+
+class WiserTariffSensor(WiserSensor):
+    """Expose energy tariff summaries and interval schedules."""
+
+    def __init__(self, data, tariff_key: str) -> None:
+        super().__init__(
+            data,
+            0,
+            f"Energy Tariff {tariff_key.replace('_', ' ').title()}",
+            translation_key=f"energy_tariff_{tariff_key}",
+        )
+        self._tariff_key = tariff_key
+        self._update_state()
+
+    @property
+    def unique_id(self):
+        return get_unique_id(
+            self._data, "sensor", f"energy_tariff_{self._tariff_key}", 0
+        )
+
+    @property
+    def available(self):
+        """Keep discovered sensors through outages without reporting Unknown."""
+        return super().available and self._state is not None
+
+    @property
+    def native_unit_of_measurement(self):
+        """Use HA currency (or the override), without converting hub prices."""
+        if self._tariff_key in ("forecast", "current_day"):
+            return None  # The interval-count unit is translated in the catalogue.
+        multiplier = 100 if self._tariff_key.endswith("100_multiplier") else 1
+        return tariff_price_unit(tariff_currency(self._data), multiplier)
+
+    @property
+    def state_class(self):
+        """Only current prices represent a measurement at the current time."""
+        if self._tariff_key in ("current_price", "current_price_100_multiplier"):
+            return SensorStateClass.MEASUREMENT
+        return None
+
+    def _update_state(self) -> None:
+        snapshot = tariff_schedule_data(self._data)
+        if self._tariff_key in ("forecast", "current_day"):
+            intervals = snapshot[self._tariff_key]
+            self._state = len(intervals) if snapshot["available"] and intervals else None
+            self._attr_extra_state_attributes = {
+                "intervals": intervals,
+                "currency": snapshot["currency"],
+                "price_unit": snapshot["unit"],
+            }
+        else:
+            self._state = snapshot[self._tariff_key]
+            self._attr_extra_state_attributes = {
+                "currency": snapshot["currency"],
+                "price_multiplier": 100 if self._tariff_key.endswith("100_multiplier") else 1,
+            }
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        super()._handle_coordinator_update()
+        self._update_state()
+        self.async_write_ha_state()
 
 
 class WiserLTSTempSensor(WiserSensor):

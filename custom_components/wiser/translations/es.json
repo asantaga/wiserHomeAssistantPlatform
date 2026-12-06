@@ -45,7 +45,8 @@
           "external_room_control": "Control externo de habitaciones",
           "opentherm": "OpenTherm",
           "equipment_sensors": "Sensores de equipo",
-          "ui_options": "Opciones de la interfaz de usuario"
+          "ui_options": "Opciones de la interfaz de usuario",
+          "tariffs": "Tarifas"
         }
       },
       "external_room_control": {
@@ -286,6 +287,15 @@
           "wiser_climate_controls": "Aplica el estilo de demanda y modo pasivo de Wiser a las tarjetas de termostato de las habitaciones Wiser y al control de climatización de Más información, usando las mismas variables de tema. Se conservan la gestión de temperatura, el diálogo, el historial y los ajustes nativos de Home Assistant.",
           "pre_cache_resource_images": "Descarga las imágenes compartidas de dispositivos Wiser por adelantado. Desactívalo para cargarlas solo cuando se necesiten. Con varios hubs, basta con que uno active esta opción. Recarga el navegador después del cambio."
         }
+      },
+      "tariffs": {
+        "title": "Tarifas",
+        "data": {
+          "tariff_currency": "Moneda alternativa"
+        },
+        "data_description": {
+          "tariff_currency": "Déjalo en blanco para usar la moneda de Home Assistant. Si no, introduce el código de moneda de tres letras del hub (p. ej., EUR o GBP). Solo cambia las etiquetas, no los precios."
+        }
       }
     },
     "abort": {
@@ -300,7 +310,8 @@
       "external_sensor_must_not_be_wiser": "Selecciona un sensor de temperatura externo. Una entidad Wiser no se puede usar como realimentación externa.",
       "external_sensor_duplicate_assignment": "Un sensor de temperatura externo solo puede asignarse a una habitación Wiser.",
       "external_sensor_requires_no_wiser_thermostat": "Solo se puede seleccionar un sensor de temperatura externo para una habitación sin termostato de habitación Wiser.",
-      "external_room_control_conflicting_assignment": "Elige dispositivos de climatización externos o un sensor de temperatura externo para cada habitación Wiser, pero no ambos."
+      "external_room_control_conflicting_assignment": "Elige dispositivos de climatización externos o un sensor de temperatura externo para cada habitación Wiser, pero no ambos.",
+      "invalid_tariff_currency": "Introduce un código de moneda de tres letras, por ejemplo EUR o GBP."
     }
   },
   "services": {
@@ -918,6 +929,26 @@
       },
       "report_count": {
         "name": "Recuento de informes"
+      },
+      "energy_tariff_daily_average": {
+        "name": "Precio medio diario de la energía"
+      },
+      "energy_tariff_daily_average_100_multiplier": {
+        "name": "Precio medio diario de la energía ×100"
+      },
+      "energy_tariff_current_price": {
+        "name": "Precio actual de la energía"
+      },
+      "energy_tariff_current_price_100_multiplier": {
+        "name": "Precio actual de la energía ×100"
+      },
+      "energy_tariff_forecast": {
+        "name": "Previsión de tarifas energéticas",
+        "unit_of_measurement": "intervalos"
+      },
+      "energy_tariff_current_day": {
+        "name": "Tarifas energéticas del día",
+        "unit_of_measurement": "intervalos"
       }
     },
     "water_heater": {
