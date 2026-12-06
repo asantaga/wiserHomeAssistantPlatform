@@ -16,24 +16,19 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 - Keep unsupported energy-management entities registered but disabled, preserving unique IDs and manual disablements. Actual reported fields determine support; API default-false values do not prove support. Later successful updates enable newly supported entities automatically, and missing readings become unavailable.
 - Disable existing unsupported V1 diagnostics instead of deleting their registry entries.
 
-## v4.1.2b1
+## v4.1.2
 
 ### Fixed
 
 - Use active room Away Mode temperatures for Passive Mode, with frost protection as the modulation lower bound, and add a Passive Mode option to suspend it while Away Mode controls a room - issue [#621](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/621).
-- Infer heating-channel relay activity from valid channel demand for explicitly relay-controlled BoilerInterface channels without relay feedback. This keeps the text and binary circuit sensors active when the reported TPI output cycles off while the physical relay remains on. Explicit relay feedback and OpenTherm behaviour are unchanged - issue [#846](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/846).
-
-## v4.1.2b0
-
-### Fixed
-
-- Allow prerelease API pins in dev packages and skip API pin validation when using `--use-installed-api`.
-- Recognise explicitly configured OpenTherm hubs during startup outages, keeping their entities visible with unavailable circuit state until connectivity returns - issue [#846](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/846).
 - Restore room HVAC action and heating history on explicitly relay-controlled hubs that misleadingly report OpenTherm as connected. Clear false remembered OpenTherm detection and use relay circuit feedback for circuit sensors - issue [#845](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/845).
+- Keep Heating channel text sensors and Heating channel active binary sensors on throughout partial-demand calls when a relay-controlled BoilerInterface keeps its physical relay on while its reported TPI output cycles off. Infer activity from valid channel demand only for explicitly relay-controlled BoilerInterface channels without relay feedback; explicit relay feedback still takes priority and OpenTherm activity reporting is unchanged - issue [#846](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/846).
+- Recognise explicitly configured OpenTherm hubs during startup outages, keeping their entities visible with unavailable circuit state until connectivity returns - issue [#846](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/846).
+- Allow prerelease API pins in dev packages and skip API pin validation when using `--use-installed-api`.
 
 ### Changed
 
-- Require `aioWiserHeatAPI` 1.7.12 for corrected relay/OpenTherm detection.
+- Require `aioWiserHeatAPI` 1.7.13 for corrected relay/OpenTherm detection and Passive Mode behaviour during Away Mode.
 
 ## v4.1.1
 
