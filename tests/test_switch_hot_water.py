@@ -41,7 +41,10 @@ def _load_switch_module() -> ModuleType:
     _module("homeassistant.const", ATTR_ENTITY_ID="entity_id")
     _module("homeassistant.helpers")
     _module("homeassistant.helpers.config_validation", entity_id=lambda x: x)
-    _module("homeassistant.helpers.entity_registry", async_get=lambda _hass: None)
+    _module(
+        "homeassistant.helpers.entity_registry",
+        async_get=lambda _hass: SimpleNamespace(async_get_entity_id=lambda *_args: None),
+    )
     _module("homeassistant.core", HomeAssistant=object, callback=lambda func: func)
 
     class CoordinatorEntity:
@@ -56,7 +59,7 @@ def _load_switch_module() -> ModuleType:
     )
 
     package = _module("wiser")
-    package.__path__ = []
+    package.__path__ = [str(SOURCE_PATH.parent)]
     _module(
         "wiser.const",
         DATA="data",

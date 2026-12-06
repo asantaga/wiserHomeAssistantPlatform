@@ -531,6 +531,9 @@
       }
     },
     "switch": {
+      "respect_seasonal_comfort": {
+        "name": "Huomioi kausimukavuus"
+      },
       "valve_protection": {
         "name": "Venttiilin suojaus"
       },
@@ -550,7 +553,10 @@
         "name": "Kesäaika"
       },
       "summer_comfort_enabled": {
-        "name": "Kesämukavuus käytössä"
+        "name": "Kesämukavuustila"
+      },
+      "seasonal_comfort_enabled": {
+        "name": "Kausimukavuustila"
       },
       "window_detection": {
         "name": "Ikkunantunnistus"
@@ -736,6 +742,12 @@
       }
     },
     "sensor": {
+      "weather_temperature": {
+        "name": "Sään lämpötila"
+      },
+      "weather_next_day_2pm_temperature": {
+        "name": "Seuraavan päivän lämpötila klo 14"
+      },
       "signal": {
         "name": "Signaali"
       },
