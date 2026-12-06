@@ -287,3 +287,70 @@ test("leaving the sidebar suppresses pending creation and returning resumes the 
   assert.equal(state.instances.length, 1);
   assert.deepEqual(state.imports, ["/wiser/rooms.js"]);
 });
+
+test("default panel tabs follow the user language while custom titles remain unchanged",async()=>{
+  const state=setup();
+  const titles={rooms:"Controls",zigbee:"Zigbee",schedule:"Schedules"};
+  state.panels=state.panels.map(panel=>({...panel,title:titles[panel.id],default_title:titles[panel.id]}));
+  state.shell.hass={locale:{language:"fr-FR"},localize:key=>({"ui.panel.config.devices.entities.control":"Commandes","ui.panel.config.helpers.types.schedule":"Programmes"})[key] || "",user:{is_admin:false},states:{}};
+  configure(state);
+  assert.deepEqual(state.shell._tabs.map(tab=>tab.textContent),["Commandes","Zigbee","Programmes"]);
+  state.shell.hass={locale:{language:"de-DE"},localize:key=>({"ui.panel.config.devices.entities.control":"Steuerung","ui.panel.config.helpers.types.schedule":"Zeitpläne"})[key] || "",user:{is_admin:false},states:{}};
+  assert.deepEqual(state.shell._tabs.map(tab=>tab.textContent),["Steuerung","Zigbee","Zeitpläne"]);
+  assert.equal(state.shell._panelTitle({id:"rooms",title:"My controls",default_title:"Controls"}),"My controls");
+  assert.equal(state.shell._config.panels[0].title,"Controls");
+  await settle();
+});
+
+test("shell tooltips use HA keys and late translations refresh default tabs",async()=>{
+  const state=setup();
+  state.panels=state.panels.map(panel=>({...panel,title:panel.id==="rooms"?"Controls":panel.title,default_title:panel.id==="rooms"?"Controls":panel.title}));
+  const translations={};
+  const localize=key=>translations[key]||"";
+  state.shell.hass={language:"fr",localize,user:{is_admin:true},states:{}};
+  configure(state);await settle();
+  assert.equal(state.shell._tabs[0].textContent,"Controls");
+  Object.assign(translations,{
+    "ui.panel.config.devices.entities.control":"Commandes",
+    "ui.sidebar.sidebar_toggle":"Basculer la barre latérale",
+    "ui.common.download":"Télécharger",
+    "ui.components.file-upload.label":"Ajouter un fichier",
+    "ui.dialogs.entity_registry.settings":"Paramètres",
+    "ui.common.rename":"Renommer",
+    "ui.panel.config.areas.picker.reorder":"Réorganiser",
+  });
+  state.shell.hass={...state.shell._hass};
+  assert.equal(state.shell._tabs[0].textContent,"Commandes");
+  for(const[id,label]of Object.entries({menu:"Basculer la barre latérale","export-config":"Télécharger","import-config":"Ajouter un fichier",settings:"Paramètres"})){
+    assert.equal(state.shell.shadowRoot.getElementById(id).getAttribute("aria-label"),label);
+    assert.equal(state.shell.shadowRoot.getElementById(id).getAttribute("title"),label);
+  }
+  assert.equal(state.shell._tabs[0].title,"Réorganiser · Renommer");
+});
+
+test("panel shells load native entity translations before creating any panel",async()=>{
+  const state=setup(),ready=deferred(),calls=[];
+  state.shell.hass={...state.shell._hass,language:"fr",loadBackendTranslation:(...args)=>{calls.push(args);return ready.promise;}};
+  configure(state);await settle();
+  assert.equal(state.instances.length,0);
+  assert.deepEqual(calls.map(call=>call[0]),["entity","entity_component"]);
+  assert.deepEqual(Array.from(calls[0][1]),["wiser"]);
+  ready.resolve();await settle();
+  assert.equal(state.instances.length,1);
+  state.shell._selectPanel("schedule");await settle();
+  assert.equal(calls.length,2);
+  state.shell.hass={...state.shell._hass,language:"de"};await settle();
+  assert.equal(calls.length,4);
+});
+
+test("a fresh custom-panel session loads config and Lovelace fragments without visiting Settings",async()=>{
+  const state=setup(),ready=deferred(),fragments=[],words={};
+  state.panels=state.panels.map(panel=>({...panel,title:panel.id==="rooms"?"Controls":panel.title,default_title:panel.id==="rooms"?"Controls":panel.title}));
+  state.shell.hass={...state.shell._hass,language:"fr",localize:key=>words[key]||"",
+    loadBackendTranslation:async()=>{},loadFragmentTranslation:fragment=>{fragments.push(fragment);return ready.promise.then(()=>{words["ui.panel.config.devices.entities.control"]="Contrôles";});}};
+  configure(state);await settle();assert.equal(state.instances.length,0);
+  assert.deepEqual(fragments,["config","lovelace"]);
+  ready.resolve();await settle();await settle();
+  assert.equal(state.shell._tabs[0].textContent,"Contrôles");
+  assert.equal(state.instances.length,1);
+});

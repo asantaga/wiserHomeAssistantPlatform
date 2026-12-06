@@ -31,7 +31,7 @@ from .helpers import (
     get_hub_device_info,
     get_hub_via_device_info,
     get_identifier,
-    get_light_entity_name,
+    get_light_translation_context,
     get_physical_entity_unique_id,
     get_room_entity_unique_id,
     get_unique_id,
@@ -652,7 +652,9 @@ class WiserSmartPlugSwitch(WiserSwitch, WiserScheduleEntity):
         self._name = name
         self._device_id = plugId
         super().__init__(data, name, "", "smartplug", "mdi:power-socket-uk")
-        self._attr_translation_key = "outlet"
+        # The outlet is the device's main feature; HA supplies its name/state.
+        self._attr_translation_key = None
+        self._attr_name = None
         self._device = self._data.wiserhub.devices.get_by_id(self._device_id)
         self._schedule = self._device.schedule
         self._is_on = self._device.is_on
@@ -929,6 +931,9 @@ class WiserLightAwayActionSwitch(WiserSwitch):
         self._light = data.wiserhub.devices.lights.get_by_light_id(LightId)
         self._device_id = self._light.id
         super().__init__(data, name, "", "light", "mdi:lightbulb-off-outline")
+        self._attr_translation_key, self._attr_translation_placeholders = (
+            get_light_translation_context(data, self._light, "away_mode_turns_off")
+        )
         self._is_on = True if self._light.away_mode_action == "Off" else False
 
     @callback
@@ -940,13 +945,6 @@ class WiserLightAwayActionSwitch(WiserSwitch):
         )
         self._is_on = True if self._light.away_mode_action == "Off" else False
         self.async_write_ha_state()
-
-    @property
-    def name(self):
-        """Return the name of the Device."""
-        return get_light_entity_name(
-            self._data, self._light, "Away Mode Turns Off"
-        )
 
     @property
     def unique_id(self):

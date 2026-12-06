@@ -73,6 +73,25 @@ class TranslationIntegrityTest(unittest.TestCase):
         english = json.loads((COMPONENT_PATH / "translations/en.json").read_text())
         self.assertEqual(source, english)
 
+    def test_seasonal_attributes_have_backend_labels_for_native_cards(self):
+        """Seasonal details must not depend on a custom panel dictionary."""
+        attributes = {
+            "summer_comfort_lift", "summer_comfort_tilt",
+            "respect_seasonal_comfort", "room_with_temperature_sensor",
+            "room_temperature_name", "use_average_temperature",
+            "seasonal_target_lift", "facade", "covering_type",
+            "seasonal_derogation_utc_timestamp",
+        }
+        for path in CATALOGUES:
+            with self.subTest(path=path.name):
+                entry = json.loads(path.read_text())["entity"]["switch"][
+                    "respect_seasonal_comfort"
+                ]
+                self.assertEqual(set(entry["state_attributes"]), attributes)
+                for metadata in entry["state_attributes"].values():
+                    self.assertTrue(metadata["name"])
+                    self.assertNotIn("state", metadata)
+
     def test_external_control_and_climate_ui_text_is_localised(self):
         source = catalogue_leaves(json.loads(CATALOGUES[0].read_text()))
         keys = {
@@ -91,7 +110,8 @@ class TranslationIntegrityTest(unittest.TestCase):
     def test_static_entity_translation_keys_exist(self):
         entities = json.loads(CATALOGUES[0].read_text())["entity"]
         for path in COMPONENT_PATH.glob("*.py"):
-            if path.stem not in entities:
+            domain = {"opentherm_hot_water": "water_heater"}.get(path.stem, path.stem)
+            if domain not in entities:
                 continue
             for node in ast.walk(ast.parse(path.read_text())):
                 keys = []
@@ -119,7 +139,7 @@ class TranslationIntegrityTest(unittest.TestCase):
                 for key in keys:
                     if isinstance(key, str):
                         with self.subTest(path=path.name, line=node.lineno, key=key):
-                            self.assertIn(key, entities[path.stem])
+                            self.assertIn(key, entities[domain])
 
     def test_flow_errors_and_aborts_use_the_correct_translation_section(self):
         source = json.loads(CATALOGUES[0].read_text())

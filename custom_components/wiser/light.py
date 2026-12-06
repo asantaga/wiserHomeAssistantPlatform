@@ -63,6 +63,9 @@ class WiserLight(WiserEntityMixin, CoordinatorEntity, LightEntity, WiserSchedule
             self._light_id
         )
         self._device_id = self._device.id
+        # A light is the device's main feature. Keep only a user-supplied
+        # channel suffix for multi-gang devices and let HA supply device context.
+        self._attr_name = get_light_entity_name(coordinator, self._device, "") or None
         self._schedule = self._device.schedule
         # Optimistic state: a just-sent command is reflected in the UI at once
         # and held only until the follow-up refresh returns real hub data.
@@ -74,7 +77,7 @@ class WiserLight(WiserEntityMixin, CoordinatorEntity, LightEntity, WiserSchedule
         # an earlier command wipe a newer command's value.
         self._optimistic_gen = 0
         self._confirmation_task = None
-        _LOGGER.debug(f"{self._data.wiserhub.system.name} {self.name} initialise")
+        _LOGGER.debug("%s light %s initialise", self._data.wiserhub.system.name, light_id)
 
     async def async_force_update(self, delay: int = 0):
         _LOGGER.debug(f"Hub update initiated by {self.name}")
@@ -167,11 +170,6 @@ class WiserLight(WiserEntityMixin, CoordinatorEntity, LightEntity, WiserSchedule
         if self._optimistic_is_on is not None:
             return self._optimistic_is_on
         return self._device.is_on
-
-    @property
-    def name(self):
-        """Return the name of the Device."""
-        return get_light_entity_name(self._data, self._device, "Light")
 
     @property
     def icon(self):

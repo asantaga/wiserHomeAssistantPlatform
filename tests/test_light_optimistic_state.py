@@ -35,7 +35,9 @@ def _load_light_module() -> ModuleType:
     _module("homeassistant.components")
 
     class LightEntity:
-        pass
+        @property
+        def name(self):
+            return self._attr_name
 
     _module(
         "homeassistant.components.light",
@@ -57,7 +59,7 @@ def _load_light_module() -> ModuleType:
     )
 
     package = _module("wiser")
-    package.__path__ = []
+    package.__path__ = [str(Path(__file__).parents[1] / "custom_components/wiser")]
     _module(
         "wiser.const",
         DATA="data",
@@ -74,7 +76,7 @@ def _load_light_module() -> ModuleType:
         get_device_name=lambda *_a, **_k: "Wiser Light",
         get_hub_via_device_info=lambda _data: {},
         get_identifier=lambda *_a, **_k: "identifier",
-        get_light_entity_name=lambda _data, _light, entity_name: entity_name,
+        get_light_entity_name=lambda _data, _light, suffix: suffix,
         get_unique_id=lambda *_a, **_k: "unique-id",
         hub_error_handler=hub_error_handler,
     )

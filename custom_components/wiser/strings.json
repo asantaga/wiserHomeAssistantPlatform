@@ -397,11 +397,141 @@
               "boost_2h": "Boost 2h",
               "boost_3h": "Boost 3h"
             }
+          },
+          "percentage_demand": {
+            "name": "Heating demand"
+          },
+          "passive_control_type": {
+            "name": "Passive mode strategy",
+            "state": {
+              "modulating": "Modulating",
+              "temperature_limiter": "Temperature limiter"
+            }
+          },
+          "window_state": {
+            "name": "Window state",
+            "state": {
+              "open": "Open",
+              "closed": "Closed"
+            }
+          },
+          "is_boosted": {
+            "name": "Boost active"
+          },
+          "is_override": {
+            "name": "Override active"
+          },
+          "is_external_room_control": {
+            "name": "External room control"
+          },
+          "is_external_temperature_feedback": {
+            "name": "External temperature feedback"
+          },
+          "control_output_state": {
+            "name": "Control output"
+          },
+          "heating_rate": {
+            "name": "Heating rate"
+          },
+          "demand_type": {
+            "name": "Demand type",
+            "state": {
+              "modulating": "Modulating",
+              "on_off": "On/off control"
+            }
+          },
+          "is_calling_for_heat": {
+            "name": "Calling for heat"
+          },
+          "comfort_mode_score": {
+            "name": "Comfort mode score"
+          },
+          "displayed_setpoint": {
+            "name": "Displayed setpoint"
+          },
+          "floor_sensor_state": {
+            "name": "Floor sensor state"
+          },
+          "is_roomstat_locked": {
+            "name": "Thermostat locked"
+          },
+          "next_schedule_temp": {
+            "name": "Next schedule temperature"
+          },
+          "is_passive": {
+            "name": "Passive mode"
+          },
+          "is_heating": {
+            "name": "Heating active"
+          },
+          "boost_time_remaining": {
+            "name": "Boost time remaining"
+          },
+          "current_schedule_temp": {
+            "name": "Current schedule temperature"
+          },
+          "schedule_id": {
+            "name": "Schedule ID"
+          },
+          "schedule_name": {
+            "name": "Schedule name"
+          },
+          "next_day_change": {
+            "name": "Next day change"
+          },
+          "next_schedule_change": {
+            "name": "Next schedule change"
+          },
+          "next_schedule_datetime": {
+            "name": "Next schedule date and time"
           }
         }
       },
       "floor_temperature": {
         "name": "Floor temperature"
+      },
+      "hot_water": {
+        "state_attributes": {
+          "is_boosted": {
+            "name": "Boost active"
+          },
+          "is_override": {
+            "name": "Override active"
+          },
+          "is_heating": {
+            "name": "Heating active"
+          },
+          "control_output_state": {
+            "name": "Control output"
+          },
+          "boost_time_remaining": {
+            "name": "Boost time remaining"
+          },
+          "schedule_id": {
+            "name": "Schedule ID"
+          },
+          "schedule_name": {
+            "name": "Schedule name"
+          },
+          "current_schedule_temp": {
+            "name": "Current schedule temperature"
+          },
+          "next_day_change": {
+            "name": "Next day change"
+          },
+          "next_schedule_change": {
+            "name": "Next schedule change"
+          },
+          "next_schedule_datetime": {
+            "name": "Next schedule date and time"
+          },
+          "next_schedule_temp": {
+            "name": "Next schedule temperature"
+          },
+          "current_control_source": {
+            "name": "Control source"
+          }
+        }
       }
     },
     "water_heater": {
@@ -414,7 +544,17 @@
               "idle": "Idle",
               "heating": "Heating"
             }
+          },
+          "operation_mode": {
+            "state": {
+              "manual": "Manual",
+              "auto": "Automatic"
+            }
           }
+        },
+        "state": {
+          "manual": "Manual",
+          "auto": "Automatic"
         }
       }
     },
@@ -557,7 +697,39 @@
     },
     "switch": {
       "respect_seasonal_comfort": {
-        "name": "Respect Seasonal Comfort"
+        "name": "Respect Seasonal Comfort",
+        "state_attributes": {
+          "room_temperature_name": {
+            "name": "Temperature reference room"
+          },
+          "room_with_temperature_sensor": {
+            "name": "Temperature reference room"
+          },
+          "use_average_temperature": {
+            "name": "Use average temperature"
+          },
+          "covering_type": {
+            "name": "Covering type"
+          },
+          "facade": {
+            "name": "Facade"
+          },
+          "seasonal_target_lift": {
+            "name": "Seasonal target position"
+          },
+          "seasonal_derogation_utc_timestamp": {
+            "name": "Manual override until"
+          },
+          "respect_seasonal_comfort": {
+            "name": "Respect Seasonal Comfort"
+          },
+          "summer_comfort_lift": {
+            "name": "Summer target position"
+          },
+          "summer_comfort_tilt": {
+            "name": "Summer target tilt"
+          }
+        }
       },
       "valve_protection": {
         "name": "Valve protection"
@@ -595,9 +767,6 @@
       "identify": {
         "name": "Identify"
       },
-      "outlet": {
-        "name": "Outlet"
-      },
       "ev_charger": {
         "name": "EV charger"
       },
@@ -611,7 +780,15 @@
         "name": "Passive mode"
       },
       "respect_summer_comfort": {
-        "name": "Respect summer comfort"
+        "name": "Respect summer comfort",
+        "state_attributes": {
+          "summer_comfort_lift": {
+            "name": "Summer target position"
+          },
+          "summer_comfort_tilt": {
+            "name": "Summer target tilt"
+          }
+        }
       },
       "interacts_with_room_climate": {
         "name": "Interacts with room climate"
@@ -633,6 +810,9 @@
       },
       "hot_water": {
         "name": "Hot water"
+      },
+      "away_mode_turns_off_channel": {
+        "name": "{channel} Away mode turns off"
       }
     },
     "binary_sensor": {
@@ -764,53 +944,66 @@
       },
       "hw_enabled": {
         "name": "Hot water enabled"
+      },
+      "is_dimmable_channel": {
+        "name": "{channel} Dimmable"
       }
     },
     "sensor": {
       "signal": {
-        "name": "Signal"
+        "name": "Signal",
+        "state": {
+          "online": "Online",
+          "no_signal": "No signal",
+          "poor": "Poor",
+          "medium": "Medium",
+          "good": "Good",
+          "very_good": "Very good"
+        }
       },
       "report_count": {
         "name": "Report count"
-      },
-      "signal_strength": {
-        "name": "Signal strength"
-      },
-      "wifi_signal_strength": {
-        "name": "Wi-Fi signal strength"
       },
       "link_quality": {
         "name": "Link quality"
       },
       "cloud": {
-        "name": "Cloud"
+        "name": "Cloud",
+        "state": {
+          "connected": "Connected",
+          "disconnected": "Disconnected"
+        }
       },
       "heating_operation_mode": {
-        "name": "Heating operation mode"
+        "name": "Heating operation mode",
+        "state": {
+          "normal": "Normal",
+          "away_mode": "Away mode"
+        }
       },
       "heating": {
-        "name": "Heating",
-        "state": {
-          "off": "Off",
-          "on": "On"
-        }
+        "name": "Heating"
       },
       "heating_channel": {
-        "name": "Heating channel {channel}",
-        "state": {
-          "off": "Off",
-          "on": "On"
-        }
+        "name": "Heating channel {channel}"
       },
       "hot_water": {
-        "name": "Hot water",
-        "state": {
-          "off": "Off",
-          "on": "On"
-        }
+        "name": "Hot water"
       },
       "hot_water_operation_mode": {
-        "name": "Hot water operation mode"
+        "name": "Hot water operation mode",
+        "state": {
+          "manual": "Manual",
+          "auto": "Automatic",
+          "boost": "Boost",
+          "override": "Override",
+          "away_mode": "Away mode"
+        },
+        "state_attributes": {
+          "boost_time_remaining": {
+            "name": "Boost time remaining"
+          }
+        }
       },
       "target_temperature": {
         "name": "Target temperature"
@@ -870,10 +1063,17 @@
         "name": "CH pressure"
       },
       "connection_status": {
-        "name": "Connection status"
+        "name": "Connection status",
+        "state": {
+          "connected": "Connected",
+          "disconnected": "Disconnected"
+        }
       },
       "coprocessor_update_status": {
-        "name": "OpenTherm coprocessor update status"
+        "name": "OpenTherm coprocessor update status",
+        "state": {
+          "success": "Successful"
+        }
       },
       "coprocessor_version": {
         "name": "OpenTherm coprocessor version"
@@ -963,6 +1163,66 @@
       "energy_tariff_current_day": {
         "name": "Energy tariff current day",
         "unit_of_measurement": "intervals"
+      }
+    },
+    "cover": {
+      "shutter": {
+        "state_attributes": {
+          "control_source": {
+            "name": "Control source",
+            "state": {
+              "from_seasonal_comfort": "Seasonal comfort",
+              "from_summer_comfort": "Summer comfort",
+              "from_schedule": "Schedule",
+              "from_manual": "Manual control",
+              "from_override": "Override",
+              "from_boost": "Boost",
+              "from_away_mode": "Away mode"
+            }
+          },
+          "manual_lift": {
+            "name": "Manual lift"
+          },
+          "target_lift": {
+            "name": "Target lift"
+          },
+          "scheduled_lift": {
+            "name": "Scheduled lift"
+          },
+          "manual_tilt": {
+            "name": "Manual tilt"
+          },
+          "target_tilt": {
+            "name": "Target tilt"
+          },
+          "schedule_id": {
+            "name": "Schedule ID"
+          },
+          "schedule_name": {
+            "name": "Schedule name"
+          },
+          "next_day_change": {
+            "name": "Next day change"
+          },
+          "next_schedule_change": {
+            "name": "Next schedule change"
+          },
+          "next_schedule_datetime": {
+            "name": "Next schedule date and time"
+          },
+          "next_schedule_state": {
+            "name": "Next schedule state"
+          },
+          "respect_summer_comfort": {
+            "name": "Respect summer comfort"
+          },
+          "summer_comfort_lift": {
+            "name": "Summer target position"
+          },
+          "summer_comfort_tilt": {
+            "name": "Summer target tilt"
+          }
+        }
       }
     }
   },

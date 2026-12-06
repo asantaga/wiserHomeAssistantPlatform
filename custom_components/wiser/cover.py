@@ -8,6 +8,7 @@ Angelosantagata@gmail.com
 
 import asyncio
 import logging
+import re
 from typing import Any
 
 from homeassistant.components.cover import (
@@ -68,6 +69,7 @@ class WiserShutter(
     """Wisershutter ClientEntity Object."""
 
     _attr_has_entity_name = True
+    _attr_translation_key = "shutter"
 
     def __init__(self, coordinator, shutter_id) -> None:
         """Initialize the sensor."""
@@ -187,7 +189,11 @@ class WiserShutter(
         attrs["lift_close_time"] = self._device.drive_config.close_time
 
         # Command state
-        attrs["control_source"] = self._device.control_source
+        source = self._device.control_source
+        attrs["control_source"] = (
+            re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", source).lower()
+            if source and source != "Unknown" else None
+        )
 
         # Status
         attrs["is_open"] = self._device.is_open
@@ -232,7 +238,13 @@ class WiserShutter(
         attrs["schedule_id"] = self._device.schedule_id
         if self._device.schedule:
             attrs["schedule_name"] = self._device.schedule.name
-            attrs["next_day_change"] = str(self._device.schedule.next.day)
+            next_change = self._device.schedule.next.datetime
+            # A date is formatted natively by HA; an English weekday enum is not.
+            attrs["next_day_change"] = (
+                next_change.date().isoformat() if hasattr(next_change, "date")
+                else str(next_change).split("T")[0].split(" ")[0]
+                if next_change is not None else None
+            )
             attrs["next_schedule_change"] = str(self._device.schedule.next.time)
             attrs["next_schedule_datetime"] = str(self._device.schedule.next.datetime)
             attrs["next_schedule_state"] = self._device.schedule.next.setting

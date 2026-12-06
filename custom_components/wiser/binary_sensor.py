@@ -37,7 +37,7 @@ from .helpers import (
     get_identifier,
     get_legacy_unique_id,
     get_light_binary_sensor_unique_id,
-    get_light_entity_name,
+    get_light_translation_context,
     get_physical_entity_unique_id,
     get_room_entity_unique_id,
     get_unique_id,
@@ -878,11 +878,9 @@ class WiserStateIsDimmable(BaseBinarySensor):
         self._light = coordinator.wiserhub.devices.lights.get_by_light_id(light_id)
         self._light_id = light_id
         super().__init__(coordinator, self._light.id, sensor_type)
-
-    @property
-    def name(self):
-        """Return the name of the sensor."""
-        return get_light_entity_name(self._data, self._light, self._sensor_type)
+        self._attr_translation_key, self._attr_translation_placeholders = (
+            get_light_translation_context(coordinator, self._light, "is_dimmable")
+        )
 
     @property
     def unique_id(self):
@@ -903,9 +901,9 @@ class WiserStateIsOpen(BaseBinarySensor):
 
 
 class WiserStateIsClosed(BaseBinarySensor):
-    """Light IsDimmable sensor."""
+    """Report whether the shutter is closed without reversing opening states."""
 
-    _attr_device_class = BinarySensorDeviceClass.OPENING
+    # OPENING defines on as open, whereas this sensor is on when closed.
     _attr_icon = "mdi:window-shutter"
 
 

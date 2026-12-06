@@ -11,6 +11,7 @@ from __future__ import annotations
 from datetime import datetime, timedelta
 import logging
 import math
+import re
 
 from aioWiserHeatAPI.const import TEXT_OFF, TEXT_ON, TEXT_UNKNOWN
 
@@ -900,6 +901,15 @@ class WiserSmokeAlarmReportCountSensor(WiserSensor):
         }
 
 
+def _wiser_state_key(value):
+    """Expose stable enum keys; HA owns the displayed text and unknown state."""
+    if value is None or value == TEXT_UNKNOWN:
+        return None
+    if not isinstance(value, str):
+        return value
+    return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", value).lower().replace(" ", "_")
+
+
 class WiserDeviceSignalSensor(WiserSensor):
     """Definition of Wiser Device Sensor."""
 
@@ -912,7 +922,7 @@ class WiserDeviceSignalSensor(WiserSensor):
             self._device = self._data.wiserhub.system
         else:
             self._device = self._data.wiserhub.devices.get_by_id(self._device_id)
-        self._state = self._device.signal.displayed_signal_strength
+        self._state = _wiser_state_key(self._device.signal.displayed_signal_strength)
 
     @callback
     def _handle_coordinator_update(self) -> None:
@@ -922,7 +932,7 @@ class WiserDeviceSignalSensor(WiserSensor):
             self._device = self._data.wiserhub.system
         else:
             self._device = self._data.wiserhub.devices.get_by_id(self._device_id)
-        self._state = self._device.signal.displayed_signal_strength
+        self._state = _wiser_state_key(self._device.signal.displayed_signal_strength)
         self.async_write_ha_state()
 
     async def async_update(self) -> None:
@@ -1132,7 +1142,7 @@ class WiserHubWifiSignalSensor(WiserSensor):
         super().__init__(
             data,
             sensor_type="wifi_signal_strength",
-            translation_key="wifi_signal_strength",
+            use_device_class_name=True,
         )
         self._state = self._read_signal_strength()
 
@@ -1163,7 +1173,9 @@ class WiserDeviceReceptionSensor(WiserSensor):
     def __init__(self, data, device_id: int, reception_type: str) -> None:
         """Initialise the reception sensor."""
         super().__init__(
-            data, device_id, reception_type, translation_key=reception_type
+            data, device_id, reception_type,
+            translation_key=None if reception_type == "signal_strength" else reception_type,
+            use_device_class_name=reception_type == "signal_strength",
         )
         if reception_type == "signal_strength":
             self._attr_device_class = SensorDeviceClass.SIGNAL_STRENGTH
@@ -1236,21 +1248,29 @@ class WiserSystemHotWaterPreset(WiserSensor):
         """Fetch new state data for the sensor."""
         super()._handle_coordinator_update()
         self._device = self._data.wiserhub.hotwater
-        mode = "Manual" if self._device.mode != "Auto" else "Auto"
-        state = ""
         if self._device.is_boosted:
-            state = f"Boost {int(self._device.boost_time_remaining / 60)}m"
+            self._state = "boost"
         elif self._device.is_override:
-            state = "Override"
+            self._state = "override"
         elif self._device.is_away_mode:
-            state = "Away Mode"
-
-        self._state = f"{mode}{' - ' + state if state else ''}"
+            self._state = "away_mode"
+        else:
+            self._state = "auto" if self._device.mode == "Auto" else "manual"
         self.async_write_ha_state()
 
     async def async_update(self) -> None:
         """Fetch new state data for the sensor."""
         await super().async_update()
+
+    @property
+    def extra_state_attributes(self):
+        """Keep boost duration numeric instead of embedding it in a state label."""
+        hotwater = self._data.wiserhub.hotwater
+        return {
+            "boost_time_remaining": (
+                hotwater.boost_time_remaining if hotwater.is_boosted else 0
+            ) if hotwater is not None else None
+        }
 
     @property
     def icon(self):
@@ -1415,13 +1435,13 @@ class WiserSystemCloudSensor(WiserSensor):
     def _handle_coordinator_update(self) -> None:
         """Fetch new state data for the sensor."""
         super()._handle_coordinator_update()
-        self._state = self._data.wiserhub.system.cloud.connection_status
+        self._state = _wiser_state_key(self._data.wiserhub.system.cloud.connection_status)
         self.async_write_ha_state()
 
     @property
     def icon(self):
         """Return icon."""
-        if self._state == "Connected":
+        if self._state == "connected":
             return "mdi:cloud-check"
         return "mdi:cloud-alert"
 
@@ -1440,13 +1460,13 @@ class WiserSystemOperationModeSensor(WiserSensor):
     def mode(self):
         """Return mode."""
         return (
-            "Away Mode" if self._data.wiserhub.system.is_away_mode_enabled else "Normal"
+            "away_mode" if self._data.wiserhub.system.is_away_mode_enabled else "normal"
         )
 
     @property
     def icon(self):
         """Return icon."""
-        return "mdi:check" if self.mode == "Normal" else "mdi:alert"
+        return "mdi:check" if self.mode == "normal" else "mdi:alert"
 
     @property
     def extra_state_attributes(self):
@@ -2071,6 +2091,8 @@ class WiserOpenThermAttributeSensor(WiserSensor):
             )
         except (AttributeError, KeyError, TypeError):
             self._state = None
+        if self._sensor_key in {"connection_status", "coprocessor_update_status"}:
+            self._state = _wiser_state_key(self._state)
         self.async_write_ha_state()
 
     @property

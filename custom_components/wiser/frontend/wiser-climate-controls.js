@@ -63,17 +63,20 @@ const nativeWaterHeaterStateColor = (state) =>
     ? "var(--state-water_heater-off-color, var(--state-water_heater-inactive-color, var(--state-inactive-color)))"
     : `var(--state-water_heater-${state}-color, var(--state-water_heater-active-color, var(--state-active-color)))`;
 
-const climateStatusForState = (stateObj) => {
+const climateStatusForState = (stateObj, hass) => {
   const attributes = stateObj?.attributes;
   if (attributes?.wiser_hot_water) {
-    if (stateObj.state === "off") return "Off";
-    return attributes.is_heating ? "Heating water" : "Idle";
+    if (stateObj.state === "off") return hass?.formatEntityState?.(stateObj) || stateObj.state;
+    return hass?.formatEntityAttributeValue?.(
+      stateObj, "hvac_action", attributes.is_heating ? "heating" : "idle"
+    ) || "";
   }
   if (attributes?.is_passive) {
-    const controlType = attributes.passive_control_type || "Modulation";
+    const controlType = hass?.formatEntityAttributeValue?.(stateObj, "passive_control_type") || "";
     return `${controlType} · ${demandForState(stateObj)}%`;
   }
-  return `Demand · ${demandForState(stateObj)}%`;
+  const label = hass?.formatEntityAttributeName?.(stateObj, "percentage_demand") || "";
+  return `${label} · ${demandForState(stateObj)}%`;
 };
 
 const wiserClimateControlsEnabled = (stateObj) =>
@@ -134,7 +137,7 @@ const clearWiserClimateStyle = (control) => {
     ?.remove();
 };
 
-const applyWiserClimateStyle = async (control, stateObj) => {
+const applyWiserClimateStyle = async (control, stateObj, hass = control?.hass || control?._hass) => {
   if (!control || !wiserClimateControlsEnabled(stateObj)) {
     if (control) clearWiserClimateStyle(control);
     return;
@@ -189,7 +192,7 @@ const applyWiserClimateStyle = async (control, stateObj) => {
   setWiserModeColor(control, modeProperty, modeColor);
   control.style.setProperty(
     "--wiser-extra-info-text",
-    `"${cssString(climateStatusForState(stateObj))}"`
+    `"${cssString(climateStatusForState(stateObj, hass))}"`
   );
 
   let style = control.shadowRoot.querySelector("style[data-wiser-theme]");
@@ -616,7 +619,7 @@ class WiserClimateMoreInfo extends HTMLElement {
   }
 
   async _applyClimateStyle() {
-    await applyWiserClimateStyle(this._temperatureControl, this._stateObj);
+    await applyWiserClimateStyle(this._temperatureControl, this._stateObj, this._hass);
   }
 
   _render() {

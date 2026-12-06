@@ -397,11 +397,141 @@
               "boost_2h": "Boost 2 uur",
               "boost_3h": "Boost 3 uur"
             }
+          },
+          "percentage_demand": {
+            "name": "Verwarmingsvraag"
+          },
+          "passive_control_type": {
+            "name": "Strategie voor passieve modus",
+            "state": {
+              "modulating": "Modulerend",
+              "temperature_limiter": "Temperatuurbegrenzer"
+            }
+          },
+          "window_state": {
+            "name": "Raamstatus",
+            "state": {
+              "open": "Open",
+              "closed": "Gesloten"
+            }
+          },
+          "is_boosted": {
+            "name": "Boost actief"
+          },
+          "is_override": {
+            "name": "Tijdelijke wijziging actief"
+          },
+          "is_external_room_control": {
+            "name": "Externe kamerregeling"
+          },
+          "is_external_temperature_feedback": {
+            "name": "Externe temperatuurterugkoppeling"
+          },
+          "control_output_state": {
+            "name": "Regeluitgang"
+          },
+          "heating_rate": {
+            "name": "Opwarmsnelheid"
+          },
+          "demand_type": {
+            "name": "Vraagtype",
+            "state": {
+              "modulating": "Modulerend",
+              "on_off": "Aan/uit-regeling"
+            }
+          },
+          "is_calling_for_heat": {
+            "name": "Warmtevraag actief"
+          },
+          "comfort_mode_score": {
+            "name": "Comfortmodusscore"
+          },
+          "displayed_setpoint": {
+            "name": "Weergegeven instelpunt"
+          },
+          "floor_sensor_state": {
+            "name": "Status vloersensor"
+          },
+          "is_roomstat_locked": {
+            "name": "Thermostaat vergrendeld"
+          },
+          "next_schedule_temp": {
+            "name": "Volgende geplande temperatuur"
+          },
+          "is_passive": {
+            "name": "Passieve modus"
+          },
+          "is_heating": {
+            "name": "Verwarming actief"
+          },
+          "boost_time_remaining": {
+            "name": "Resterende boosttijd"
+          },
+          "current_schedule_temp": {
+            "name": "Huidige schematemperatuur"
+          },
+          "schedule_id": {
+            "name": "Schema-ID"
+          },
+          "schedule_name": {
+            "name": "Schemanaam"
+          },
+          "next_day_change": {
+            "name": "Dag van volgende wijziging"
+          },
+          "next_schedule_change": {
+            "name": "Volgende schemawijziging"
+          },
+          "next_schedule_datetime": {
+            "name": "Datum en tijd van volgende wijziging"
           }
         }
       },
       "floor_temperature": {
         "name": "Vloertemperatuur"
+      },
+      "hot_water": {
+        "state_attributes": {
+          "is_boosted": {
+            "name": "Boost actief"
+          },
+          "is_override": {
+            "name": "Tijdelijke wijziging actief"
+          },
+          "is_heating": {
+            "name": "Verwarming actief"
+          },
+          "control_output_state": {
+            "name": "Regeluitgang"
+          },
+          "boost_time_remaining": {
+            "name": "Resterende boosttijd"
+          },
+          "schedule_id": {
+            "name": "Schema-ID"
+          },
+          "schedule_name": {
+            "name": "Schemanaam"
+          },
+          "current_schedule_temp": {
+            "name": "Huidige schematemperatuur"
+          },
+          "next_day_change": {
+            "name": "Dag van volgende wijziging"
+          },
+          "next_schedule_change": {
+            "name": "Volgende schemawijziging"
+          },
+          "next_schedule_datetime": {
+            "name": "Datum en tijd van volgende wijziging"
+          },
+          "next_schedule_temp": {
+            "name": "Volgende geplande temperatuur"
+          },
+          "current_control_source": {
+            "name": "Besturingsbron"
+          }
+        }
       }
     },
     "number": {
@@ -543,7 +673,39 @@
     },
     "switch": {
       "respect_seasonal_comfort": {
-        "name": "Seizoenscomfort respecteren"
+        "name": "Seizoenscomfort respecteren",
+        "state_attributes": {
+          "room_temperature_name": {
+            "name": "Temperatuurreferentieruimte"
+          },
+          "room_with_temperature_sensor": {
+            "name": "Temperatuurreferentieruimte"
+          },
+          "use_average_temperature": {
+            "name": "Gemiddelde temperatuur gebruiken"
+          },
+          "covering_type": {
+            "name": "Type opening"
+          },
+          "facade": {
+            "name": "Gevel"
+          },
+          "seasonal_target_lift": {
+            "name": "Seizoensdoelpositie"
+          },
+          "seasonal_derogation_utc_timestamp": {
+            "name": "Handmatige overschrijving tot"
+          },
+          "respect_seasonal_comfort": {
+            "name": "Seizoenscomfort respecteren"
+          },
+          "summer_comfort_lift": {
+            "name": "Zomerdoelpositie"
+          },
+          "summer_comfort_tilt": {
+            "name": "Zomerdoelkanteling"
+          }
+        }
       },
       "valve_protection": {
         "name": "Klepbescherming"
@@ -581,9 +743,6 @@
       "identify": {
         "name": "Identificeren"
       },
-      "outlet": {
-        "name": "Stopcontact"
-      },
       "away_mode_turns_off": {
         "name": "Schakelt uit in afwezigheidsmodus"
       },
@@ -594,7 +753,15 @@
         "name": "Passieve modus"
       },
       "respect_summer_comfort": {
-        "name": "Zomercomfort respecteren"
+        "name": "Zomercomfort respecteren",
+        "state_attributes": {
+          "summer_comfort_lift": {
+            "name": "Zomerdoelpositie"
+          },
+          "summer_comfort_tilt": {
+            "name": "Zomerdoelkanteling"
+          }
+        }
       },
       "interacts_with_room_climate": {
         "name": "Heeft invloed op het binnenklimaat"
@@ -619,6 +786,9 @@
       },
       "ev_charger": {
         "name": "EV-lader"
+      },
+      "away_mode_turns_off_channel": {
+        "name": "{channel} Schakelt uit in afwezigheidsmodus"
       }
     },
     "binary_sensor": {
@@ -750,6 +920,9 @@
       },
       "test_mode": {
         "name": "Testmodus"
+      },
+      "is_dimmable_channel": {
+        "name": "{channel} Dimbaar"
       }
     },
     "sensor": {
@@ -760,46 +933,56 @@
         "name": "Weertemperatuur volgende dag om 14.00 uur"
       },
       "signal": {
-        "name": "Signaal"
-      },
-      "signal_strength": {
-        "name": "Signaalsterkte"
-      },
-      "wifi_signal_strength": {
-        "name": "Wifi-signaalsterkte"
+        "name": "Signaal",
+        "state": {
+          "online": "Online",
+          "no_signal": "Geen signaal",
+          "poor": "Zwak",
+          "medium": "Gemiddeld",
+          "good": "Goed",
+          "very_good": "Zeer goed"
+        }
       },
       "link_quality": {
         "name": "Verbindingskwaliteit"
       },
       "cloud": {
-        "name": "Cloud"
+        "name": "Cloud",
+        "state": {
+          "connected": "Verbonden",
+          "disconnected": "Verbinding verbroken"
+        }
       },
       "heating_operation_mode": {
-        "name": "Verwarmingsmodus"
+        "name": "Verwarmingsmodus",
+        "state": {
+          "normal": "Normaal",
+          "away_mode": "Afwezigheidsmodus"
+        }
       },
       "heating": {
-        "name": "Verwarming",
-        "state": {
-          "off": "Uit",
-          "on": "Aan"
-        }
+        "name": "Verwarming"
       },
       "heating_channel": {
-        "name": "Verwarmingskanaal {channel}",
-        "state": {
-          "off": "Uit",
-          "on": "Aan"
-        }
+        "name": "Verwarmingskanaal {channel}"
       },
       "hot_water": {
-        "name": "Warm water",
-        "state": {
-          "off": "Uit",
-          "on": "Aan"
-        }
+        "name": "Warm water"
       },
       "hot_water_operation_mode": {
-        "name": "Warmwaterbedrijfsmodus"
+        "name": "Warmwaterbedrijfsmodus",
+        "state": {
+          "manual": "Handmatig",
+          "auto": "Automatisch",
+          "boost": "Boost",
+          "override": "Tijdelijke wijziging",
+          "away_mode": "Afwezigheidsmodus"
+        },
+        "state_attributes": {
+          "boost_time_remaining": {
+            "name": "Resterende boosttijd"
+          }
+        }
       },
       "target_temperature": {
         "name": "Streeftemperatuur"
@@ -853,10 +1036,17 @@
         "name": "CV-druk"
       },
       "connection_status": {
-        "name": "Verbindingsstatus"
+        "name": "Verbindingsstatus",
+        "state": {
+          "connected": "Verbonden",
+          "disconnected": "Verbinding verbroken"
+        }
       },
       "coprocessor_update_status": {
-        "name": "Updatestatus OpenTherm-coprocessor"
+        "name": "Updatestatus OpenTherm-coprocessor",
+        "state": {
+          "success": "Geslaagd"
+        }
       },
       "coprocessor_version": {
         "name": "OpenTherm coprocessorversie"
@@ -961,6 +1151,76 @@
               "idle": "Inactief",
               "heating": "Verwarmen"
             }
+          },
+          "operation_mode": {
+            "state": {
+              "manual": "Handmatig",
+              "auto": "Automatisch"
+            }
+          }
+        },
+        "state": {
+          "manual": "Handmatig",
+          "auto": "Automatisch"
+        }
+      }
+    },
+    "cover": {
+      "shutter": {
+        "state_attributes": {
+          "control_source": {
+            "name": "Besturingsbron",
+            "state": {
+              "from_seasonal_comfort": "Seizoenscomfort",
+              "from_summer_comfort": "Zomercomfort",
+              "from_schedule": "Schema",
+              "from_manual": "Handmatige bediening",
+              "from_override": "Tijdelijke instelling",
+              "from_boost": "Boost",
+              "from_away_mode": "Niet thuis mode"
+            }
+          },
+          "manual_lift": {
+            "name": "Handmatige positie"
+          },
+          "target_lift": {
+            "name": "Doelpositie"
+          },
+          "scheduled_lift": {
+            "name": "Geplande positie"
+          },
+          "manual_tilt": {
+            "name": "Handmatige kanteling"
+          },
+          "target_tilt": {
+            "name": "Doelkanteling"
+          },
+          "schedule_id": {
+            "name": "Schema-ID"
+          },
+          "schedule_name": {
+            "name": "Schemanaam"
+          },
+          "next_day_change": {
+            "name": "Dag van volgende wijziging"
+          },
+          "next_schedule_change": {
+            "name": "Volgende schemawijziging"
+          },
+          "next_schedule_datetime": {
+            "name": "Datum en tijd van volgende wijziging"
+          },
+          "next_schedule_state": {
+            "name": "Volgende geplande status"
+          },
+          "respect_summer_comfort": {
+            "name": "Zomercomfort volgen"
+          },
+          "summer_comfort_lift": {
+            "name": "Zomerdoelpositie"
+          },
+          "summer_comfort_tilt": {
+            "name": "Zomerdoelkanteling"
           }
         }
       }

@@ -397,11 +397,141 @@
               "boost_2h": "Boost 2 h",
               "boost_3h": "Boost 3 h"
             }
+          },
+          "percentage_demand": {
+            "name": "Demande de chauffage"
+          },
+          "passive_control_type": {
+            "name": "Stratégie du mode passif",
+            "state": {
+              "modulating": "Modulation",
+              "temperature_limiter": "Limiteur de température"
+            }
+          },
+          "window_state": {
+            "name": "État de la fenêtre",
+            "state": {
+              "open": "Ouvert",
+              "closed": "Fermé"
+            }
+          },
+          "is_boosted": {
+            "name": "Boost actif"
+          },
+          "is_override": {
+            "name": "Dérogation active"
+          },
+          "is_external_room_control": {
+            "name": "Commande externe de la pièce"
+          },
+          "is_external_temperature_feedback": {
+            "name": "Retour de température externe"
+          },
+          "control_output_state": {
+            "name": "Sortie de commande"
+          },
+          "heating_rate": {
+            "name": "Vitesse de chauffe"
+          },
+          "demand_type": {
+            "name": "Type de demande",
+            "state": {
+              "modulating": "Modulation",
+              "on_off": "Régulation tout ou rien"
+            }
+          },
+          "is_calling_for_heat": {
+            "name": "Demande de chauffe active"
+          },
+          "comfort_mode_score": {
+            "name": "Score du mode confort"
+          },
+          "displayed_setpoint": {
+            "name": "Consigne affichée"
+          },
+          "floor_sensor_state": {
+            "name": "État du capteur de sol"
+          },
+          "is_roomstat_locked": {
+            "name": "Thermostat verrouillé"
+          },
+          "next_schedule_temp": {
+            "name": "Prochaine température programmée"
+          },
+          "is_passive": {
+            "name": "Mode passif"
+          },
+          "is_heating": {
+            "name": "Chauffage actif"
+          },
+          "boost_time_remaining": {
+            "name": "Temps de boost restant"
+          },
+          "current_schedule_temp": {
+            "name": "Température programmée actuelle"
+          },
+          "schedule_id": {
+            "name": "Identifiant du programme"
+          },
+          "schedule_name": {
+            "name": "Nom du programme"
+          },
+          "next_day_change": {
+            "name": "Jour du prochain changement"
+          },
+          "next_schedule_change": {
+            "name": "Prochain changement de programme"
+          },
+          "next_schedule_datetime": {
+            "name": "Date et heure du prochain changement"
           }
         }
       },
       "floor_temperature": {
         "name": "Température du sol"
+      },
+      "hot_water": {
+        "state_attributes": {
+          "is_boosted": {
+            "name": "Boost actif"
+          },
+          "is_override": {
+            "name": "Dérogation active"
+          },
+          "is_heating": {
+            "name": "Chauffage actif"
+          },
+          "control_output_state": {
+            "name": "Sortie de commande"
+          },
+          "boost_time_remaining": {
+            "name": "Temps de boost restant"
+          },
+          "schedule_id": {
+            "name": "Identifiant du programme"
+          },
+          "schedule_name": {
+            "name": "Nom du programme"
+          },
+          "current_schedule_temp": {
+            "name": "Température programmée actuelle"
+          },
+          "next_day_change": {
+            "name": "Jour du prochain changement"
+          },
+          "next_schedule_change": {
+            "name": "Prochain changement de programme"
+          },
+          "next_schedule_datetime": {
+            "name": "Date et heure du prochain changement"
+          },
+          "next_schedule_temp": {
+            "name": "Prochaine température programmée"
+          },
+          "current_control_source": {
+            "name": "Source de commande"
+          }
+        }
       }
     },
     "water_heater": {
@@ -414,7 +544,17 @@
               "idle": "Inactif",
               "heating": "Chauffage"
             }
+          },
+          "operation_mode": {
+            "state": {
+              "manual": "Manuel",
+              "auto": "Automatique"
+            }
           }
+        },
+        "state": {
+          "manual": "Manuel",
+          "auto": "Automatique"
         }
       }
     },
@@ -557,7 +697,39 @@
     },
     "switch": {
       "respect_seasonal_comfort": {
-        "name": "Respect du confort saisonnier"
+        "name": "Respect du confort saisonnier",
+        "state_attributes": {
+          "room_temperature_name": {
+            "name": "Pièce de référence de température"
+          },
+          "room_with_temperature_sensor": {
+            "name": "Pièce de référence de température"
+          },
+          "use_average_temperature": {
+            "name": "Utiliser la température moyenne"
+          },
+          "covering_type": {
+            "name": "Type d’ouverture"
+          },
+          "facade": {
+            "name": "Façade"
+          },
+          "seasonal_target_lift": {
+            "name": "Position cible saisonnière"
+          },
+          "seasonal_derogation_utc_timestamp": {
+            "name": "Dérogation manuelle jusqu’à"
+          },
+          "respect_seasonal_comfort": {
+            "name": "Respect du confort saisonnier"
+          },
+          "summer_comfort_lift": {
+            "name": "Position cible d’été"
+          },
+          "summer_comfort_tilt": {
+            "name": "Inclinaison cible d’été"
+          }
+        }
       },
       "valve_protection": {
         "name": "Protection des vannes"
@@ -595,9 +767,6 @@
       "identify": {
         "name": "Identifier"
       },
-      "outlet": {
-        "name": "Prise"
-      },
       "ev_charger": {
         "name": "Chargeur de véhicule électrique"
       },
@@ -611,7 +780,15 @@
         "name": "Mode passif"
       },
       "respect_summer_comfort": {
-        "name": "Respecter le confort d’été"
+        "name": "Respecter le confort d’été",
+        "state_attributes": {
+          "summer_comfort_lift": {
+            "name": "Position cible d’été"
+          },
+          "summer_comfort_tilt": {
+            "name": "Inclinaison cible d’été"
+          }
+        }
       },
       "interacts_with_room_climate": {
         "name": "Interagit avec le climat de la pièce"
@@ -633,6 +810,9 @@
       },
       "hot_water": {
         "name": "Eau chaude"
+      },
+      "away_mode_turns_off_channel": {
+        "name": "{channel} Le mode absence éteint"
       }
     },
     "binary_sensor": {
@@ -764,6 +944,9 @@
       },
       "hw_enabled": {
         "name": "Eau chaude activée"
+      },
+      "is_dimmable_channel": {
+        "name": "{channel} Variable"
       }
     },
     "sensor": {
@@ -774,49 +957,59 @@
         "name": "Température météo du lendemain à 14 h"
       },
       "signal": {
-        "name": "Signal"
+        "name": "Signal",
+        "state": {
+          "online": "En ligne",
+          "no_signal": "Aucun signal",
+          "poor": "Faible",
+          "medium": "Moyen",
+          "good": "Bon",
+          "very_good": "Très bon"
+        }
       },
       "report_count": {
         "name": "Nombre de rapports"
-      },
-      "signal_strength": {
-        "name": "Force du signal"
-      },
-      "wifi_signal_strength": {
-        "name": "Force du signal Wi-Fi"
       },
       "link_quality": {
         "name": "Qualité de la liaison"
       },
       "cloud": {
-        "name": "Cloud"
+        "name": "Cloud",
+        "state": {
+          "connected": "Connecté",
+          "disconnected": "Déconnecté"
+        }
       },
       "heating_operation_mode": {
-        "name": "Mode de fonctionnement du chauffage"
+        "name": "Mode de fonctionnement du chauffage",
+        "state": {
+          "normal": "Normal",
+          "away_mode": "Mode absence"
+        }
       },
       "heating": {
-        "name": "Chauffage",
-        "state": {
-          "off": "Éteint",
-          "on": "Allumé"
-        }
+        "name": "Chauffage"
       },
       "heating_channel": {
-        "name": "Canal de chauffage {channel}",
-        "state": {
-          "off": "Éteint",
-          "on": "Allumé"
-        }
+        "name": "Canal de chauffage {channel}"
       },
       "hot_water": {
-        "name": "Eau chaude",
-        "state": {
-          "off": "Éteint",
-          "on": "Allumé"
-        }
+        "name": "Eau chaude"
       },
       "hot_water_operation_mode": {
-        "name": "Mode de fonctionnement de l’eau chaude"
+        "name": "Mode de fonctionnement de l’eau chaude",
+        "state": {
+          "manual": "Manuel",
+          "auto": "Automatique",
+          "boost": "Boost",
+          "override": "Dérogation",
+          "away_mode": "Mode absence"
+        },
+        "state_attributes": {
+          "boost_time_remaining": {
+            "name": "Temps de boost restant"
+          }
+        }
       },
       "energy_tariff_daily_average": {
         "name": "Prix moyen journalier de l’énergie"
@@ -896,10 +1089,17 @@
         "name": "Pression du chauffage central"
       },
       "connection_status": {
-        "name": "État de la connexion"
+        "name": "État de la connexion",
+        "state": {
+          "connected": "Connecté",
+          "disconnected": "Déconnecté"
+        }
       },
       "coprocessor_update_status": {
-        "name": "État de mise à jour du coprocesseur OpenTherm"
+        "name": "État de mise à jour du coprocesseur OpenTherm",
+        "state": {
+          "success": "Réussi"
+        }
       },
       "coprocessor_version": {
         "name": "Version du coprocesseur OpenTherm"
@@ -963,6 +1163,66 @@
       },
       "equipment_power": {
         "name": "Équipement"
+      }
+    },
+    "cover": {
+      "shutter": {
+        "state_attributes": {
+          "control_source": {
+            "name": "Source de commande",
+            "state": {
+              "from_seasonal_comfort": "Confort saisonnier",
+              "from_summer_comfort": "Confort d’été",
+              "from_schedule": "Programme",
+              "from_manual": "Commande manuelle",
+              "from_override": "Dérogation",
+              "from_boost": "Boost",
+              "from_away_mode": "Mode absent"
+            }
+          },
+          "manual_lift": {
+            "name": "Position manuelle"
+          },
+          "target_lift": {
+            "name": "Position cible"
+          },
+          "scheduled_lift": {
+            "name": "Position programmée"
+          },
+          "manual_tilt": {
+            "name": "Inclinaison manuelle"
+          },
+          "target_tilt": {
+            "name": "Inclinaison cible"
+          },
+          "schedule_id": {
+            "name": "Identifiant du programme"
+          },
+          "schedule_name": {
+            "name": "Nom du programme"
+          },
+          "next_day_change": {
+            "name": "Jour du prochain changement"
+          },
+          "next_schedule_change": {
+            "name": "Prochain changement de programme"
+          },
+          "next_schedule_datetime": {
+            "name": "Date et heure du prochain changement"
+          },
+          "next_schedule_state": {
+            "name": "Prochain état programmé"
+          },
+          "respect_summer_comfort": {
+            "name": "Respecter le confort d’été"
+          },
+          "summer_comfort_lift": {
+            "name": "Position cible d’été"
+          },
+          "summer_comfort_tilt": {
+            "name": "Inclinaison cible d’été"
+          }
+        }
       }
     }
   },

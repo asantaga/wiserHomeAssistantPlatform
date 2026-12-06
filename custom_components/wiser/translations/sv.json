@@ -397,11 +397,141 @@
               "boost_2h": "Boost 2 tim",
               "boost_3h": "Boost 3 tim"
             }
+          },
+          "percentage_demand": {
+            "name": "Värmebehov"
+          },
+          "passive_control_type": {
+            "name": "Strategi för passivt läge",
+            "state": {
+              "modulating": "Modulerande",
+              "temperature_limiter": "Temperaturbegränsare"
+            }
+          },
+          "window_state": {
+            "name": "Fönsterstatus",
+            "state": {
+              "open": "Öppen",
+              "closed": "Stängd"
+            }
+          },
+          "is_boosted": {
+            "name": "Boost aktiv"
+          },
+          "is_override": {
+            "name": "Åsidosättning aktiv"
+          },
+          "is_external_room_control": {
+            "name": "Extern rumsstyrning"
+          },
+          "is_external_temperature_feedback": {
+            "name": "Extern temperaturåterkoppling"
+          },
+          "control_output_state": {
+            "name": "Styrutgång"
+          },
+          "heating_rate": {
+            "name": "Uppvärmningshastighet"
+          },
+          "demand_type": {
+            "name": "Behovstyp",
+            "state": {
+              "modulating": "Modulerande",
+              "on_off": "På/av-reglering"
+            }
+          },
+          "is_calling_for_heat": {
+            "name": "Värmebehov aktivt"
+          },
+          "comfort_mode_score": {
+            "name": "Komfortlägespoäng"
+          },
+          "displayed_setpoint": {
+            "name": "Visat börvärde"
+          },
+          "floor_sensor_state": {
+            "name": "Golvtemperaturgivarens status"
+          },
+          "is_roomstat_locked": {
+            "name": "Termostat låst"
+          },
+          "next_schedule_temp": {
+            "name": "Nästa schemalagda temperatur"
+          },
+          "is_passive": {
+            "name": "Passivt läge"
+          },
+          "is_heating": {
+            "name": "Uppvärmning aktiv"
+          },
+          "boost_time_remaining": {
+            "name": "Återstående boosttid"
+          },
+          "current_schedule_temp": {
+            "name": "Aktuell schematemperatur"
+          },
+          "schedule_id": {
+            "name": "Schema-ID"
+          },
+          "schedule_name": {
+            "name": "Schemanamn"
+          },
+          "next_day_change": {
+            "name": "Dag för nästa ändring"
+          },
+          "next_schedule_change": {
+            "name": "Nästa schemaändring"
+          },
+          "next_schedule_datetime": {
+            "name": "Datum och tid för nästa ändring"
           }
         }
       },
       "floor_temperature": {
         "name": "Golvtemperatur"
+      },
+      "hot_water": {
+        "state_attributes": {
+          "is_boosted": {
+            "name": "Boost aktiv"
+          },
+          "is_override": {
+            "name": "Åsidosättning aktiv"
+          },
+          "is_heating": {
+            "name": "Uppvärmning aktiv"
+          },
+          "control_output_state": {
+            "name": "Styrutgång"
+          },
+          "boost_time_remaining": {
+            "name": "Återstående boosttid"
+          },
+          "schedule_id": {
+            "name": "Schema-ID"
+          },
+          "schedule_name": {
+            "name": "Schemanamn"
+          },
+          "current_schedule_temp": {
+            "name": "Aktuell schematemperatur"
+          },
+          "next_day_change": {
+            "name": "Dag för nästa ändring"
+          },
+          "next_schedule_change": {
+            "name": "Nästa schemaändring"
+          },
+          "next_schedule_datetime": {
+            "name": "Datum och tid för nästa ändring"
+          },
+          "next_schedule_temp": {
+            "name": "Nästa schemalagda temperatur"
+          },
+          "current_control_source": {
+            "name": "Styrkälla"
+          }
+        }
       }
     },
     "number": {
@@ -543,7 +673,39 @@
     },
     "switch": {
       "respect_seasonal_comfort": {
-        "name": "Respektera säsongskomfort"
+        "name": "Respektera säsongskomfort",
+        "state_attributes": {
+          "room_temperature_name": {
+            "name": "Referensrum för temperatur"
+          },
+          "room_with_temperature_sensor": {
+            "name": "Referensrum för temperatur"
+          },
+          "use_average_temperature": {
+            "name": "Använd medeltemperatur"
+          },
+          "covering_type": {
+            "name": "Typ av öppning"
+          },
+          "facade": {
+            "name": "Fasad"
+          },
+          "seasonal_target_lift": {
+            "name": "Säsongens målposition"
+          },
+          "seasonal_derogation_utc_timestamp": {
+            "name": "Manuell åsidosättning till"
+          },
+          "respect_seasonal_comfort": {
+            "name": "Respektera säsongskomfort"
+          },
+          "summer_comfort_lift": {
+            "name": "Sommarens målposition"
+          },
+          "summer_comfort_tilt": {
+            "name": "Sommarens mållutning"
+          }
+        }
       },
       "valve_protection": {
         "name": "Ventilskydd"
@@ -581,9 +743,6 @@
       "identify": {
         "name": "Identifiera"
       },
-      "outlet": {
-        "name": "Eluttag"
-      },
       "away_mode_turns_off": {
         "name": "Bortaläge stänger av"
       },
@@ -594,7 +753,15 @@
         "name": "Passivt läge"
       },
       "respect_summer_comfort": {
-        "name": "Respektera sommarkomfort"
+        "name": "Respektera sommarkomfort",
+        "state_attributes": {
+          "summer_comfort_lift": {
+            "name": "Sommarens målposition"
+          },
+          "summer_comfort_tilt": {
+            "name": "Sommarens mållutning"
+          }
+        }
       },
       "interacts_with_room_climate": {
         "name": "Samverkar med rumsklimatet"
@@ -619,6 +786,9 @@
       },
       "ev_charger": {
         "name": "Elbilsladdare"
+      },
+      "away_mode_turns_off_channel": {
+        "name": "{channel} Bortaläge stänger av"
       }
     },
     "binary_sensor": {
@@ -750,6 +920,9 @@
       },
       "test_mode": {
         "name": "Testläge"
+      },
+      "is_dimmable_channel": {
+        "name": "{channel} Dimbar"
       }
     },
     "sensor": {
@@ -760,46 +933,56 @@
         "name": "Vädertemperatur nästa dag kl. 14"
       },
       "signal": {
-        "name": "Signal"
-      },
-      "signal_strength": {
-        "name": "Signalstyrka"
-      },
-      "wifi_signal_strength": {
-        "name": "Wi-Fi-signalstyrka"
+        "name": "Signal",
+        "state": {
+          "online": "Ansluten",
+          "no_signal": "Ingen signal",
+          "poor": "Svag",
+          "medium": "Medel",
+          "good": "Bra",
+          "very_good": "Mycket bra"
+        }
       },
       "link_quality": {
         "name": "Länkkvalitet"
       },
       "cloud": {
-        "name": "Moln"
+        "name": "Moln",
+        "state": {
+          "connected": "Ansluten",
+          "disconnected": "Frånkopplad"
+        }
       },
       "heating_operation_mode": {
-        "name": "Driftläge för uppvärmning"
+        "name": "Driftläge för uppvärmning",
+        "state": {
+          "normal": "Normal",
+          "away_mode": "Bortaläge"
+        }
       },
       "heating": {
-        "name": "Uppvärmning",
-        "state": {
-          "off": "Av",
-          "on": "På"
-        }
+        "name": "Uppvärmning"
       },
       "heating_channel": {
-        "name": "Värmekanal {channel}",
-        "state": {
-          "off": "Av",
-          "on": "På"
-        }
+        "name": "Värmekanal {channel}"
       },
       "hot_water": {
-        "name": "Varmvatten",
-        "state": {
-          "off": "Av",
-          "on": "På"
-        }
+        "name": "Varmvatten"
       },
       "hot_water_operation_mode": {
-        "name": "Driftläge för varmvatten"
+        "name": "Driftläge för varmvatten",
+        "state": {
+          "manual": "Manuellt",
+          "auto": "Automatiskt",
+          "boost": "Boost",
+          "override": "Åsidosättning",
+          "away_mode": "Bortaläge"
+        },
+        "state_attributes": {
+          "boost_time_remaining": {
+            "name": "Återstående boosttid"
+          }
+        }
       },
       "target_temperature": {
         "name": "Måltemperatur"
@@ -853,10 +1036,17 @@
         "name": "Centralvärmetryck"
       },
       "connection_status": {
-        "name": "Anslutningsstatus"
+        "name": "Anslutningsstatus",
+        "state": {
+          "connected": "Ansluten",
+          "disconnected": "Frånkopplad"
+        }
       },
       "coprocessor_update_status": {
-        "name": "Uppdateringsstatus för OpenTherm-hjälpprocessor"
+        "name": "Uppdateringsstatus för OpenTherm-hjälpprocessor",
+        "state": {
+          "success": "Lyckades"
+        }
       },
       "coprocessor_version": {
         "name": "Version av OpenTherm-hjälpprocessor"
@@ -961,6 +1151,76 @@
               "idle": "Inaktiv",
               "heating": "Uppvärmning"
             }
+          },
+          "operation_mode": {
+            "state": {
+              "manual": "Manuellt",
+              "auto": "Automatiskt"
+            }
+          }
+        },
+        "state": {
+          "manual": "Manuellt",
+          "auto": "Automatiskt"
+        }
+      }
+    },
+    "cover": {
+      "shutter": {
+        "state_attributes": {
+          "control_source": {
+            "name": "Styrkälla",
+            "state": {
+              "from_seasonal_comfort": "Säsongskomfort",
+              "from_summer_comfort": "Sommarkomfort",
+              "from_schedule": "Schema",
+              "from_manual": "Manuell styrning",
+              "from_override": "Åsidosättning",
+              "from_boost": "Boost",
+              "from_away_mode": "Bortaläge"
+            }
+          },
+          "manual_lift": {
+            "name": "Manuellt läge"
+          },
+          "target_lift": {
+            "name": "Målläge"
+          },
+          "scheduled_lift": {
+            "name": "Schemalagt läge"
+          },
+          "manual_tilt": {
+            "name": "Manuell lutning"
+          },
+          "target_tilt": {
+            "name": "Mållutning"
+          },
+          "schedule_id": {
+            "name": "Schema-ID"
+          },
+          "schedule_name": {
+            "name": "Schemanamn"
+          },
+          "next_day_change": {
+            "name": "Dag för nästa ändring"
+          },
+          "next_schedule_change": {
+            "name": "Nästa schemaändring"
+          },
+          "next_schedule_datetime": {
+            "name": "Datum och tid för nästa ändring"
+          },
+          "next_schedule_state": {
+            "name": "Nästa schemalagda tillstånd"
+          },
+          "respect_summer_comfort": {
+            "name": "Följ sommarkomfort"
+          },
+          "summer_comfort_lift": {
+            "name": "Sommarens målposition"
+          },
+          "summer_comfort_tilt": {
+            "name": "Sommarens mållutning"
           }
         }
       }

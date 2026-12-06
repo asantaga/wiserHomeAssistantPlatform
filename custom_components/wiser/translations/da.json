@@ -397,11 +397,141 @@
               "boost_2h": "Boost 2 t.",
               "boost_3h": "Boost 3 t."
             }
+          },
+          "percentage_demand": {
+            "name": "Varmebehov"
+          },
+          "passive_control_type": {
+            "name": "Strategi for passiv tilstand",
+            "state": {
+              "modulating": "Modulerende",
+              "temperature_limiter": "Temperaturbegrænser"
+            }
+          },
+          "window_state": {
+            "name": "Vinduesstatus",
+            "state": {
+              "open": "Åben",
+              "closed": "Lukket"
+            }
+          },
+          "is_boosted": {
+            "name": "Boost aktiv"
+          },
+          "is_override": {
+            "name": "Tilsidesættelse aktiv"
+          },
+          "is_external_room_control": {
+            "name": "Ekstern rumstyring"
+          },
+          "is_external_temperature_feedback": {
+            "name": "Ekstern temperaturfeedback"
+          },
+          "control_output_state": {
+            "name": "Styringsudgang"
+          },
+          "heating_rate": {
+            "name": "Opvarmningshastighed"
+          },
+          "demand_type": {
+            "name": "Behovstype",
+            "state": {
+              "modulating": "Modulerende",
+              "on_off": "Tænd/sluk-regulering"
+            }
+          },
+          "is_calling_for_heat": {
+            "name": "Varmebehov aktivt"
+          },
+          "comfort_mode_score": {
+            "name": "Komforttilstandens score"
+          },
+          "displayed_setpoint": {
+            "name": "Vist sætpunkt"
+          },
+          "floor_sensor_state": {
+            "name": "Gulvfølerstatus"
+          },
+          "is_roomstat_locked": {
+            "name": "Termostat låst"
+          },
+          "next_schedule_temp": {
+            "name": "Næste temperatur i tidsplanen"
+          },
+          "is_passive": {
+            "name": "Passiv tilstand"
+          },
+          "is_heating": {
+            "name": "Opvarmning aktiv"
+          },
+          "boost_time_remaining": {
+            "name": "Resterende boosttid"
+          },
+          "current_schedule_temp": {
+            "name": "Aktuel plantemperatur"
+          },
+          "schedule_id": {
+            "name": "Tidsplan-ID"
+          },
+          "schedule_name": {
+            "name": "Tidsplannavn"
+          },
+          "next_day_change": {
+            "name": "Dag for næste ændring"
+          },
+          "next_schedule_change": {
+            "name": "Næste tidsplanændring"
+          },
+          "next_schedule_datetime": {
+            "name": "Dato og tid for næste ændring"
           }
         }
       },
       "floor_temperature": {
         "name": "Gulvtemperatur"
+      },
+      "hot_water": {
+        "state_attributes": {
+          "is_boosted": {
+            "name": "Boost aktiv"
+          },
+          "is_override": {
+            "name": "Tilsidesættelse aktiv"
+          },
+          "is_heating": {
+            "name": "Opvarmning aktiv"
+          },
+          "control_output_state": {
+            "name": "Styringsudgang"
+          },
+          "boost_time_remaining": {
+            "name": "Resterende boosttid"
+          },
+          "schedule_id": {
+            "name": "Tidsplan-ID"
+          },
+          "schedule_name": {
+            "name": "Tidsplannavn"
+          },
+          "current_schedule_temp": {
+            "name": "Aktuel plantemperatur"
+          },
+          "next_day_change": {
+            "name": "Dag for næste ændring"
+          },
+          "next_schedule_change": {
+            "name": "Næste tidsplanændring"
+          },
+          "next_schedule_datetime": {
+            "name": "Dato og tid for næste ændring"
+          },
+          "next_schedule_temp": {
+            "name": "Næste temperatur i tidsplanen"
+          },
+          "current_control_source": {
+            "name": "Styringskilde"
+          }
+        }
       }
     },
     "number": {
@@ -543,7 +673,39 @@
     },
     "switch": {
       "respect_seasonal_comfort": {
-        "name": "Respekt for sæsonkomfort"
+        "name": "Respekt for sæsonkomfort",
+        "state_attributes": {
+          "room_temperature_name": {
+            "name": "Referencerum for temperatur"
+          },
+          "room_with_temperature_sensor": {
+            "name": "Referencerum for temperatur"
+          },
+          "use_average_temperature": {
+            "name": "Brug gennemsnitstemperatur"
+          },
+          "covering_type": {
+            "name": "Afskærmningstype"
+          },
+          "facade": {
+            "name": "Facade"
+          },
+          "seasonal_target_lift": {
+            "name": "Sæsonbestemt målposition"
+          },
+          "seasonal_derogation_utc_timestamp": {
+            "name": "Manuel overstyring indtil"
+          },
+          "respect_seasonal_comfort": {
+            "name": "Respekt for sæsonkomfort"
+          },
+          "summer_comfort_lift": {
+            "name": "Målposition om sommeren"
+          },
+          "summer_comfort_tilt": {
+            "name": "Mållamelvinkel om sommeren"
+          }
+        }
       },
       "valve_protection": {
         "name": "Ventilbeskyttelse"
@@ -581,9 +743,6 @@
       "identify": {
         "name": "Identificer"
       },
-      "outlet": {
-        "name": "Stikkontakt"
-      },
       "away_mode_turns_off": {
         "name": "Fraværstilstand slukker"
       },
@@ -594,7 +753,15 @@
         "name": "Passiv tilstand"
       },
       "respect_summer_comfort": {
-        "name": "Respekter sommerkomfort"
+        "name": "Respekter sommerkomfort",
+        "state_attributes": {
+          "summer_comfort_lift": {
+            "name": "Målposition om sommeren"
+          },
+          "summer_comfort_tilt": {
+            "name": "Mållamelvinkel om sommeren"
+          }
+        }
       },
       "interacts_with_room_climate": {
         "name": "Interagerer med rumklima"
@@ -619,6 +786,9 @@
       },
       "ev_charger": {
         "name": "Elbillader"
+      },
+      "away_mode_turns_off_channel": {
+        "name": "{channel} Fraværstilstand slukker"
       }
     },
     "binary_sensor": {
@@ -750,6 +920,9 @@
       },
       "test_mode": {
         "name": "Testtilstand"
+      },
+      "is_dimmable_channel": {
+        "name": "{channel} Kan dæmpes"
       }
     },
     "sensor": {
@@ -760,46 +933,56 @@
         "name": "Vejrtemperatur næste dag kl. 14"
       },
       "signal": {
-        "name": "Signal"
-      },
-      "signal_strength": {
-        "name": "Signalstyrke"
-      },
-      "wifi_signal_strength": {
-        "name": "Wi-Fi-signalstyrke"
+        "name": "Signal",
+        "state": {
+          "online": "Online",
+          "no_signal": "Intet signal",
+          "poor": "Dårligt",
+          "medium": "Middel",
+          "good": "Godt",
+          "very_good": "Meget godt"
+        }
       },
       "link_quality": {
         "name": "Linkkvalitet"
       },
       "cloud": {
-        "name": "Sky"
+        "name": "Sky",
+        "state": {
+          "connected": "Forbundet",
+          "disconnected": "Afbrudt"
+        }
       },
       "heating_operation_mode": {
-        "name": "Driftstilstand for opvarmning"
+        "name": "Driftstilstand for opvarmning",
+        "state": {
+          "normal": "Normal",
+          "away_mode": "Udetilstand"
+        }
       },
       "heating": {
-        "name": "Opvarmning",
-        "state": {
-          "off": "Fra",
-          "on": "Til"
-        }
+        "name": "Opvarmning"
       },
       "heating_channel": {
-        "name": "Varmekanal {channel}",
-        "state": {
-          "off": "Fra",
-          "on": "Til"
-        }
+        "name": "Varmekanal {channel}"
       },
       "hot_water": {
-        "name": "Varmt vand",
-        "state": {
-          "off": "Fra",
-          "on": "Til"
-        }
+        "name": "Varmt vand"
       },
       "hot_water_operation_mode": {
-        "name": "Driftstilstand for varmt vand"
+        "name": "Driftstilstand for varmt vand",
+        "state": {
+          "manual": "Manuel",
+          "auto": "Automatisk",
+          "boost": "Boost",
+          "override": "Tilsidesættelse",
+          "away_mode": "Udetilstand"
+        },
+        "state_attributes": {
+          "boost_time_remaining": {
+            "name": "Resterende boosttid"
+          }
+        }
       },
       "target_temperature": {
         "name": "Måltemperatur"
@@ -853,10 +1036,17 @@
         "name": "Centralvarmetryk"
       },
       "connection_status": {
-        "name": "Forbindelsesstatus"
+        "name": "Forbindelsesstatus",
+        "state": {
+          "connected": "Forbundet",
+          "disconnected": "Afbrudt"
+        }
       },
       "coprocessor_update_status": {
-        "name": "Opdateringsstatus for OpenTherm-coprocessor"
+        "name": "Opdateringsstatus for OpenTherm-coprocessor",
+        "state": {
+          "success": "Gennemført"
+        }
       },
       "coprocessor_version": {
         "name": "Version af OpenTherm-coprocessor"
@@ -961,6 +1151,76 @@
               "idle": "Inaktiv",
               "heating": "Opvarmning"
             }
+          },
+          "operation_mode": {
+            "state": {
+              "manual": "Manuel",
+              "auto": "Automatisk"
+            }
+          }
+        },
+        "state": {
+          "manual": "Manuel",
+          "auto": "Automatisk"
+        }
+      }
+    },
+    "cover": {
+      "shutter": {
+        "state_attributes": {
+          "control_source": {
+            "name": "Styringskilde",
+            "state": {
+              "from_seasonal_comfort": "Sæsonkomfort",
+              "from_summer_comfort": "Sommerkomfort",
+              "from_schedule": "Tidsplan",
+              "from_manual": "Manuel styring",
+              "from_override": "Tilsidesættelse",
+              "from_boost": "Boost",
+              "from_away_mode": "Ude-tilstand"
+            }
+          },
+          "manual_lift": {
+            "name": "Manuel position"
+          },
+          "target_lift": {
+            "name": "Målposition"
+          },
+          "scheduled_lift": {
+            "name": "Planlagt position"
+          },
+          "manual_tilt": {
+            "name": "Manuel vipning"
+          },
+          "target_tilt": {
+            "name": "Målvipning"
+          },
+          "schedule_id": {
+            "name": "Tidsplan-ID"
+          },
+          "schedule_name": {
+            "name": "Tidsplannavn"
+          },
+          "next_day_change": {
+            "name": "Dag for næste ændring"
+          },
+          "next_schedule_change": {
+            "name": "Næste tidsplanændring"
+          },
+          "next_schedule_datetime": {
+            "name": "Dato og tid for næste ændring"
+          },
+          "next_schedule_state": {
+            "name": "Næste planlagte tilstand"
+          },
+          "respect_summer_comfort": {
+            "name": "Følg sommerkomfort"
+          },
+          "summer_comfort_lift": {
+            "name": "Målposition om sommeren"
+          },
+          "summer_comfort_tilt": {
+            "name": "Mållamelvinkel om sommeren"
           }
         }
       }

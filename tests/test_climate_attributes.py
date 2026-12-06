@@ -114,14 +114,14 @@ class ClimateControlsFrontendTest(unittest.TestCase):
         self.assertNotIn(".info > p:last-of-type::after", self.source)
 
     def test_extra_info_uses_passive_mode_or_generic_demand(self) -> None:
-        self.assertIn("attributes.passive_control_type", self.source)
-        self.assertIn('return `Demand · ${demandForState(stateObj)}%`', self.source)
+        self.assertIn('formatEntityAttributeValue?.(stateObj, "passive_control_type")', self.source)
+        self.assertIn('formatEntityAttributeName?.(stateObj, "percentage_demand")', self.source)
         self.assertNotIn("attributes?.demand_type", self.source)
 
     def test_hot_water_uses_native_water_heater_state_colours(self) -> None:
         for value in (
             "wiser_hot_water",
-            "Heating water",
+            '"hvac_action", attributes.is_heating ? "heating" : "idle"',
             "--state-water_heater-active-color",
             "--state-active-color",
             "--state-inactive-color",
@@ -216,3 +216,24 @@ class ClimateControlsFrontendTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class NativeClimateAttributeValuesTest(unittest.TestCase):
+    """Exercise the data types used by HA's native attribute formatter."""
+
+    def test_enum_and_date_values_are_language_neutral(self):
+        import re
+        from datetime import datetime
+        source = ast.parse((COMPONENT_PATH / "climate.py").read_text())
+        methods = [node for node in source.body if isinstance(node,ast.FunctionDef)
+                   and node.name in {"_attribute_enum","_next_schedule_date"}]
+        namespace = {"re":re}
+        exec(compile(ast.Module(body=methods,type_ignores=[]),"climate.py","exec"),namespace)
+        normalize = namespace["_attribute_enum"]
+        self.assertEqual(normalize("Closed"),"closed")
+        self.assertEqual(normalize("Modulating"),"modulating")
+        self.assertEqual(normalize("OnOff"),"on_off")
+        self.assertIsNone(normalize("Unknown"))
+        self.assertIsNone(normalize(None))
+        for value in (datetime(2026,12,6,18),"2026-12-06T18:00:00+00:00"):
+            self.assertEqual(namespace["_next_schedule_date"](value),"2026-12-06")

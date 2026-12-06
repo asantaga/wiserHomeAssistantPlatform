@@ -397,11 +397,141 @@
               "boost_2h": "Felfűtés 2 óra",
               "boost_3h": "Felfűtés 3 óra"
             }
+          },
+          "percentage_demand": {
+            "name": "Fűtési igény"
+          },
+          "passive_control_type": {
+            "name": "Passzív mód stratégiája",
+            "state": {
+              "modulating": "Moduláló",
+              "temperature_limiter": "Hőmérséklet-korlátozó"
+            }
+          },
+          "window_state": {
+            "name": "Ablak állapota",
+            "state": {
+              "open": "Nyitva",
+              "closed": "Zárva"
+            }
+          },
+          "is_boosted": {
+            "name": "Rásegítés aktív"
+          },
+          "is_override": {
+            "name": "Felülbírálás aktív"
+          },
+          "is_external_room_control": {
+            "name": "Külső helyiségvezérlés"
+          },
+          "is_external_temperature_feedback": {
+            "name": "Külső hőmérséklet-visszajelzés"
+          },
+          "control_output_state": {
+            "name": "Vezérlőkimenet"
+          },
+          "heating_rate": {
+            "name": "Felfűtési sebesség"
+          },
+          "demand_type": {
+            "name": "Igénytípus",
+            "state": {
+              "modulating": "Moduláló",
+              "on_off": "Be/ki szabályozás"
+            }
+          },
+          "is_calling_for_heat": {
+            "name": "Fűtési igény aktív"
+          },
+          "comfort_mode_score": {
+            "name": "Komfort mód pontszáma"
+          },
+          "displayed_setpoint": {
+            "name": "Megjelenített célérték"
+          },
+          "floor_sensor_state": {
+            "name": "Padlóérzékelő állapota"
+          },
+          "is_roomstat_locked": {
+            "name": "Termosztát zárolva"
+          },
+          "next_schedule_temp": {
+            "name": "Következő ütemezett hőmérséklet"
+          },
+          "is_passive": {
+            "name": "Passzív mód"
+          },
+          "is_heating": {
+            "name": "Fűtés aktív"
+          },
+          "boost_time_remaining": {
+            "name": "Hátralévő rásegítési idő"
+          },
+          "current_schedule_temp": {
+            "name": "Aktuális ütemezett hőmérséklet"
+          },
+          "schedule_id": {
+            "name": "Ütemezés azonosítója"
+          },
+          "schedule_name": {
+            "name": "Ütemezés neve"
+          },
+          "next_day_change": {
+            "name": "Következő váltás napja"
+          },
+          "next_schedule_change": {
+            "name": "Következő ütemezésváltás"
+          },
+          "next_schedule_datetime": {
+            "name": "Következő váltás dátuma és ideje"
           }
         }
       },
       "floor_temperature": {
         "name": "Padlóhőmérséklet"
+      },
+      "hot_water": {
+        "state_attributes": {
+          "is_boosted": {
+            "name": "Rásegítés aktív"
+          },
+          "is_override": {
+            "name": "Felülbírálás aktív"
+          },
+          "is_heating": {
+            "name": "Fűtés aktív"
+          },
+          "control_output_state": {
+            "name": "Vezérlőkimenet"
+          },
+          "boost_time_remaining": {
+            "name": "Hátralévő rásegítési idő"
+          },
+          "schedule_id": {
+            "name": "Ütemezés azonosítója"
+          },
+          "schedule_name": {
+            "name": "Ütemezés neve"
+          },
+          "current_schedule_temp": {
+            "name": "Aktuális ütemezett hőmérséklet"
+          },
+          "next_day_change": {
+            "name": "Következő váltás napja"
+          },
+          "next_schedule_change": {
+            "name": "Következő ütemezésváltás"
+          },
+          "next_schedule_datetime": {
+            "name": "Következő váltás dátuma és ideje"
+          },
+          "next_schedule_temp": {
+            "name": "Következő ütemezett hőmérséklet"
+          },
+          "current_control_source": {
+            "name": "Vezérlés forrása"
+          }
+        }
       }
     },
     "number": {
@@ -543,7 +673,39 @@
     },
     "switch": {
       "respect_seasonal_comfort": {
-        "name": "Szezonális komfort figyelembevétele"
+        "name": "Szezonális komfort figyelembevétele",
+        "state_attributes": {
+          "room_temperature_name": {
+            "name": "Hőmérsékleti referenciahelyiség"
+          },
+          "room_with_temperature_sensor": {
+            "name": "Hőmérsékleti referenciahelyiség"
+          },
+          "use_average_temperature": {
+            "name": "Átlaghőmérséklet használata"
+          },
+          "covering_type": {
+            "name": "Nyílászáró típusa"
+          },
+          "facade": {
+            "name": "Homlokzat"
+          },
+          "seasonal_target_lift": {
+            "name": "Szezonális célpozíció"
+          },
+          "seasonal_derogation_utc_timestamp": {
+            "name": "Kézi felülbírálás vége"
+          },
+          "respect_seasonal_comfort": {
+            "name": "Szezonális komfort figyelembevétele"
+          },
+          "summer_comfort_lift": {
+            "name": "Nyári célpozíció"
+          },
+          "summer_comfort_tilt": {
+            "name": "Nyári céldőlésszög"
+          }
+        }
       },
       "valve_protection": {
         "name": "Szelepvédelem"
@@ -581,9 +743,6 @@
       "identify": {
         "name": "Azonosítás"
       },
-      "outlet": {
-        "name": "Aljzat"
-      },
       "away_mode_turns_off": {
         "name": "Távolléti módban kikapcsol"
       },
@@ -594,7 +753,15 @@
         "name": "Passzív mód"
       },
       "respect_summer_comfort": {
-        "name": "Nyári komfort figyelembevétele"
+        "name": "Nyári komfort figyelembevétele",
+        "state_attributes": {
+          "summer_comfort_lift": {
+            "name": "Nyári célpozíció"
+          },
+          "summer_comfort_tilt": {
+            "name": "Nyári céldőlésszög"
+          }
+        }
       },
       "interacts_with_room_climate": {
         "name": "Hatással van a helyiség klímaszabályozására"
@@ -619,6 +786,9 @@
       },
       "ev_charger": {
         "name": "Elektromosautó-töltő"
+      },
+      "away_mode_turns_off_channel": {
+        "name": "{channel} Távolléti módban kikapcsol"
       }
     },
     "binary_sensor": {
@@ -750,6 +920,9 @@
       },
       "test_mode": {
         "name": "Tesztüzemmód"
+      },
+      "is_dimmable_channel": {
+        "name": "{channel} Fényerőszabályozható"
       }
     },
     "sensor": {
@@ -760,46 +933,56 @@
         "name": "Másnapi hőmérséklet 14 órakor"
       },
       "signal": {
-        "name": "Jel"
-      },
-      "signal_strength": {
-        "name": "Jelerősség"
-      },
-      "wifi_signal_strength": {
-        "name": "Wi-Fi-jelerősség"
+        "name": "Jel",
+        "state": {
+          "online": "Online",
+          "no_signal": "Nincs jel",
+          "poor": "Gyenge",
+          "medium": "Közepes",
+          "good": "Jó",
+          "very_good": "Nagyon jó"
+        }
       },
       "link_quality": {
         "name": "Kapcsolat minősége"
       },
       "cloud": {
-        "name": "Felhő"
+        "name": "Felhő",
+        "state": {
+          "connected": "Csatlakoztatva",
+          "disconnected": "Nincs kapcsolat"
+        }
       },
       "heating_operation_mode": {
-        "name": "Fűtési üzemmód"
+        "name": "Fűtési üzemmód",
+        "state": {
+          "normal": "Normál",
+          "away_mode": "Távollét mód"
+        }
       },
       "heating": {
-        "name": "Fűtés",
-        "state": {
-          "off": "Ki",
-          "on": "Be"
-        }
+        "name": "Fűtés"
       },
       "heating_channel": {
-        "name": "Fűtési csatorna {channel}",
-        "state": {
-          "off": "Ki",
-          "on": "Be"
-        }
+        "name": "Fűtési csatorna {channel}"
       },
       "hot_water": {
-        "name": "Meleg víz",
-        "state": {
-          "off": "Ki",
-          "on": "Be"
-        }
+        "name": "Meleg víz"
       },
       "hot_water_operation_mode": {
-        "name": "Melegvíz üzemmód"
+        "name": "Melegvíz üzemmód",
+        "state": {
+          "manual": "Kézi",
+          "auto": "Automatikus",
+          "boost": "Rásegítés",
+          "override": "Felülbírálás",
+          "away_mode": "Távollét mód"
+        },
+        "state_attributes": {
+          "boost_time_remaining": {
+            "name": "Hátralévő rásegítési idő"
+          }
+        }
       },
       "target_temperature": {
         "name": "Célhőmérséklet"
@@ -853,10 +1036,17 @@
         "name": "Központi fűtés nyomása"
       },
       "connection_status": {
-        "name": "Kapcsolat állapota"
+        "name": "Kapcsolat állapota",
+        "state": {
+          "connected": "Csatlakoztatva",
+          "disconnected": "Nincs kapcsolat"
+        }
       },
       "coprocessor_update_status": {
-        "name": "OpenTherm koprocesszor frissítési állapota"
+        "name": "OpenTherm koprocesszor frissítési állapota",
+        "state": {
+          "success": "Sikeres"
+        }
       },
       "coprocessor_version": {
         "name": "OpenTherm koprocesszor verziója"
@@ -961,6 +1151,76 @@
               "idle": "Tétlen",
               "heating": "Fűtés"
             }
+          },
+          "operation_mode": {
+            "state": {
+              "manual": "Kézi",
+              "auto": "Automatikus"
+            }
+          }
+        },
+        "state": {
+          "manual": "Kézi",
+          "auto": "Automatikus"
+        }
+      }
+    },
+    "cover": {
+      "shutter": {
+        "state_attributes": {
+          "control_source": {
+            "name": "Vezérlés forrása",
+            "state": {
+              "from_seasonal_comfort": "Szezonális komfort",
+              "from_summer_comfort": "Nyári komfort",
+              "from_schedule": "Ütemezés",
+              "from_manual": "Kézi vezérlés",
+              "from_override": "Felülbírálás",
+              "from_boost": "Turbó",
+              "from_away_mode": "Távoli mód"
+            }
+          },
+          "manual_lift": {
+            "name": "Kézi pozíció"
+          },
+          "target_lift": {
+            "name": "Célpozíció"
+          },
+          "scheduled_lift": {
+            "name": "Ütemezett pozíció"
+          },
+          "manual_tilt": {
+            "name": "Kézi billentés"
+          },
+          "target_tilt": {
+            "name": "Célbillentés"
+          },
+          "schedule_id": {
+            "name": "Ütemezés azonosítója"
+          },
+          "schedule_name": {
+            "name": "Ütemezés neve"
+          },
+          "next_day_change": {
+            "name": "Következő váltás napja"
+          },
+          "next_schedule_change": {
+            "name": "Következő ütemezésváltás"
+          },
+          "next_schedule_datetime": {
+            "name": "Következő váltás dátuma és ideje"
+          },
+          "next_schedule_state": {
+            "name": "Következő ütemezett állapot"
+          },
+          "respect_summer_comfort": {
+            "name": "Nyári komfort figyelembevétele"
+          },
+          "summer_comfort_lift": {
+            "name": "Nyári célpozíció"
+          },
+          "summer_comfort_tilt": {
+            "name": "Nyári céldőlésszög"
           }
         }
       }

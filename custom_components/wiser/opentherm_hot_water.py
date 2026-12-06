@@ -61,8 +61,8 @@ from .opentherm_detection import (
 
 _LOGGER = logging.getLogger(__name__)
 
-MODE_MANUAL = "Manual"
-MODE_AUTO = "Auto"
+MODE_MANUAL = "manual"
+MODE_AUTO = "auto"
 
 
 def _normalize_presets(value, minimum=35.0, maximum=55.0):
@@ -360,6 +360,7 @@ class WiserOpenThermHotWater(
             }.get(previous.state.lower())
             preset = self._preset_for_mode(previous.state)
             boost_return = previous.attributes.get("boost_return_operation")
+            boost_return = {"Manual": MODE_MANUAL, "Auto": MODE_AUTO}.get(boost_return, boost_return)
             if boost_return in self.operation_list:
                 restored_mode = boost_return
                 reset_expired_boost = True
@@ -699,6 +700,8 @@ class WiserOpenThermHotWater(
 
     async def async_set_operation_mode(self, operation_mode, *, boost_finish=None):
         """Select off, manual, or scheduled operation."""
+        # Keep accepting legacy service values; HA translates canonical state keys.
+        operation_mode = {"Manual": MODE_MANUAL, "Auto": MODE_AUTO}.get(operation_mode, operation_mode)
         if operation_mode not in self.operation_list:
             raise HomeAssistantError(
                 f"Unsupported hot-water operation mode: {operation_mode}"

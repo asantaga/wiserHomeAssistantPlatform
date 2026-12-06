@@ -12,6 +12,9 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Changed
 
+- Climate `window_state` and `demand_type` use lowercase enum keys, missing floor-sensor state is `null`, and climate `next_day_change` is an ISO date. Climate `control_output_state` now preserves the boolean heating reading (including unknown) instead of English `On`/`Off` strings; update templates comparing the previous strings.
+- Shutter `control_source` uses lowercase keys, shutter `next_day_change` is an ISO date for native date formatting, and `passive_control_type` uses the existing strategy keys `modulating` and `temperature_limiter`. Update templates that compare these attributes.
+- Publish lowercase Wiser text-sensor states (`VeryGood` → `very_good`, `Connected` → `connected`, `Normal` → `normal`, `Away Mode` → `away_mode`) and OpenTherm hot-water modes (`Manual` → `manual`, `Auto` → `auto`) so native cards can translate them. Legacy hot-water service inputs remain accepted. The hot-water operation sensor now uses finite mode/override states and exposes boost duration in seconds as `boost_time_remaining`; update automations that compare the old composite state strings.
 - Register unsupported tariff metrics as disabled and enable each automatically when valid data is first reported. Preserve entity identities, user disablements and existing entries belonging to other hubs.
 - Disable hub shutter-comfort switches, temperature thresholds and status entities when no shutters are installed or the relevant property is unsupported. Supported Off states remain usable, and manual disablements and registry identities are preserved. Heating Comfort mode remains separate.
 - Keep unsupported energy-management entities registered but disabled, preserving unique IDs and manual disablements. Actual reported fields determine support; API default-false values do not prove support. Later successful updates enable newly supported entities automatically, and missing readings become unavailable.
@@ -31,6 +34,12 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Fixed
 
+- Reuse existing HA entity-name translations in Controls device detail cards, preserving explicitly renamed entities. Provide integration metadata for room state and schedule attributes so the same labels work in native HA attribute rows.
+- Translate only the Wiser-specific shutter schedule, control-source and position attributes, seasonal-comfort attributes on their source switches, plus room demand and Passive Mode strategy. Use native Home Assistant state, position, date and default tab formatting.
+- Translate default sidebar tab titles using the user's language, and stop the Closed shutter sensor from displaying the inverted Open state.
+- Use native Home Assistant On/Off sensor translations and signal-strength names. Use native Home Assistant device naming for lights and translate Wiser-specific channel labels on Away Mode and dimmable capability entities, preserving existing unique IDs.
+- Load native Home Assistant Settings and Lovelace translation fragments before displaying Wiser panels, so tab labels do not depend on visiting another page first. Hub default entity labels reuse existing HA translation keys for the user’s language while preserving renamed entities.
+- Use native Home Assistant labels for Wiser panel tooltips, temperature ranges and hot-water operating modes/activity. Refresh default tab titles when translations finish loading, preserving custom titles and preset names.
 - Mark current-day and forecast sensors unavailable when their own intervals are missing, empty or invalid, even if another tariff price remains valid. Keep already supported sensors enabled and restore their readings when data returns.
 
 ## v4.1.2
