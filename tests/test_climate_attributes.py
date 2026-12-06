@@ -1,6 +1,7 @@
 """Regression tests for room climate state attributes."""
 
 import ast
+from attribute_test_helpers import load_attribute_helpers
 from pathlib import Path
 import unittest
 
@@ -214,26 +215,31 @@ class ClimateControlsFrontendTest(unittest.TestCase):
         self.assertIn("CONF_WISER_CLIMATE_CONTROLS, False", coordinator)
 
 
-if __name__ == "__main__":
-    unittest.main()
-
-
 class NativeClimateAttributeValuesTest(unittest.TestCase):
     """Exercise the data types used by HA's native attribute formatter."""
 
     def test_enum_and_date_values_are_language_neutral(self):
-        import re
         from datetime import datetime
-        source = ast.parse((COMPONENT_PATH / "climate.py").read_text())
-        methods = [node for node in source.body if isinstance(node,ast.FunctionDef)
-                   and node.name in {"_attribute_enum","_next_schedule_date"}]
-        namespace = {"re":re}
-        exec(compile(ast.Module(body=methods,type_ignores=[]),"climate.py","exec"),namespace)
-        normalize = namespace["_attribute_enum"]
-        self.assertEqual(normalize("Closed"),"closed")
-        self.assertEqual(normalize("Modulating"),"modulating")
-        self.assertEqual(normalize("OnOff"),"on_off")
-        self.assertIsNone(normalize("Unknown"))
-        self.assertIsNone(normalize(None))
-        for value in (datetime(2026,12,6,18),"2026-12-06T18:00:00+00:00"):
-            self.assertEqual(namespace["_next_schedule_date"](value),"2026-12-06")
+
+        helpers = load_attribute_helpers()
+        normalize = helpers["normalize_wiser_attributes"]
+        attributes = normalize(
+            {
+                "window_state": "Closed",
+                "demand_type": "OnOff",
+                "floor_sensor_state": "Unknown",
+            }
+        )
+        self.assertEqual(attributes["window_state"], "closed")
+        self.assertEqual(attributes["demand_type"], "on_off")
+        self.assertIsNone(attributes["floor_sensor_state"])
+        self.assertEqual(
+            normalize({"demand_type": "Modulating"})["demand_type"], "modulating"
+        )
+        self.assertIsNone(normalize({"window_state": None})["window_state"])
+        for value in (datetime(2026, 12, 6, 18), "2026-12-06T18:00:00+00:00"):
+            self.assertEqual(helpers["get_schedule_change_date"](value), "2026-12-06")
+
+
+if __name__ == "__main__":
+    unittest.main()

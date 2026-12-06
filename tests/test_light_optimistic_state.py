@@ -16,6 +16,7 @@ from pathlib import Path
 import sys
 from types import ModuleType, SimpleNamespace
 import unittest
+from attribute_test_helpers import load_attribute_helpers
 
 
 SOURCE_PATH = Path(__file__).parents[1] / "custom_components/wiser/light.py"
@@ -73,6 +74,7 @@ def _load_light_module() -> ModuleType:
 
     _module(
         "wiser.helpers",
+        **load_attribute_helpers(),
         get_device_name=lambda *_a, **_k: "Wiser Light",
         get_hub_via_device_info=lambda _data: {},
         get_identifier=lambda *_a, **_k: "identifier",

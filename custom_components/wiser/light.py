@@ -18,8 +18,10 @@ from .helpers import (
     get_hub_via_device_info,
     get_identifier,
     get_light_entity_name,
+    get_schedule_change_date,
     get_unique_id,
     hub_error_handler,
+    normalize_wiser_attributes,
 )
 from .schedules import WiserScheduleEntity
 
@@ -50,6 +52,7 @@ class WiserLight(WiserEntityMixin, CoordinatorEntity, LightEntity, WiserSchedule
     """WiserLight ClientEntity Object."""
 
     _attr_has_entity_name = True
+    _attr_translation_key = "light"
 
     def __init__(self, coordinator, light_id) -> None:
         """Initialize the sensor."""
@@ -207,7 +210,7 @@ class WiserLight(WiserEntityMixin, CoordinatorEntity, LightEntity, WiserSchedule
                 self._device.room_id
             ).name
         else:
-            attrs["room"] = "Unassigned"
+            attrs["room"] = None
 
         # Identification
         attrs["name"] = self._device.name
@@ -255,12 +258,12 @@ class WiserLight(WiserEntityMixin, CoordinatorEntity, LightEntity, WiserSchedule
         attrs["schedule_id"] = self._device.schedule_id
         if self._device.schedule:
             attrs["schedule_name"] = self._device.schedule.name
-            attrs["next_day_change"] = str(self._device.schedule.next.day)
+            attrs["next_day_change"] = get_schedule_change_date(self._device.schedule.next.datetime)
             attrs["next_schedule_change"] = str(self._device.schedule.next.time)
             attrs["next_schedule_datetime"] = str(self._device.schedule.next.datetime)
             attrs["next_schedule_state"] = self._device.schedule.next.setting
 
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
     @hub_error_handler
     async def async_turn_on(self, **kwargs):
@@ -379,4 +382,4 @@ class WiserDimmableLight(WiserLight):
         if self._device.schedule:
             del attrs["next_schedule_state"]
             attrs["next_schedule_percentage"] = self._device.schedule.next.setting
-        return attrs
+        return normalize_wiser_attributes(attrs)

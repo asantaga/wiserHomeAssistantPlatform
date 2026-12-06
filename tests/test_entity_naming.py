@@ -347,7 +347,7 @@ class EntityNamingTest(unittest.TestCase):
                     for target in node.targets
                 )
                 and isinstance(node.value, ast.Constant)
-                and node.value.value is None
+                and node.value.value == "outlet"
                 for node in init_method.body
             )
         )
@@ -390,7 +390,7 @@ class EntityNamingTest(unittest.TestCase):
             "signal_strength",
             "wifi_signal_strength",
         ):
-            self.assertNotIn(key, sensor_translations)
+            self.assertNotIn("name", sensor_translations.get(key, {}))
 
         sensor_source = (COMPONENT_PATH / "sensor.py").read_text()
         self.assertNotIn("self._attr_name = None", sensor_source)

@@ -110,7 +110,7 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
             "ATTR_OPENTHERM_REQUEST_ID": "request_id",
         }
         exec(
-            compile(ast.Module(body=[finite_float, entity], type_ignores=[]),
+            compile(ast.Module(body=[finite_float, next(n for n in tree.body if getattr(n, "name", "") == "_preset_operation"), entity], type_ignores=[]),
                     "<hot-water-boost>", "exec"),
             namespace,
         )
@@ -152,6 +152,19 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
         await self.tasks.pop()
         self.assertEqual(self.entity._operation, "manual")
         self.assertIsNone(self.entity._boost_end)
+
+    async def test_stock_boost_modes_are_stable_and_accept_legacy_names(self):
+        self.entity._presets.append({"name":"Boost 15 Mins", "temperature":50, "duration_minutes":15})
+        self.assertIn("boost_15m", self.entity.operation_list)
+        self.assertNotIn("Boost 15 Mins", self.entity.operation_list)
+        for mode in ("Boost 15 Mins", "boost_15m"):
+            await self.entity.async_set_operation_mode(mode)
+            self.assertEqual(self.entity.current_operation, "boost_15m")
+            self.entity._async_set_target.assert_awaited_with(50, boost_finish=None)
+            self.assertEqual(self.timer.call_args.args[1], 15 * 60)
+        self.entity._presets[-1]["name"] = "My evening boost"
+        self.assertIn("My evening boost", self.entity.operation_list)
+        self.assertNotIn("boost_15m", self.entity.operation_list)
 
     async def test_expired_boost_retries_after_hub_recovers(self):
         await self.entity.async_set_operation_mode("Guests")
@@ -234,11 +247,6 @@ class OpenThermHotWaterScheduleTest(unittest.TestCase):
         self.assertIn('name: "Hot-water control modes"', source)
         self.assertIn('name: "Hot-water control presets"', source)
 
-    def test_control_exposes_configured_presets(self):
-        source = (COMPONENT / "opentherm_hot_water.py").read_text()
-        self.assertIn('"opentherm_presets": self._presets', source)
-        self.assertIn('*(preset["name"] for preset in self._presets)', source)
-        self.assertIn('self._start_boost(preset["duration_minutes"])', source)
 
     def test_more_info_exposes_and_styles_heating_state(self):
         entity_source = (COMPONENT / "opentherm_hot_water.py").read_text()

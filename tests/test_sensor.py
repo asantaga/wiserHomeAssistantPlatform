@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+from attribute_test_helpers import load_attribute_helpers
 import importlib.util
 import json
 from pathlib import Path
@@ -114,6 +115,7 @@ def _load_sensor_module() -> ModuleType:
     )
     _module(
         "wiser.helpers",
+        **load_attribute_helpers(),
         active_wiser_rooms=lambda data: [
             room
             for room in data.wiserhub.rooms.all
@@ -1128,7 +1130,7 @@ class WiserDeviceSignalSensorNameTest(unittest.TestCase):
         attributes = sensor.extra_state_attributes
         self.assertEqual(
             attributes["available_control_states"],
-            ["selfManagement", "consumptionForceOff"],
+            ["self_management", "consumption_force_off"],
         )
         self.assertEqual(attributes["overview_schedule_id"], 12)
         self.assertEqual(attributes["stated_power"], 3600)
@@ -1300,7 +1302,7 @@ class WiserDeviceSignalSensorNameTest(unittest.TestCase):
         attributes = sensor.extra_state_attributes
 
         self.assertIsNone(attributes["grid_limit"])
-        self.assertIsNone(attributes["grid_limit_Uom"])
+        self.assertIsNone(attributes["grid_limit_uom"])
         self.assertIsNone(attributes["energy_export"])
         self.assertIsNone(attributes["self_consumption"])
         self.assertEqual(attributes["rms_voltage"], 230)
@@ -1408,9 +1410,10 @@ class WiserSystemCircuitStateTest(unittest.TestCase):
                 self.assertEqual(
                     sensor.extra_state_attributes,
                     {
-                        "percentage_demand_Channel 1": 0,
-                        "room_ids_Channel 1": [],
-                        "is_smartvalve_preventing_demand_Channel 1": False,
+                        "heating_channel_name": "Channel 1",
+                        "percentage_demand": 0,
+                        "room_ids": [],
+                        "is_smartvalve_preventing_demand": False,
                     },
                 )
 

@@ -90,7 +90,7 @@ class TranslationIntegrityTest(unittest.TestCase):
                 self.assertEqual(set(entry["state_attributes"]), attributes)
                 for metadata in entry["state_attributes"].values():
                     self.assertTrue(metadata["name"])
-                    self.assertNotIn("state", metadata)
+                    self.assertFalse(set(metadata.get("state", {})) & {"unknown", "unavailable", "true", "false"})
 
     def test_external_control_and_climate_ui_text_is_localised(self):
         source = catalogue_leaves(json.loads(CATALOGUES[0].read_text()))

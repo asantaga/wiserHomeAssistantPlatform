@@ -1,7 +1,7 @@
 """Exercise heating refresh failures without a Home Assistant installation."""
 
 import ast
-import re
+from attribute_test_helpers import load_attribute_helpers
 import asyncio
 from datetime import datetime
 import logging
@@ -97,11 +97,11 @@ class RoomHeatingActionTest(unittest.TestCase):
         ]
         base = type("Base", (), {"state_attributes": property(lambda self: {})})
         namespace = {
+            **load_attribute_helpers(),
             "Base": base,
-            "re": re,
             "HVACAction": SimpleNamespace(HEATING="heating", IDLE="idle"),
         }
-        module = ast.Module(body=[n for n in tree.body if isinstance(n,ast.FunctionDef) and n.name in {"_attribute_enum","_next_schedule_date"}] + [entity], type_ignores=[])
+        module = ast.Module(body=[entity], type_ignores=[])
         ast.fix_missing_locations(module)
         exec(compile(module, str(source), "exec"), namespace)
         cls.entity_class = namespace["WiserRoom"]

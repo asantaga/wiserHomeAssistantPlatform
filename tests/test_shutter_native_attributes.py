@@ -1,10 +1,10 @@
 """Keep standard shutter displays native and translate only Wiser attributes."""
 
 import ast
+from attribute_test_helpers import load_attribute_helpers
 from datetime import datetime
 import json
 from pathlib import Path
-import re
 from types import SimpleNamespace
 import unittest
 
@@ -19,8 +19,7 @@ class ShutterNativeAttributesTest(unittest.TestCase):
         for path in [COMPONENT / "strings.json", *(COMPONENT / "translations").glob("*.json")]:
             attributes = json.loads(path.read_text())["entity"]["cover"]["shutter"]["state_attributes"]
             self.assertFalse(set(attributes) & {
-                "current_position", "current_tilt_position", "current_state",
-                "is_open", "is_closed", "lift_movement", "tilt_movement",
+                "current_position", "current_tilt_position", "device_class",
             }, path)
             self.assertFalse(set(attributes["control_source"]["state"]) & {
                 "on", "off", "open", "closed", "unknown", "unavailable", "true", "false",
@@ -34,7 +33,7 @@ class ShutterNativeAttributesTest(unittest.TestCase):
         entity.bases = [ast.Name(id="Base", ctx=ast.Load())]
         entity.body = [method]
         module = ast.fix_missing_locations(ast.Module(body=[entity], type_ignores=[]))
-        namespace = {"Base":base,"re":re,"MANUFACTURER_SCHNEIDER":"Schneider"}
+        namespace = {**load_attribute_helpers(),"Base":base,"MANUFACTURER_SCHNEIDER":"Schneider"}
         exec(compile(module, "cover.py", "exec"), namespace)
 
         class Device(SimpleNamespace):

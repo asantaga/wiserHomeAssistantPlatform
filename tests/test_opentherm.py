@@ -1,6 +1,7 @@
 """OpenTherm action regression tests, without a running hub or HA instance."""
 
 import ast
+from attribute_test_helpers import load_attribute_helpers
 from datetime import UTC, datetime
 import importlib.util
 import inspect
@@ -66,6 +67,7 @@ class HotWaterCurrentActionTest(unittest.TestCase):
             and node.name in {"current_action", "extra_state_attributes"}
         ]
         namespace = {
+            **load_attribute_helpers(),
             "opentherm_sensor_value": HELPER.opentherm_sensor_value,
             "LOCAL_HOT_WATER_SCHEDULE_ID": -1000,
             "HVACAction": SimpleNamespace(IDLE="idle", HEATING="heating"),
@@ -73,7 +75,14 @@ class HotWaterCurrentActionTest(unittest.TestCase):
             "TemperatureConverter": SimpleNamespace(convert=Mock()),
         }
         exec(
-            compile(ast.Module(body=methods, type_ignores=[]), "<hot water>", "exec"),
+            compile(
+                ast.Module(body=[
+                    *[n for n in tree.body if getattr(n, "name", "")
+                      in {"_preset_operation", "_preset_icon"}],
+                    *methods,
+                ], type_ignores=[]),
+                "<hot water>", "exec",
+            ),
             namespace,
         )
         cls.properties = namespace
@@ -126,6 +135,32 @@ class HotWaterCurrentActionTest(unittest.TestCase):
         attributes = self.properties["extra_state_attributes"].fget(entity)
         self.assertTrue(attributes["is_boosted"])
         self.assertEqual(attributes["boost_end"], entity._boost_end)
+
+    def test_presets_expose_service_ids_without_changing_configured_names(self):
+        presets = [
+            {"name":"Boost 15 Mins", "duration_minutes":15, "temperature":50},
+            {"name":"Hand Wash", "duration_minutes":0, "temperature":40},
+        ]
+        entity = SimpleNamespace(_schedule=SimpleNamespace(
+            current=lambda:(None,None,None),name="Hot water"),
+            _presets=presets,_boost_end=None,current_action="idle")
+        result=self.properties["extra_state_attributes"].fget(entity)["opentherm_presets"]
+        self.assertEqual(result[0]["mode"],"boost_15m")
+        self.assertEqual(result[0]["name"],"Boost 15 Mins")
+        self.assertEqual(result[1]["mode"],"Hand Wash")
+        self.assertEqual(result[1]["name"],"Hand Wash")
+        self.assertNotIn("mode",presets[0])
+        for index, minutes in enumerate((15, 30, 45), start=1):
+            stock = {"name": f"Boost {minutes} Mins", "duration_minutes": minutes,
+                     "temperature": 55, "icon": f"mdi:numeric-{index}"}
+            custom = {**stock, "icon": "mdi:star"}
+            renamed = {**stock, "name": "My boost"}
+            entity._presets = [stock, custom, renamed]
+            result = self.properties["extra_state_attributes"].fget(entity)["opentherm_presets"]
+            self.assertEqual(result[0]["icon"], f"wiser:boost-{minutes}")
+            self.assertEqual(result[1]["icon"], "mdi:star")
+            self.assertEqual(result[2]["icon"], f"mdi:numeric-{index}")
+            self.assertEqual(stock["icon"], f"mdi:numeric-{index}")
 
     def test_next_scheduled_temperature_uses_display_units(self):
         convert = self.properties["TemperatureConverter"].convert

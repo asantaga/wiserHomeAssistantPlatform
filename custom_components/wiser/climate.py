@@ -7,7 +7,6 @@ Angelosantagata@gmail.com
 
 from datetime import timedelta
 import logging
-import re
 
 from aioWiserHeatAPI.const import (
     TEXT_BOOST,
@@ -57,8 +56,10 @@ from .helpers import (
     get_hub_via_device_info,
     get_identifier,
     get_room_entity_unique_id,
+    get_schedule_change_date,
     get_uuid_unique_id,
     hub_error_handler,
+    normalize_wiser_attributes,
     room_has_climate,
 )
 from .schedules import WiserScheduleEntity
@@ -195,24 +196,6 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
         _LOGGER.debug("Setting up Hot Water climate entity")
         wiser_hotwater = WiserHotWater(hass, coordinator)
         async_add_entities([wiser_hotwater], True)
-
-
-def _attribute_enum(value):
-    """Keep Wiser enums language-neutral and let HA display unknown values."""
-    if value is None or (isinstance(value,str) and value.lower() in {"unknown","unavailable"}):
-        return None
-    if not isinstance(value, str):
-        return value
-    return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", value).lower().replace(" ", "_")
-
-
-def _next_schedule_date(value):
-    """Use a real date instead of an English weekday name."""
-    if value is None:
-        return None
-    if hasattr(value, "date"):
-        return value.date().isoformat()
-    return str(value).split("T")[0].split(" ")[0]
 
 
 class WiserTempProbe(WiserEntityMixin, CoordinatorEntity, ClimateEntity):
@@ -615,7 +598,7 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
 
         # Settings
         attrs["name"] = self._room.name
-        attrs["window_state"] = _attribute_enum(self._room.window_state)
+        attrs["window_state"] = self._room.window_state
         attrs["window_detection_active"] = self._room.window_detection_active
         attrs["away_mode_supressed"] = self._room.away_mode_suppressed
         attrs["heating_type"] = self._room.heating_type
@@ -656,7 +639,7 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
         # OpenTherm
         opentherm = getattr(self._data.wiserhub.system, "opentherm", None)
         if opentherm is not None and opentherm.enabled:
-            attrs["demand_type"] = _attribute_enum(self._room.demand_type)
+            attrs["demand_type"] = self._room.demand_type
             attrs["is_calling_for_heat"] = self._room.is_calling_for_heat
 
         # If boosted show boost end time
@@ -704,7 +687,7 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
             # Summer comfort
 
             attrs["include_in_summer_comfort"] = self._room.include_in_summer_comfort
-            attrs["floor_sensor_state"] = _attribute_enum(self._room.floor_sensor_state)
+            attrs["floor_sensor_state"] = self._room.floor_sensor_state
 
             # occupancy
 
@@ -725,7 +708,9 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
             attrs["schedule_id"] = self._room.schedule.id
             attrs["schedule_name"] = self._room.schedule.name
             attrs["current_schedule_temp"] = self._room.schedule.current_setting
-            attrs["next_day_change"] = _next_schedule_date(self._room.schedule.next.datetime)
+            attrs["next_day_change"] = get_schedule_change_date(
+                self._room.schedule.next.datetime
+            )
             attrs["next_schedule_change"] = str(self._room.schedule.next.time)
             attrs["next_schedule_datetime"] = str(self._room.schedule.next.datetime)
             attrs["next_schedule_temp"] = self._room.schedule.next.setting
@@ -760,7 +745,7 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
             > 0
         )
 
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
     @property
     def supported_features(self):
@@ -1218,12 +1203,14 @@ class WiserHotWater(
             attrs["schedule_id"] = self.hotwater.schedule.id
             attrs["schedule_name"] = self.hotwater.schedule.name
             attrs["current_schedule_temp"] = self.hotwater.schedule.current_setting
-            attrs["next_day_change"] = _next_schedule_date(self.hotwater.schedule.next.datetime)
+            attrs["next_day_change"] = get_schedule_change_date(
+                self.hotwater.schedule.next.datetime
+            )
             attrs["next_schedule_change"] = str(self.hotwater.schedule.next.time)
             attrs["next_schedule_datetime"] = str(self.hotwater.schedule.next.datetime)
             attrs["next_schedule_temp"] = self.hotwater.schedule.next.setting
 
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
     @property
     def supported_features(self):

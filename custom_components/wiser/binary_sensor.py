@@ -42,6 +42,7 @@ from .helpers import (
     get_room_entity_unique_id,
     get_unique_id,
     get_uuid_unique_id,
+    normalize_wiser_attributes,
 )
 from .optional_entities import sync_optional_entities
 from .shutter_comfort import sync_shutter_comfort_entities
@@ -631,7 +632,7 @@ class WiserSmokeAlarm(BaseBinarySensor):
         attrs["alarm_sound_level"] = self._device.alarm_sound_level
         attrs["life_time"] = self._device.life_time
         attrs["hush_duration"] = self._device.hush_duration
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
 
 class WiserHeatAlarm(BaseBinarySensor):
@@ -817,7 +818,7 @@ class WiserSummerDiscomfortPrevention(SystemBinarySensor):
         attrs = {}
         attrs["indoor_discomfort_temperature"] = self._data.wiserhub.system.indoor_discomfort_temperature
         attrs["outdoor_discomfort_temperature"] = self._data.wiserhub.system.outdoor_discomfort_temperature
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
 class WiserSummerComfortAvailable(SystemBinarySensor):
     """Summer Comfort Available sensor."""
@@ -846,7 +847,7 @@ class WiserPCMDeviceLimitReached(WiserEnergyManagementBinarySensor):
         attrs["pcm_status"] = self._data.wiserhub.system.pcm_status
         attrs["can_activate_pcm"] = self._data.wiserhub.system.can_activate_pcm
         attrs["pcm_online"] = self._data.wiserhub.system.pcm_online                
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
 
 class WiserPCMOnline(WiserEnergyManagementBinarySensor):
@@ -935,4 +936,4 @@ class WiserStateActive(BaseBinarySensor):
                         self._device_id
                     ).type 
                 
-        return attrs
+        return normalize_wiser_attributes(attrs)
