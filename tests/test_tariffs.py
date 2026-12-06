@@ -1,11 +1,13 @@
 """Behavioral coverage for currency labels and read-only tariff schedules."""
 
+import asyncio
 from datetime import datetime
+import threading
 import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import voluptuous as vol
 
@@ -28,6 +30,7 @@ def data(energy=None, currency="GBP", timezone="Europe/London"):
     """Build a hub coordinator with optional tariff data."""
     return SimpleNamespace(
         last_update_success=True, tariff_currency_override=None,
+        _tariff_timezones=helpers._resolve_timezones(timezone, timezone),
         hass=SimpleNamespace(config=SimpleNamespace(currency=currency, time_zone=timezone)),
         wiserhub=SimpleNamespace(
             system=SimpleNamespace(name="WiserHeat123456", timezone_identifier=timezone),
@@ -94,6 +97,7 @@ class TariffDataTest(unittest.TestCase):
     def test_hub_timezone_is_used_for_naive_data_and_ha_timezone_for_display(self):
         hub = data(SimpleNamespace(current_day=[interval()]), timezone="UTC")
         hub.wiserhub.system.timezone_identifier = "Europe/Paris"
+        hub._tariff_timezones = helpers._resolve_timezones("UTC", "Europe/Paris")
         result = helpers.tariff_schedule_data(hub)
         self.assertEqual(result["time_zone"], "UTC")
         self.assertEqual(result["current_day"][0]["from"], "2026-11-29T23:00:00+00:00")
@@ -105,6 +109,73 @@ class TariffDataTest(unittest.TestCase):
         self.assertTrue(helpers.tariff_schedule_data(hub)["available"])
         hub.last_update_success = False
         self.assertFalse(helpers.tariff_schedule_data(hub)["available"])
+
+
+class TariffTimezoneTest(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.hub = data(SimpleNamespace(current_day=[interval()]))
+        del self.hub._tariff_timezones
+        self.hub.hass.async_add_executor_job = AsyncMock(side_effect=asyncio.to_thread)
+
+    async def test_cold_zone_lookups_run_off_loop_and_readers_do_no_io(self):
+        loop_thread = threading.get_ident()
+        zone_info = helpers.ZoneInfo
+
+        def checked_lookup(name):
+            self.assertNotEqual(threading.get_ident(), loop_thread)
+            return zone_info(name)
+
+        with patch.object(helpers, "ZoneInfo", side_effect=checked_lookup) as lookup:
+            await helpers.async_prepare_tariff_timezones(self.hub)
+            self.assertEqual(lookup.call_count, 2)
+        with patch.object(helpers, "ZoneInfo", side_effect=AssertionError("event-loop I/O")):
+            for _ in range(3):
+                await helpers.async_prepare_tariff_timezones(self.hub)
+                snapshot = helpers.tariff_schedule_data(self.hub)
+                self.assertEqual(snapshot["time_zone"], "Europe/London")
+                self.assertEqual(helpers.reported_tariff_sensor_keys(self.hub), {"current_day"})
+            sensor = _load_sensor_module().WiserTariffSensor(self.hub, "current_day")
+            self.assertEqual(sensor.native_value, 1)
+        self.hub.hass.async_add_executor_job.assert_awaited_once()
+
+    async def test_unknown_hub_zone_is_cached_and_falls_back_with_dst(self):
+        self.hub.wiserhub.system.timezone_identifier = "Unknown"
+        self.hub.wiserhub.tariffs.energy_tariff.current_day = [
+            interval("2026-07-01T00:00:00", "2026-07-01T01:00:00")
+        ]
+        await helpers.async_prepare_tariff_timezones(self.hub)
+        self.assertEqual(helpers.tariff_schedule_data(self.hub)["current_day"][0]["from"],
+                         "2026-06-30T23:00:00+00:00")
+        with patch.object(helpers, "ZoneInfo", side_effect=AssertionError("repeated lookup")):
+            await helpers.async_prepare_tariff_timezones(self.hub)
+            helpers.tariff_schedule_data(self.hub)
+        self.hub.hass.async_add_executor_job.assert_awaited_once()
+
+    async def test_changed_identifiers_refresh_and_hubs_are_independent(self):
+        await helpers.async_prepare_tariff_timezones(self.hub)
+        self.hub.wiserhub.system.timezone_identifier = "Europe/Paris"
+        await helpers.async_prepare_tariff_timezones(self.hub)
+        snapshot = helpers.tariff_schedule_data(self.hub)
+        self.assertEqual(snapshot["current_day"][0]["from"], "2026-11-29T23:00:00+00:00")
+        self.hub.hass.config.time_zone = "UTC"
+        await helpers.async_prepare_tariff_timezones(self.hub)
+        self.assertEqual(helpers.tariff_schedule_data(self.hub)["time_zone"], "UTC")
+        self.assertEqual(helpers.tariff_schedule_data(data())["time_zone"], "Europe/London")
+        self.assertEqual(self.hub.hass.async_add_executor_job.await_count, 3)
+
+    async def test_missing_or_malformed_zones_use_utc_without_breaking_refresh(self):
+        for name in (None, "Unknown", "../invalid", "/invalid", "x" * 1024):
+            with self.subTest(name=name):
+                self.hub.hass.config.time_zone = name
+                self.hub.wiserhub.system.timezone_identifier = name
+                await helpers.async_prepare_tariff_timezones(self.hub)
+                snapshot = helpers.tariff_schedule_data(self.hub)
+                self.assertEqual(snapshot["time_zone"], "UTC")
+                self.assertEqual(snapshot["current_day"][0]["from"], "2026-11-30T00:00:00+00:00")
+
+    async def test_unprepared_snapshot_is_safe_during_startup_failure(self):
+        with patch.object(helpers, "ZoneInfo", side_effect=AssertionError("event-loop I/O")):
+            self.assertEqual(helpers.tariff_schedule_data(self.hub)["time_zone"], "UTC")
 
 
 class TariffSensorTest(unittest.TestCase):

@@ -57,8 +57,31 @@ def _zone(name):
     """Resolve an IANA timezone, leaving unknown hub identifiers unavailable."""
     try:
         return ZoneInfo(name) if isinstance(name, str) else None
-    except (ValueError, ZoneInfoNotFoundError):
+    except (ValueError, ZoneInfoNotFoundError, OSError):
         return None
+
+
+def _resolve_timezones(display_name, hub_name):
+    """Load zoneinfo files in the executor, retaining safe fallbacks."""
+    display_zone = _zone(display_name) or UTC
+    return display_zone, _zone(hub_name) or display_zone
+
+
+async def async_prepare_tariff_timezones(data):
+    """Resolve changed timezone identifiers before publishing coordinator data.
+
+    Retain both successful and invalid lookups on this coordinator so synchronous
+    sensor and websocket readers never access zoneinfo files.
+    """
+    names = (
+        getattr(data.hass.config, "time_zone", None),
+        getattr(data.wiserhub.system, "timezone_identifier", None),
+    )
+    if getattr(data, "_tariff_timezone_names", None) == names:
+        return
+    zones = await data.hass.async_add_executor_job(_resolve_timezones, *names)
+    data._tariff_timezones = zones
+    data._tariff_timezone_names = names
 
 
 def _timestamp(value, timezone):
@@ -96,10 +119,8 @@ def _intervals(collection, timezone):
 def tariff_schedule_data(data, hass=None):
     """Return a read-only, hub-scoped tariff snapshot for sensors and schedules."""
     hass = hass or getattr(data, "hass", None)
-    config = getattr(hass, "config", None)
-    display_zone = _zone(getattr(config, "time_zone", None)) or ZoneInfo("UTC")
+    display_zone, hub_zone = getattr(data, "_tariff_timezones", (UTC, UTC))
     system = data.wiserhub.system
-    hub_zone = _zone(getattr(system, "timezone_identifier", None)) or display_zone
     tariffs = getattr(data.wiserhub, "tariffs", None)
     energy = getattr(tariffs, "energy_tariff", None)
     currency = tariff_currency(data, hass)
@@ -107,7 +128,7 @@ def tariff_schedule_data(data, hass=None):
         "hub": system.name,
         "currency": currency,
         "unit": tariff_price_unit(currency),
-        "time_zone": display_zone.key,
+        "time_zone": getattr(display_zone, "key", "UTC"),
         **{key: _price(getattr(energy, attribute, None))
            for key, attribute in TARIFF_PRICE_KEYS.items()},
         "current_day": _intervals(getattr(energy, "current_day", None), hub_zone),

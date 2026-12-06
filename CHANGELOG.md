@@ -18,6 +18,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Fixed
 
+- Resolve tariff timezones in Home Assistant’s executor before publishing hub updates, preventing blocking zoneinfo file reads during sensor setup and websocket requests. Cache invalid hub identifiers such as `Unknown` and use Home Assistant’s timezone as the fallback.
 - Mark current-day and forecast sensors unavailable when their own intervals are missing, empty or invalid, even if another tariff price remains valid. Keep already supported sensors enabled and restore their readings when data returns.
 
 ## v4.1.2
