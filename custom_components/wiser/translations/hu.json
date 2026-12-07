@@ -1259,6 +1259,15 @@
       },
       "is_dimmable_channel": {
         "name": "{channel} Fényerőszabályozható"
+      },
+      "is_led_indicator_supported_channel": {
+        "name": "{channel} LED-jelzőfény támogatott"
+      },
+      "is_output_mode_supported_channel": {
+        "name": "{channel} Kimeneti mód támogatott"
+      },
+      "is_power_on_behaviour_supported_channel": {
+        "name": "{channel} Bekapcsolás utáni viselkedés támogatott"
       }
     },
     "sensor": {

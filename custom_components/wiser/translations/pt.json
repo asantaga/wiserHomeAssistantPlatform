@@ -1259,6 +1259,15 @@
       },
       "is_dimmable_channel": {
         "name": "{channel} Regulável"
+      },
+      "is_led_indicator_supported_channel": {
+        "name": "{channel} Indicador LED compatível"
+      },
+      "is_output_mode_supported_channel": {
+        "name": "{channel} Modo de saída compatível"
+      },
+      "is_power_on_behaviour_supported_channel": {
+        "name": "{channel} Comportamento de inicialização suportado"
       }
     },
     "sensor": {

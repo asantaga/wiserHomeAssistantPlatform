@@ -1347,6 +1347,15 @@
       },
       "is_dimmable_channel": {
         "name": "{channel} Variable"
+      },
+      "is_led_indicator_supported_channel": {
+        "name": "{channel} Voyant LED pris en charge"
+      },
+      "is_output_mode_supported_channel": {
+        "name": "{channel} Mode de sortie pris en charge"
+      },
+      "is_power_on_behaviour_supported_channel": {
+        "name": "{channel} Comportement à la mise sous tension pris en charge"
       }
     },
     "sensor": {

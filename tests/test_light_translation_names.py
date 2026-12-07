@@ -29,7 +29,11 @@ class LightTranslationNamesTest(unittest.TestCase):
 
     def entities(self, channel_count):
         """Build all three entities from the same physical light metadata."""
-        physical = SimpleNamespace(id=10, name="Dimmer", is_dimmable=True)
+        physical = SimpleNamespace(
+            id=10, name="Dimmer", is_dimmable=True,
+            is_led_indicator_supported=False, is_output_mode_supported=True,
+            is_power_on_behaviour_supported=False,
+        )
         lights = [
             SimpleNamespace(
                 id=10, light_id=index, name=f"Dimmer Channel {index}",
@@ -51,9 +55,13 @@ class LightTranslationNamesTest(unittest.TestCase):
             yield "switch", light.light_id, self.switch.WiserLightAwayActionSwitch(
                 data, light.light_id, "Away Mode Turns Off"
             )
-            yield "binary_sensor", light.light_id, self.binary_sensor.WiserStateIsDimmable(
-                data, light.light_id, "Is Dimmable"
-            )
+            for capability in (
+                "Is Dimmable", "Is LED Indicator Supported",
+                "Is Output Mode Supported", "Is Power On Behaviour Supported",
+            ):
+                yield "binary_sensor", light.light_id, self.binary_sensor.WiserStateIsDimmable(
+                    data, light.light_id, capability
+                )
 
     def test_names_resolve_in_every_language_without_duplicate_device_names(self):
         for channel_count in (1, 2):
@@ -76,6 +84,26 @@ class LightTranslationNamesTest(unittest.TestCase):
                             self.assertIn(f"Channel {channel}", name)
                         if path.stem == "fr" and domain == "light":
                             self.assertIn("Lumière", name)
+
+    def test_light_capability_names_are_distinct_and_match_their_actual_states(self):
+        expected = {
+            "Is Dimmable": ("is_dimmable", True),
+            "Is LED Indicator Supported": ("is_led_indicator_supported", False),
+            "Is Output Mode Supported": ("is_output_mode_supported", True),
+            "Is Power On Behaviour Supported": ("is_power_on_behaviour_supported", False),
+        }
+        for count in (1, 2):
+            names = {}
+            for domain, channel, entity in self.entities(count):
+                if domain != "binary_sensor":
+                    continue
+                key, state = expected[entity._sensor_type]
+                self.assertEqual(entity._attr_translation_key, key + ("_channel" if count > 1 else ""))
+                self.assertEqual(entity.is_on, state)
+                for path in [COMPONENT_PATH / "strings.json", *(COMPONENT_PATH / "translations").glob("*.json")]:
+                    label = json.loads(path.read_text())["entity"][domain][entity._attr_translation_key]["name"].format(**entity._attr_translation_placeholders)
+                    names.setdefault((path.name, channel), set()).add(label)
+            self.assertTrue(all(len(labels) == 4 for labels in names.values()))
 
     def test_entity_names_do_not_override_home_assistant_translation_lookup(self):
         for _, _, entity in self.entities(1):

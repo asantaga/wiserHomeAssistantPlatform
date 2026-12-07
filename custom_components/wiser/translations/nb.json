@@ -1259,6 +1259,15 @@
       },
       "is_dimmable_channel": {
         "name": "{channel} Kan dimmes"
+      },
+      "is_led_indicator_supported_channel": {
+        "name": "{channel} LED-indikator støttes"
+      },
+      "is_output_mode_supported_channel": {
+        "name": "{channel} Utgangsmodus støttes"
+      },
+      "is_power_on_behaviour_supported_channel": {
+        "name": "{channel} Oppstartsadferd støttes"
       }
     },
     "sensor": {

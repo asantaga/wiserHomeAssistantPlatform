@@ -1347,6 +1347,15 @@
       },
       "is_dimmable_channel": {
         "name": "{channel} Dimmable"
+      },
+      "is_led_indicator_supported_channel": {
+        "name": "{channel} LED indicator supported"
+      },
+      "is_output_mode_supported_channel": {
+        "name": "{channel} Output mode supported"
+      },
+      "is_power_on_behaviour_supported_channel": {
+        "name": "{channel} Power-on behavior supported"
       }
     },
     "sensor": {

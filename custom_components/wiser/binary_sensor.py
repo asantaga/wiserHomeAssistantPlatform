@@ -880,7 +880,9 @@ class WiserStateIsDimmable(BaseBinarySensor):
         self._light_id = light_id
         super().__init__(coordinator, self._light.id, sensor_type)
         self._attr_translation_key, self._attr_translation_placeholders = (
-            get_light_translation_context(coordinator, self._light, "is_dimmable")
+            get_light_translation_context(
+                coordinator, self._light, _entity_translation_key(sensor_type)
+            )
         )
 
     @property

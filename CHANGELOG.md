@@ -42,6 +42,7 @@ The translation changes preserve entity IDs and unique IDs; the separate shutter
 
 ### Fixed
 
+- Give light capability sensors their correct translated names instead of labelling LED indicator, output mode and power-on behaviour support as dimmable. Preserve their existing entity identities and include distinct labels for multi-channel lights.
 - Give default OpenTherm hot-water boosts matching arrow icons with 15, 30 and 45 minute labels, including existing numbered defaults. Preserve custom preset icons.
 - Translate default OpenTherm boost names in the integration preset settings list, edit headers and reorder tooltips using the same HA metadata as native controls. Keep stored names editable and unchanged.
 - Localize all three default OpenTherm timed boosts in every supported language, including state displays, preset lists and tooltips; preserve configured preset names and service IDs. Use “Marche forcée” for French boost wording.
