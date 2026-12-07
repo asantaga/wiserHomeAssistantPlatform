@@ -189,6 +189,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
                 device
                 for device in data.wiserhub.devices.all
                 if hasattr(device, switch["key"])
+                and getattr(device, "has_physical_device", True)
             ]:
                 if device.id in seen_device_ids:
                     continue
@@ -248,7 +249,10 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     evse_collection = getattr(data.wiserhub.devices, "evse", None)
     if evse_collection:
         for evse in evse_collection.all:
-            wiser_switches.append(WiserEVSESwitch(data, evse.id))
+            if {"selfManagement", "consumptionForceOff"}.issubset(
+                evse.available_control_states
+            ):
+                wiser_switches.append(WiserEVSESwitch(data, evse.id))
 
     # Add threshold sensor interacts with room climate switch
     for device in data.wiserhub.devices.all:

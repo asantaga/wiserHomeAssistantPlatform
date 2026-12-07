@@ -4,6 +4,12 @@ All notable changes to the Wiser Home Assistant integration, newest release firs
 
 For releases before v3.3.5, see the [Full Change Log](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki/Full-Change-Log) on our wiki.
 
+## v4.2.0b1
+
+### Fixed
+
+- Keep equipment-only EV chargers separate from unrelated Zigbee devices and expose charging switches only when the hub advertises both supported control states (requires the accompanying API discovery fix) - issue [#856](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/856).
+
 ## v4.1.2
 
 ### Fixed
