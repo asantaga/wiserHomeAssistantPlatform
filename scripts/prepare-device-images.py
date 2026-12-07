@@ -22,6 +22,7 @@ SOURCE_FILES = {
     "leak": "leak.png", "motion": "motion.png", "window": "window.png",
     "cfmt": "cfmt.jpg", "powertag": "powertag.jpg",
     "button": "button.jpg", "boiler": "boiler.jpg",
+    "evse": "schneider-charge.jpg",
 }
 
 def cutout(image):

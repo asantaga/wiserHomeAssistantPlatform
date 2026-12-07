@@ -8,6 +8,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Fixed
 
+- Add official Schneider Charge artwork for EVSE devices in the shared device image catalogue - issue [#856](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/856).
 - Keep equipment-only EV chargers separate from unrelated Zigbee devices and expose charging switches only when the hub advertises both supported control states (requires the accompanying API discovery fix) - issue [#856](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/856).
 
 ## v4.1.2
