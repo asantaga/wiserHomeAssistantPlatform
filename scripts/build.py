@@ -4,6 +4,7 @@ import argparse
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import tempfile
 from urllib.request import Request, urlopen
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
@@ -125,6 +126,30 @@ def matches_previous_build(directory, output):
         return False
 
 
+def build_local_frontends(local_root, repositories, definitions, channel):
+    """Rebuild every selected frontend before packaging local bundles."""
+    projects = {}
+    for card, repository in repositories.items():
+        project = Path(local_root).resolve() / repository.rsplit("/", 1)[-1]
+        if not (project / "package.json").is_file():
+            raise ValueError(f"Missing local frontend repository: {project}")
+        if not (project / "scripts/build.mjs").is_file():
+            raise ValueError(f"Missing frontend build script: {project / 'scripts/build.mjs'}")
+        projects.setdefault(project, []).append(definitions[card]["filename"])
+
+    # Check every checkout before starting builds, which may advance dev versions.
+    node = shutil.which("node")
+    if node is None:
+        raise ValueError("Node.js is required for --build-frontend")
+    for project, filenames in projects.items():
+        print(f"Building frontend: {project.name}", flush=True)
+        flag = "--dev" if channel == "dev" else "--release"
+        subprocess.run([node, "scripts/build.mjs", flag], cwd=project, check=True)
+        for filename in filenames:
+            if not (project / "dist" / filename).is_file():
+                raise ValueError(f"Frontend build did not produce {project / 'dist' / filename}")
+
+
 def build(
     source,
     output,
@@ -134,10 +159,18 @@ def build(
     release=False,
     without_frontend=False,
     use_installed_api=False,
+    build_frontend=False,
 ):
     """Stage a fresh integration and replace both outputs after a successful build."""
-    # Stable builds and explicit releases must never package local card builds.
-    if release or channel == "stable":
+    if build_frontend and (
+        release or without_frontend or local_root is None
+    ):
+        raise ValueError(
+            "--build-frontend requires local repositories and cannot be combined "
+            "with --release or --without-frontend"
+        )
+    # Published builds ignore local bundles unless explicitly rebuilding them.
+    if release or (channel == "stable" and not build_frontend):
         local_root = None
     output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=output.parent) as temporary:
@@ -157,6 +190,8 @@ def build(
         )
         definitions = {card["id"]: card for card in manifest}
         selected_repositories = select_repositories(definitions, repositories or {})
+        if build_frontend:
+            build_local_frontends(local_root, selected_repositories, definitions, channel)
         report = fetch_cards(
             channel,
             staging / "frontend",
@@ -221,6 +256,11 @@ def main():
     parser.add_argument("--output", type=Path, default=ROOT / "dist/wiser.zip")
     parser.add_argument("--repository", action="append", default=[], metavar="ID=OWNER/REPO")
     parser.add_argument(
+        "--build-frontend",
+        action="store_true",
+        help="Rebuild all local cards/panels (--dev or --release to match --channel) before packaging",
+    )
+    parser.add_argument(
         "--without-frontend",
         action="store_true",
         help="Package cards.json without any card or panel JavaScript bundles",
@@ -242,6 +282,7 @@ def main():
             release=args.release,
             without_frontend=args.without_frontend,
             use_installed_api=args.use_installed_api,
+            build_frontend=args.build_frontend,
         )
     except Exception as error:
         parser.exit(1, f"Build failed: {error}\n")
