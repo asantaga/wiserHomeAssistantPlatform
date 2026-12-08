@@ -77,6 +77,7 @@
   },
   "EVSE": {
     "file": "evse.png",
-    "source": "https://download.se.com/files?default_image=DefaultProductImage.png&p_Doc_Ref=EVH5A22N2S_Image&p_File_Type=rendition_369_jpg"
+    "source": "https://download.se.com/files?p_Doc_Ref=EVH5A22N2S_Image&p_File_Type=rendition_1500_jpg",
+    "white_threshold": 254
   }
 }
