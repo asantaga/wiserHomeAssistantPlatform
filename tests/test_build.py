@@ -424,6 +424,24 @@ class BuildTest(unittest.TestCase):
             json.loads((self.output.parent / "card-releases.json").read_text()),
         )
 
+    def test_rebuild_ignores_finder_metadata_in_archive_and_unpacked_output(self):
+        """Finder metadata cannot block replacement with current frontend builds."""
+        bundles = {card: self.local(card) for card in self.payloads}
+        self.build()
+        directory = self.output.with_suffix("")
+        (directory / "frontend/.DS_Store").write_bytes(b"Finder metadata")
+        with ZipFile(self.output, "a") as archive:
+            archive.writestr(".DS_Store", b"old Finder metadata")
+        updated = self.payloads["zigbee"] + b"// rebuilt frontend"
+        bundles["zigbee"].write_bytes(updated)
+
+        self.build()
+
+        with ZipFile(self.output) as archive:
+            self.assertEqual(archive.read(f"frontend/{self.filename('zigbee')}"), updated)
+            self.assertFalse(any(Path(name).name == ".DS_Store" for name in archive.namelist()))
+        self.assertEqual((directory / "frontend" / self.filename("zigbee")).read_bytes(), updated)
+
     def test_build_preserves_files_added_to_the_unpacked_directory(self):
         for card in self.payloads:
             self.local(card)

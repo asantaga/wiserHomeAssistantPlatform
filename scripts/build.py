@@ -119,7 +119,11 @@ def matches_previous_build(directory, output):
     }
     try:
         with ZipFile(output) as archive:
-            return files.keys() == set(archive.namelist()) and all(
+            archive_files = {
+                name for name in archive.namelist()
+                if Path(name).name != ".DS_Store"
+            }
+            return files.keys() == archive_files and all(
                 path.read_bytes() == archive.read(name) for name, path in files.items()
             )
     except (BadZipFile, OSError):
@@ -204,7 +208,7 @@ def build(
         archive_path = Path(temporary) / "wiser.zip"
         with ZipFile(archive_path, "w", compression=ZIP_DEFLATED) as archive:
             for path in sorted(staging.rglob("*")):
-                if path.is_file():
+                if path.is_file() and path.name != ".DS_Store":
                     archive.write(path, path.relative_to(staging))
         with ZipFile(archive_path) as archive:
             if archive.testzip() is not None:
