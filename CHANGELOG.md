@@ -4,6 +4,12 @@ All notable changes to the Wiser Home Assistant integration, newest release firs
 
 For releases before v3.3.5, see the [Full Change Log](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki/Full-Change-Log) on our wiki.
 
+## v4.2.0b2
+
+### Fixed
+
+- Prevent unwanted manual overrides at Passive Mode schedule transitions by keeping local limits, strategy and enablement aligned with the hub's reported schedule period - issue [#849](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/849).
+
 ## v4.1.2
 
 ### Fixed
