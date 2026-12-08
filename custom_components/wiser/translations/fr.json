@@ -1262,7 +1262,7 @@
         "name": "Détection de fenêtre active"
       },
       "is_dimmable": {
-        "name": "Variable"
+        "name": "Dimmable"
       },
       "is_led_indicator_supported": {
         "name": "Voyant LED pris en charge"
@@ -1346,7 +1346,7 @@
         "name": "Eau chaude activée"
       },
       "is_dimmable_channel": {
-        "name": "{channel} Variable"
+        "name": "{channel} Dimmable"
       },
       "is_led_indicator_supported_channel": {
         "name": "{channel} Voyant LED pris en charge"
@@ -2467,7 +2467,7 @@
             "name": "Version du micrologiciel"
           },
           "is_dimmable": {
-            "name": "Variable"
+            "name": "Dimmable"
           },
           "is_led_indicator_supported": {
             "name": "Voyant LED pris en charge"
