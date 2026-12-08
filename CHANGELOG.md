@@ -15,8 +15,13 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 - Keep unsupported energy-management entities registered but disabled, preserving unique IDs and manual disablements. Actual reported fields determine support; API default-false values do not prove support. Later successful updates enable newly supported entities automatically, and missing readings become unavailable.
 - Disable existing unsupported V1 diagnostics instead of deleting their registry entries.
+- Add shared registry handling for optional Wiser entities. It sets their default enabled state, disables unsupported entries without deleting them, and reverses only integration-owned disablement when support appears. Other hubs' entries, internal unique IDs and user disablements are preserved. [PR #848](https://github.com/asantaga/wiserHomeAssistantPlatform/pull/848)
 
 ## v4.1.2
+
+### Added
+
+- Add `--build-frontend` to rebuild every registered local card and panel through the shared build command, matching the selected dev or stable channel before packaging.
 
 ### Fixed
 

@@ -101,6 +101,24 @@ GitHub/
 python3 scripts/build.py --channel dev
 ```
 
+To rebuild all registered local cards and panels before packaging, add
+`--build-frontend`:
+
+```sh
+python3 scripts/build.py --channel dev --build-frontend
+python3 scripts/build.py --channel stable --build-frontend
+```
+
+Every card and panel uses `node scripts/build.mjs --dev` or
+`node scripts/build.mjs --release`. The integration builder calls that same
+entry point, matching the selected dev or stable channel. Existing Node dependencies
+must already be installed in each checkout. `--local-root` selects the parent
+directory of the frontend repositories. All registered repositories and build
+scripts must exist; a failed build stops packaging and preserves the previous
+integration package. Each successful frontend build updates its version metadata
+according to its own build script. This option cannot be combined with
+`--release` (which packages published assets) or `--without-frontend`.
+
 This normal dev build selects a published API prerelease when one is available,
 falling back to the released API pin. To use an API wheel installed manually in
 Home Assistant instead, build with `--use-installed-api`; this deliberately
