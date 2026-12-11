@@ -90,6 +90,19 @@ const hotWaterActivityForState = (stateObj, hass) => {
 };
 
 const hotWaterModeLabel = (hass, stateObj, mode) => {
+  const preset = stateObj?.attributes?.[PRESETS_ATTRIBUTE]?.find(
+    preset => (preset.mode || preset.name) === mode
+  );
+  if (preset) {
+    const minutes = Number(preset.duration_minutes);
+    if ([15, 30, 45].includes(minutes) && preset.name === `Boost ${minutes} Mins`) {
+      const key = `boost_${minutes}m`;
+      return localize(hass,
+        `component.wiser.entity.water_heater.opentherm_hot_water.state.${key}`,
+        hass?.formatEntityState?.(stateObj, key) || preset.name);
+    }
+    return preset.name;
+  }
   const key = {
     off:"component.water_heater.entity_component._.state.off",
     manual:"ui.panel.lovelace.editor.card.generic.manual",

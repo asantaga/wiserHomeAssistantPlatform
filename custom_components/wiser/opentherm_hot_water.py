@@ -69,14 +69,16 @@ MODE_MANUAL = "manual"
 MODE_AUTO = "auto"
 
 
-def _preset_operation(preset):
-    """Use translatable IDs for stock timed boosts, preserving configured names."""
+def _preset_operation(preset, presets=()):
+    """Use stock boost IDs only when no configured name already owns them."""
     for minutes in (15, 30, 45):
         if (
             preset.get("name") == f"Boost {minutes} Mins"
             and preset.get("duration_minutes") == minutes
         ):
-            return f"boost_{minutes}m"
+            mode = f"boost_{minutes}m"
+            if not any(item.get("name") == mode for item in presets):
+                return mode
     return preset["name"]
 
 
@@ -305,7 +307,7 @@ class WiserOpenThermHotWater(
             STATE_OFF,
             MODE_MANUAL,
             MODE_AUTO,
-            *(_preset_operation(preset) for preset in self._presets),
+            *(_preset_operation(preset, self._presets) for preset in self._presets),
         ]
 
     @property
@@ -350,7 +352,12 @@ class WiserOpenThermHotWater(
             "wiser_opentherm_hot_water": True,
             "custom_ui_more_info": "opentherm-hot-water-control-more-info",
             "opentherm_presets": [
-                {**preset, "mode": _preset_operation(preset), "icon": _preset_icon(preset)} for preset in self._presets
+                {
+                    **preset,
+                    "mode": _preset_operation(preset, self._presets),
+                    "icon": _preset_icon(preset),
+                }
+                for preset in self._presets
             ],
             "current_action": self.current_action,
             "is_boosted": self._boost_end is not None,
@@ -396,7 +403,7 @@ class WiserOpenThermHotWater(
                 restored_mode = (
                     MODE_MANUAL
                     if preset["duration_minutes"]
-                    else _preset_operation(preset)
+                    else _preset_operation(preset, self._presets)
                 )
                 reset_expired_boost = bool(preset["duration_minutes"])
             if restored_mode in self.operation_list:
@@ -458,7 +465,7 @@ class WiserOpenThermHotWater(
             (
                 preset
                 for preset in self._presets
-                if mode in (preset["name"], _preset_operation(preset))
+                if mode in (preset["name"], _preset_operation(preset, self._presets))
             ),
             None,
         )
@@ -737,7 +744,7 @@ class WiserOpenThermHotWater(
         )
         preset = self._preset_for_mode(operation_mode)
         if preset is not None:
-            operation_mode = _preset_operation(preset)
+            operation_mode = _preset_operation(preset, self._presets)
         if operation_mode not in self.operation_list:
             raise HomeAssistantError(
                 f"Unsupported hot-water operation mode: {operation_mode}"

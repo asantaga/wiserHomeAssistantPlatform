@@ -43,6 +43,7 @@ The translation changes preserve entity IDs and unique IDs; the separate shutter
 
 ### Fixed
 
+- Keep stock OpenTherm boosts distinct from custom presets named `boost_15m`, `boost_30m` or `boost_45m`, preserving their individual temperatures, durations and displayed names. [Issue #816](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/816)
 - Preserve in-progress sidebar tab renames when Home Assistant state or translation updates arrive. [Issue #816](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/816)
 - Resolve tariff timezones in Home Assistant’s executor before publishing hub updates, preventing blocking zoneinfo file reads during sensor setup and websocket requests. Cache invalid hub identifiers such as `Unknown` and use Home Assistant’s timezone as the fallback.
 - Give light capability sensors their correct translated names instead of labelling LED indicator, output mode and power-on behaviour support as dimmable. Preserve their existing entity identities and include distinct labels for multi-channel lights.

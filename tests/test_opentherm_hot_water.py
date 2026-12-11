@@ -166,6 +166,25 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("My evening boost", self.entity.operation_list)
         self.assertNotIn("boost_15m", self.entity.operation_list)
 
+    async def test_custom_names_own_boost_ids_without_changing_stock_commands(self):
+        for minutes in (15, 30, 45):
+            for custom_first in (False, True):
+                with self.subTest(minutes=minutes, custom_first=custom_first):
+                    stock_name = f"Boost {minutes} Mins"
+                    custom_name = f"boost_{minutes}m"
+                    stock = {"name": stock_name, "temperature": 45, "duration_minutes": minutes}
+                    custom = {"name": custom_name, "temperature": 55, "duration_minutes": 60}
+                    self.entity._presets = [custom, stock] if custom_first else [stock, custom]
+                    operations = self.entity.operation_list
+                    self.assertEqual(len(operations), len(set(operations)))
+                    self.assertIn(stock_name, operations)
+                    self.assertIn(custom_name, operations)
+                    for name, temperature, duration in ((custom_name, 55, 60), (stock_name, 45, minutes)):
+                        await self.entity.async_set_operation_mode(name)
+                        self.assertEqual(self.entity.current_operation, name)
+                        self.entity._async_set_target.assert_awaited_with(temperature, boost_finish=None)
+                        self.assertEqual(self.timer.call_args.args[1], duration * 60)
+
     async def test_expired_boost_retries_after_hub_recovers(self):
         await self.entity.async_set_operation_mode("Guests")
         self.entity._async_set_target.side_effect = RuntimeError("Hub unavailable")

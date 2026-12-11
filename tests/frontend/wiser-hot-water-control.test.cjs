@@ -157,3 +157,35 @@ test("global OpenTherm boost icons register arrow paths and minute counts for na
   }
   assert.equal(new Set(paths).size,3);
 });
+
+test("colliding custom boost names keep distinct labels and service targets", async () => {
+  const proto = registry.get("opentherm-hot-water-control-presets-feature").prototype;
+  for (const minutes of [15, 30, 45]) {
+    const stockName = `Boost ${minutes} Mins`, customName = `boost_${minutes}m`;
+    const stockLabel = `Marche forcée ${minutes} min`;
+    const state = {entity_id: "water_heater.wiser", state: "auto", attributes: {
+      operation_list: ["off", "manual", "auto", stockName, customName],
+      opentherm_presets: [
+        {name: stockName, mode: stockName, duration_minutes: minutes, temperature: 45},
+        {name: customName, mode: customName, duration_minutes: 60, temperature: 55},
+      ],
+    }};
+    const calls = [], host = Object.create(proto);
+    host._hass = {
+      language: "fr", states: {[state.entity_id]: state},
+      formatEntityState: (_, value) => value === customName ? stockLabel : value,
+      callService: async (...args) => calls.push(args),
+    };
+    host._context = {entity_id: state.entity_id};
+    host._config = {preset_modes: [stockName, customName]};
+    const modes = host._availableModes(state);
+    assert.deepEqual(Array.from(modes), [stockName, customName]);
+    const options = host._options(modes, undefined, undefined, state);
+    assert.equal(options[0].label, stockLabel);
+    assert.equal(options[1].label, customName);
+    for (const value of modes) {
+      await host._valueChanged({stopPropagation() {}, detail: {value}});
+    }
+    assert.deepEqual(calls.map(call => call[2].operation_mode), [stockName, customName]);
+  }
+});
