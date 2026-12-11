@@ -34,10 +34,10 @@
                         "state": {
                             "advance_schedule": "mdi:calendar-arrow-right",
                             "cancel_overrides": "mdi:close-circle",
-                            "boost_30m": "wiser:boost-30",
-                            "boost_1h": "wiser:boost-1h",
-                            "boost_2h": "wiser:boost-2h",
-                            "boost_3h": "wiser:boost-3h"
+                            "boost_30m": "mdi:fraction-one-half",
+                            "boost_1h": "mdi:numeric-1",
+                            "boost_2h": "mdi:numeric-2",
+                            "boost_3h": "mdi:numeric-3"
                         }
                     }
                 }
