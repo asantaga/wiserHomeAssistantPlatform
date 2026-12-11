@@ -531,6 +531,9 @@
       }
     },
     "switch": {
+      "respect_seasonal_comfort": {
+        "name": "Seizoenscomfort respecteren"
+      },
       "valve_protection": {
         "name": "Klepbescherming"
       },
@@ -550,7 +553,10 @@
         "name": "Zomertijd"
       },
       "summer_comfort_enabled": {
-        "name": "Zomercomfort ingeschakeld"
+        "name": "Zomercomfort-modus"
+      },
+      "seasonal_comfort_enabled": {
+        "name": "Seizoenscomfort-modus"
       },
       "window_detection": {
         "name": "Raamdetectie"
@@ -736,6 +742,12 @@
       }
     },
     "sensor": {
+      "weather_temperature": {
+        "name": "Weertemperatuur"
+      },
+      "weather_next_day_2pm_temperature": {
+        "name": "Weertemperatuur volgende dag om 14.00 uur"
+      },
       "signal": {
         "name": "Signaal"
       },
