@@ -167,19 +167,15 @@ class WiserPanel extends HTMLElement {
   }
 
   set hass(hass) {
-    const previousLanguage = this._hass?.locale?.language || this._hass?.language;
     this._hass = hass;
-    if (this._config && (previousLanguage !== (hass?.locale?.language || hass?.language)
-      || this._config.panels.some((panel,index) => this._tabs[index]?.textContent !== this._panelTitle(panel)))) {
-      this._renderTabs();
-    }
+    this._refreshTabTitles();
     if (typeof hass?.loadBackendTranslation === "function"
       && (this._translationLanguage !== (hass.locale?.language || hass.language) || !this._translationPromise)) {
       const language = hass.locale?.language || hass.language;
       void this._ensureTranslations().then(() => {
         if ((this._hass?.locale?.language || this._hass?.language) !== language) return;
         this._localizeChrome();
-        if (this._config?.panels.some((panel,index) => this._tabs[index]?.textContent !== this._panelTitle(panel))) this._renderTabs();
+        this._refreshTabTitles();
         for (const view of this._views) if (view && !view.hidden) view.hass = this._hass;
       });
     }
@@ -500,7 +496,7 @@ class WiserPanel extends HTMLElement {
   _syncTabEditing() {
     const editable = Boolean(this._hass?.user?.is_admin);
     for (const tab of this._tabs) {
-      tab.draggable = editable;
+      tab.draggable = editable && !tab.querySelector("input");
       tab.title = editable
         ? [this._nativeText("ui.panel.config.areas.picker.reorder"),this._nativeText("ui.common.rename")].filter(Boolean).join(" · ")
         : "";
@@ -614,6 +610,15 @@ class WiserPanel extends HTMLElement {
     const key = WISER_PANEL_NATIVE_TITLES[panel.id];
     const title = key && this._hass?.localize?.(key);
     return title && title !== key ? title : panel.title;
+  }
+
+  _refreshTabTitles() {
+    for (const [index, panel] of (this._config?.panels || []).entries()) {
+      const tab = this._tabs[index];
+      if (!tab || tab.querySelector("input")) continue;
+      const title = this._panelTitle(panel);
+      if (tab.textContent !== title) tab.textContent = title;
+    }
   }
 
   _renderTabs() {

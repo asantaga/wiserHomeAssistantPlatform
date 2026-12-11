@@ -42,9 +42,17 @@ class Element {
     }
   }
   replaceChildren(...children) {
+    this._textContent = "";
     for (const child of this.children) child.parentNode = null;
     this.children = [];
     this.append(...children);
+  }
+  get textContent() {
+    return this._textContent || this.children.map(child => child.textContent || "").join("");
+  }
+  set textContent(value) {
+    this.replaceChildren();
+    this._textContent = String(value);
   }
   remove() {
     if (this.parentNode) {
@@ -62,6 +70,7 @@ class Element {
   }
   click() { this.dispatchEvent({type:"click", target:this}); }
   focus() { this.focused = true; }
+  select() {}
 }
 
 class ShadowRoot extends Element {
@@ -353,4 +362,34 @@ test("a fresh custom-panel session loads config and Lovelace fragments without v
   ready.resolve();await settle();await settle();
   assert.equal(state.shell._tabs[0].textContent,"Contrôles");
   assert.equal(state.instances.length,1);
+});
+
+test("state and translation updates preserve an in-progress tab rename", async () => {
+  const state = setup(), ready = deferred(), saved = [];
+  configure(state);
+  await settle();
+  const tab = state.shell._tabs[0];
+  state.shell._startRename("rooms", tab);
+  const input = tab.querySelector("input");
+  input.value = "My heating";
+  state.shell.hass = {
+    ...state.shell._hass,
+    language: "fr",
+    states: {"sensor.example": {state: "1"}},
+    callWS: async message => saved.push(message),
+    loadBackendTranslation: () => ready.promise,
+  };
+  assert.equal(state.shell._tabs[0], tab);
+  assert.equal(tab.querySelector("input"), input);
+  assert.equal(tab.draggable, false);
+  ready.resolve();
+  await settle();
+  assert.equal(state.shell._tabs[0], tab);
+  assert.equal(tab.querySelector("input"), input);
+  assert.equal(input.value, "My heating");
+  input.dispatchEvent({type: "keydown", key: "Enter", stopPropagation() {}, preventDefault() {}});
+  await settle();
+  assert.equal(state.shell._tabs[0].textContent, "My heating");
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0].tabs[0].title, "My heating");
 });
