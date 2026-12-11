@@ -28,3 +28,113 @@ test("native thermostat status uses HA attribute and state translations",()=>{
   assert.equal(context.status(water,hass),"HA off");
   assert.ok(calls.every(call=>[normal,passive,water].includes(call[1])));
 });
+
+
+const enabledState = () => ({entity_id: "climate.wiser", state: "auto", attributes: {
+  custom_ui_more_info: "wiser-climate-more-info", supported_features: 16,
+  preset_modes: ["advance_schedule", "boost_30m", "boost_1h", "boost_2h", "boost_3h"],
+}});
+
+async function setupIcons() {
+  class NativeFeature {
+    constructor() {this._renderMenuIcon = value => ({nativeMenu: value});}
+    _renderOptionIcon(option) {return {nativeOption: option.value};}
+    willUpdate(changes) {this.nativeChanges = changes;}
+    _getOptions() {return [];}
+  }
+  const registry = new Map([["hui-climate-preset-modes-card-feature", NativeFeature]]);
+  const context = vm.createContext({
+    HTMLElement: class {}, window: {}, clearTimeout() {},
+    document: {
+      querySelectorAll: () => [],
+      createElement: tagName => ({tagName, attributes: {}, setAttribute(key, value) {this.attributes[key] = value;}}),
+    },
+    customElements: {
+      get: name => registry.get(name), define: (name, value) => registry.set(name, value),
+      whenDefined: name => registry.has(name) ? Promise.resolve() : new Promise(() => {}),
+    },
+  });
+  vm.runInContext(source + '\nglobalThis.installPresetIcons = installBoostPresetEnhancement; globalThis.presetIcon = wiserPresetIcon;', context);
+  await context.installPresetIcons();
+  return {context, NativeFeature, MoreInfo: registry.get("wiser-climate-more-info")};
+}
+
+test("icon metadata retains MDI fallbacks accepted by stock hassfest", () => {
+  const catalogue = JSON.parse(fs.readFileSync(resolve(__dirname, "../../custom_components/wiser/icons.json"), "utf8"));
+  const check = value => {
+    if (typeof value === "object") for (const child of Object.values(value)) check(child);
+    else assert.match(value, /^mdi:/);
+  };
+  check(catalogue);
+});
+
+test("enabled Wiser preset icons reference registered custom artwork", async () => {
+  const {context} = await setupIcons();
+  const icons = {window: {}};
+  vm.runInNewContext(fs.readFileSync(resolve(__dirname, "../../custom_components/wiser/frontend/wiser-icons.js"), "utf8"), icons);
+  const provider = icons.window.customIcons.wiser;
+  const listed = await provider.getIconList();
+  for (const [mode, expected] of Object.entries({boost_30m: "boost-30", boost_1h: "boost-1h", boost_2h: "boost-2h", boost_3h: "boost-3h"})) {
+    assert.equal(context.presetIcon(enabledState(), mode), `wiser:${expected}`);
+    assert.ok((await provider.getIcon(expected)).path);
+    assert.ok(listed.some(icon => icon.name === expected));
+  }
+});
+
+test("native icon rows and dropdowns follow the Wiser control option on each render", async () => {
+  const {context, NativeFeature} = await setupIcons();
+  const feature = new NativeFeature();
+  feature._stateObj = enabledState();
+  const changes = new Map();
+  feature.willUpdate(changes);
+  assert.equal(feature.nativeChanges, changes);
+  const menuRenderer = feature._renderMenuIcon;
+  await context.installPresetIcons();
+  feature.willUpdate(new Map());
+  assert.equal(feature._renderMenuIcon, menuRenderer);
+  for (const mode of feature._stateObj.attributes.preset_modes) {
+    const expected = context.presetIcon(feature._stateObj, mode);
+    if (expected) {
+      const rowIcon = feature._renderOptionIcon({value: mode});
+      assert.equal(rowIcon.tagName, "ha-icon");
+      assert.equal(rowIcon.attributes.icon, expected);
+      assert.equal(rowIcon.attributes.slot, "graphic");
+      assert.equal(feature._renderMenuIcon(mode).attributes.icon, expected);
+    } else {
+      assert.equal(feature._renderOptionIcon({value: mode}).nativeOption, mode);
+      assert.equal(feature._renderMenuIcon(mode).nativeMenu, mode);
+    }
+  }
+  for (const attributes of [{}, {custom_ui_more_info: "another-integration"}]) {
+    feature._stateObj = {...feature._stateObj, attributes};
+    assert.equal(feature._renderOptionIcon({value: "boost_1h"}).nativeOption, "boost_1h");
+    assert.equal(feature._renderMenuIcon("boost_1h").nativeMenu, "boost_1h");
+  }
+  assert.equal(context.presetIcon(enabledState(), "constructor"), undefined);
+  assert.equal(context.presetIcon(enabledState(), "Boost 57m"), undefined);
+});
+
+test("more-info presets keep native attribute labels and use custom icons only when enabled", async () => {
+  const {context, MoreInfo} = await setupIcons();
+  const menu = Object.create(MoreInfo.prototype);
+  menu._stateObj = enabledState();
+  menu._hass = {entities: {}};
+  menu._presetSelect = {};
+  menu._formatAttributeName = (_attr, fallback) => fallback;
+  menu._formatPreset = value => `Translated ${value}`;
+  menu._syncPresetSelect();
+  for (const option of menu._presetSelect.options) {
+    assert.equal(option.label, `Translated ${option.value}`);
+    const icon = menu._presetSelect.renderIcon(option.value);
+    assert.equal(icon.tagName, "ha-attribute-icon");
+    assert.equal(icon.hass, menu._hass);
+    assert.equal(icon.stateObj, menu._stateObj);
+    assert.equal(icon.attribute, "preset_mode");
+    assert.equal(icon.attributeValue, option.value);
+    assert.equal(icon.icon, context.presetIcon(menu._stateObj, option.value));
+  }
+  delete menu._stateObj.attributes.custom_ui_more_info;
+  assert.equal(menu._presetIcon("boost_1h").icon, undefined);
+  assert.equal(menu._presetSelect.hidden, false);
+  assert.equal(menu._presetSelect.disabled, false);
+});

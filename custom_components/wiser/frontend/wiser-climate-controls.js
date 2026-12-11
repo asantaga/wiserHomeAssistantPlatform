@@ -1,4 +1,4 @@
-/*! WISER-CARD-VERSION wiser-climate-controls 1.7.1 */
+/*! WISER-CARD-VERSION wiser-climate-controls 1.7.2 */
 
 // The structure and behaviour in this control deliberately follow Home
 // Assistant's native MoreInfoClimate and HaStateControlClimateTemperature:
@@ -81,6 +81,25 @@ const climateStatusForState = (stateObj, hass) => {
 
 const wiserClimateControlsEnabled = (stateObj) =>
   stateObj?.attributes?.custom_ui_more_info === WISER_MORE_INFO_TYPE;
+
+const HEATING_PRESET_ICONS = {
+  boost_30m: "wiser:boost-30",
+  boost_1h: "wiser:boost-1h",
+  boost_2h: "wiser:boost-2h",
+  boost_3h: "wiser:boost-3h",
+};
+
+const wiserPresetIcon = (stateObj, value) =>
+  wiserClimateControlsEnabled(stateObj) && Object.hasOwn(HEATING_PRESET_ICONS, value)
+    ? HEATING_PRESET_ICONS[value] : undefined;
+
+const createWiserPresetIcon = (stateObj, value) => {
+  const name = wiserPresetIcon(stateObj, value);
+  if (!name) return undefined;
+  const icon = document.createElement("ha-icon");
+  icon.setAttribute("icon", name);
+  return icon;
+};
 
 const setWiserModeColor = (control, property, color) => {
   const original = originalClimateModeColors.get(control);
@@ -370,9 +389,13 @@ class WiserClimateMoreInfo extends HTMLElement {
     return icon;
   }
 
-  _presetIcon() {
-    const icon = document.createElement("ha-icon");
-    icon.setAttribute("icon", "mdi:tune-variant");
+  _presetIcon(value) {
+    const icon = document.createElement("ha-attribute-icon");
+    icon.hass = this._hass;
+    icon.stateObj = this._stateObj;
+    icon.attribute = "preset_mode";
+    icon.attributeValue = value;
+    icon.icon = wiserPresetIcon(this._stateObj, value);
     return icon;
   }
 
@@ -609,7 +632,7 @@ class WiserClimateMoreInfo extends HTMLElement {
       label: this._formatPreset(preset),
     }));
     this._presetSelect.options = addBoostCountdownOption(stateObj, options);
-    this._presetSelect.renderIcon = () => this._presetIcon();
+    this._presetSelect.renderIcon = (value) => this._presetIcon(value);
 
     if (this.isConnected && supportsPresets && stateObj.attributes.is_boosted) {
       this._boostCountdownTimer = setTimeout(
@@ -944,6 +967,31 @@ const installBoostPresetEnhancement = async () => {
   if (!featureClass) return;
 
   const prototype = featureClass.prototype;
+  if (!prototype.__wiserPresetIconsInstalled) {
+    const originalRenderOptionIcon = prototype._renderOptionIcon;
+    if (typeof originalRenderOptionIcon === "function") {
+      prototype._renderOptionIcon = function (option) {
+        const icon = createWiserPresetIcon(climateStateForPresetFeature(this), option.value);
+        if (!icon) return originalRenderOptionIcon.call(this, option);
+        icon.setAttribute("slot", "graphic");
+        return icon;
+      };
+    }
+    // HA's menu renderer is an instance callback, assigned by its constructor.
+    // Install its wrapper before rendering, alongside our existing enhancement.
+    const originalWillUpdate = prototype.willUpdate;
+    prototype.willUpdate = function (...args) {
+      if (!this.__wiserPresetMenuIconInstalled && typeof this._renderMenuIcon === "function") {
+        const originalRenderMenuIcon = this._renderMenuIcon;
+        this._renderMenuIcon = (value) =>
+          createWiserPresetIcon(climateStateForPresetFeature(this), value)
+          || originalRenderMenuIcon.call(this, value);
+        this.__wiserPresetMenuIconInstalled = true;
+      }
+      return originalWillUpdate?.apply(this, args);
+    };
+    prototype.__wiserPresetIconsInstalled = true;
+  }
   if (!prototype.__wiserBoostCountdownInstalled) {
     const originalGetOptions = prototype._getOptions;
     prototype._getOptions = function (...args) {

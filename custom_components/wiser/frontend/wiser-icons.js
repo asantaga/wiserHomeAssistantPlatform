@@ -1,4 +1,4 @@
-// Wiser sidebar icons. Loaded globally so icons work before a card is opened.
+// Wiser custom icons. Loaded globally so icons work before a card is opened.
 (() => {
   const icons = {
     "boost-15": {
@@ -11,6 +11,18 @@
     },
     "boost-45": {
       path: "M3 10A10 10 0 0 1 19 4L22 1V9H14L17 6A7 7 0 0 0 6 10Z M5 12H7V16H9V12H11V22H9V18H5Z M13 12H19V14H15V16H19V22H13V20H17V18H13Z",
+      viewBox: "0 0 24 24",
+    },
+    "boost-1h": {
+      path: "M3 10A10 10 0 0 1 19 4L22 1V9H14L17 6A7 7 0 0 0 6 10Z M5 12H9V22H7V14H5Z M13 12H15V16H17V12H19V22H17V18H15V22H13Z",
+      viewBox: "0 0 24 24",
+    },
+    "boost-2h": {
+      path: "M3 10A10 10 0 0 1 19 4L22 1V9H14L17 6A7 7 0 0 0 6 10Z M5 12H11V18H7V20H11V22H5V16H9V14H5Z M13 12H15V16H17V12H19V22H17V18H15V22H13Z",
+      viewBox: "0 0 24 24",
+    },
+    "boost-3h": {
+      path: "M3 10A10 10 0 0 1 19 4L22 1V9H14L17 6A7 7 0 0 0 6 10Z M5 12H11V22H5V20H9V18H6V16H9V14H5Z M13 12H15V16H17V12H19V22H17V18H15V22H13Z",
       viewBox: "0 0 24 24",
     },
     // W glyph traced from the official Wiser wordmark.
@@ -28,6 +40,7 @@
     getIcon: async (name) => icons[name] || {},
     getIconList: async () => [
       ...[15, 30, 45].map(minutes => ({ name: `boost-${minutes}`, keywords: ["opentherm", "hot water", "boost", String(minutes)] })),
+      ...[1, 2, 3].map(hours => ({ name: `boost-${hours}h`, keywords: ["heating", "boost", `${hours}h`, "hours"] })),
       { name: "wiser", keywords: ["wiser", "logo", "brand"] },
       { name: "zigbee", keywords: ["wiser", "home", "network"] },
     ],
