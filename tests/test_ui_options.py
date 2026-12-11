@@ -66,6 +66,33 @@ def function_call_lines(filename, function_name):
 
 
 class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
+    async def test_main_options_preserve_discovered_capabilities(self):
+        functions = load_functions("config_flow.py", {"async_step_main_params"}, {
+            "CONF_HOST": "host", "CONF_PORT": "port",
+            "CONF_PASSWORD": "password", "CONF_NAME": "name",
+        })
+        original = {
+            "host": "wiser.local", "port": 80, "password": "example", "name": "Hub",
+            "optional_entity_support": ["sensor:tariff", "binary_sensor:pcm"],
+            "known_capabilities": ["tariff.current_price", "pcm.online"],
+            "opentherm_ever_connected": True,
+            "opentherm_hot_water_capable": True,
+        }
+        entry = SimpleNamespace(data=original.copy(), options={"scan_interval": 30})
+        update = Mock(side_effect=lambda entry, *, data: setattr(entry, "data", data))
+        flow = SimpleNamespace(
+            config_entry=entry,
+            hass=SimpleNamespace(config_entries=SimpleNamespace(async_update_entry=update)),
+            async_create_entry=lambda **kwargs: kwargs,
+        )
+        for host, port in (("wiser.local", 80), ("new-hub.local", 8080)):
+            with self.subTest(host=host, port=port):
+                result = await functions.async_step_main_params(flow, {
+                    "host": host, "port": port, "scan_interval": 60,
+                })
+                self.assertEqual(entry.data, {**original, "host": host, "port": port})
+                self.assertEqual(result["data"], {"scan_interval": 60})
+
     def setUp(self):
         self.namespace = {
             "CONF_ADDITIONAL_SENSORS": "additional_sensors",

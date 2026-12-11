@@ -44,7 +44,7 @@ from .helpers import (
     get_uuid_unique_id,
     normalize_wiser_attributes,
 )
-from .optional_entities import sync_optional_entities
+from .optional_entities import track_optional_entities
 from .shutter_comfort import sync_shutter_comfort_entities
 from .opentherm import (
     OPENTHERM_BINARY_SENSOR_KEYS,
@@ -178,35 +178,21 @@ def _energy_management_binary_sensors(hass, config_entry, data):
         WiserCanActivatePCM(data, 0, CAN_ACTIVATE_PCM),
         WiserRMBFollowSmart(data, 0, RMB_FOLLOW_SMART),
     ]
-    supported = set()
-
-    @callback
-    def sync_support():
-        if getattr(data, "last_update_success", True):
-            supported.update(
-                entity._attr_translation_key for entity in entities
-                if _supports_energy_management_property(data, entity._attr_translation_key)
-            )
-        sync_optional_entities(
-            hass, config_entry, entities, "binary_sensor",
-            lambda entity: entity._attr_translation_key in supported,
-            remember_support=True,
-        )
-
-    sync_support()
-
-    @callback
-    def enable_new_capabilities():
-        if not getattr(data, "last_update_success", True):
-            return
-        if any(
-            entity._attr_translation_key not in supported
-            and _supports_energy_management_property(data, entity._attr_translation_key)
-            for entity in entities
-        ):
-            sync_support()
-
-    config_entry.async_on_unload(data.async_add_listener(enable_new_capabilities))
+    capability_keys = {
+        "pcm_device_limit_reached": "pcm.device_limit_reached",
+        "pcm_online": "pcm.online",
+        "can_activate_pcm": "pcm.can_activate",
+        "rmb_follow_smart": "rmb.follow_smart",
+    }
+    track_optional_entities(
+        hass, config_entry, data, entities, "binary_sensor",
+        group="energy_management",
+        capability_key=lambda entity: capability_keys[entity._attr_translation_key],
+        detect=lambda: {
+            capability for key, capability in capability_keys.items()
+            if _supports_energy_management_property(data, key)
+        },
+    )
     return entities
 
 

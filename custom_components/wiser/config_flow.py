@@ -1248,6 +1248,7 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
         if user_input is not None:
             if user_input[CONF_HOST]:
                 data = {
+                    **self.config_entry.data,
                     CONF_HOST: user_input[CONF_HOST],
                     CONF_PORT: user_input[CONF_PORT],
                     CONF_PASSWORD: self.config_entry.data[CONF_PASSWORD],

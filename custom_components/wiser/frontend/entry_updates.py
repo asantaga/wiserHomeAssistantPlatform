@@ -3,6 +3,7 @@
 from .wiser_sidebar import async_update_wiser_panel
 from ..const import (
     CONF_OPTIONAL_ENTITY_SUPPORT,
+    CONF_KNOWN_CAPABILITIES,
     CONF_SHOW_WISER_SIDEBAR,
     CONF_WISER_PANEL_CONFIG,
     DOMAIN,
@@ -14,7 +15,7 @@ def integration_reload_settings(entry):
     return (
         {
             key: value for key, value in entry.data.items()
-            if key != CONF_OPTIONAL_ENTITY_SUPPORT
+            if key not in {CONF_OPTIONAL_ENTITY_SUPPORT, CONF_KNOWN_CAPABILITIES}
         },
         {
             key: value

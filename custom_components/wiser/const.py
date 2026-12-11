@@ -22,6 +22,7 @@ CONF_PRE_CACHE_RESOURCE_IMAGES = "pre_cache_resource_images"
 CONF_SHOW_WISER_SIDEBAR = "show_wiser_sidebar"
 CONF_WISER_CLIMATE_CONTROLS = "wiser_climate_controls"
 CONF_OPTIONAL_ENTITY_SUPPORT = "optional_entity_support"
+CONF_KNOWN_CAPABILITIES = "known_capabilities"
 WISER_CLIMATE_CONTROLS_MIN_HA_VERSION = (2026, 7)
 CONF_WISER_PANEL_CONFIG = "wiser_panel_config"
 CONF_WISER_ROOM_NAMES = "wiser_room_names"

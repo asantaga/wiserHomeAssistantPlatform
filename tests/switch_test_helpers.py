@@ -63,6 +63,7 @@ def _load_switch_module() -> ModuleType:
         DATA="data",
         DOMAIN="wiser",
         CONF_OPTIONAL_ENTITY_SUPPORT="optional_entity_support",
+        CONF_KNOWN_CAPABILITIES="known_capabilities",
         ENTITY_PREFIX="Wiser",
         HOT_WATER="hot_water",
         MANUFACTURER="Drayton",

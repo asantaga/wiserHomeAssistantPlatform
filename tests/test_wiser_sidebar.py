@@ -56,6 +56,7 @@ class WiserSidebarTest(unittest.IsolatedAsyncioTestCase):
             "DATA": "data",
             "DOMAIN": "wiser",
             "CONF_OPTIONAL_ENTITY_SUPPORT": "optional_entity_support",
+            "CONF_KNOWN_CAPABILITIES": "known_capabilities",
             "URL_BASE": "/wiser",
         }.items():
             setattr(constants, name, value)
@@ -397,6 +398,7 @@ class WiserSidebarTest(unittest.IsolatedAsyncioTestCase):
         self.hass.config_entries.async_reload = AsyncMock()
         with patch.object(self.entry_updates, "async_update_wiser_panel", AsyncMock()):
             entry.data["optional_entity_support"] = ["sensor:tariff", "binary_sensor:pcm"]
+            entry.data["known_capabilities"] = ["tariff.current_price", "pcm.online"]
             await self.entry_updates.async_handle_entry_update(self.hass, entry)
         self.hass.config_entries.async_reload.assert_not_awaited()
         entry.data["host"] = "new-hub.local"
