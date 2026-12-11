@@ -556,6 +556,9 @@
       }
     },
     "switch": {
+      "respect_seasonal_comfort": {
+        "name": "Respect Seasonal Comfort"
+      },
       "valve_protection": {
         "name": "Valve protection"
       },
@@ -575,7 +578,10 @@
         "name": "Daylight saving"
       },
       "summer_comfort_enabled": {
-        "name": "Summer comfort enabled"
+        "name": "Summer comfort mode"
+      },
+      "seasonal_comfort_enabled": {
+        "name": "Seasonal comfort mode"
       },
       "window_detection": {
         "name": "Window detection"
@@ -638,6 +644,15 @@
       },
       "pcm_device_limit_reached": {
         "name": "PCM device limit reached"
+      },
+      "pcm_online": {
+        "name": "PCM online"
+      },
+      "can_activate_pcm": {
+        "name": "Can activate PCM"
+      },
+      "rmb_follow_smart": {
+        "name": "RMB follow smart"
       },
       "smoke_alarm": {
         "name": "Smoke alarm"
@@ -942,6 +957,12 @@
       "energy_tariff_current_day": {
         "name": "Energy tariff current day",
         "unit_of_measurement": "intervals"
+      },
+      "weather_temperature": {
+        "name": "Weather Temperature"
+      },
+      "weather_next_day_2pm_temperature": {
+        "name": "Weather Next Day 2PM Temperature"
       }
     }
   },

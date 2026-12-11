@@ -556,6 +556,9 @@
       }
     },
     "switch": {
+      "respect_seasonal_comfort": {
+        "name": "Saisonkomfort berücksichtigen"
+      },
       "valve_protection": {
         "name": "Ventilschutz"
       },
@@ -575,7 +578,10 @@
         "name": "Sommerzeit"
       },
       "summer_comfort_enabled": {
-        "name": "Sommerkomfort aktiviert"
+        "name": "Sommerkomfortmodus"
+      },
+      "seasonal_comfort_enabled": {
+        "name": "Saisonaler Komfortmodus"
       },
       "window_detection": {
         "name": "Fenstererkennung"
@@ -638,6 +644,15 @@
       },
       "pcm_device_limit_reached": {
         "name": "PCM-Gerätelimit erreicht"
+      },
+      "pcm_online": {
+        "name": "PCM online"
+      },
+      "can_activate_pcm": {
+        "name": "PCM kann aktiviert werden"
+      },
+      "rmb_follow_smart": {
+        "name": "RMB folgt dem Smart-Modus"
       },
       "smoke_alarm": {
         "name": "Rauchalarm"
@@ -752,6 +767,12 @@
       }
     },
     "sensor": {
+      "weather_temperature": {
+        "name": "Wettertemperatur"
+      },
+      "weather_next_day_2pm_temperature": {
+        "name": "Wettertemperatur am nächsten Tag um 14 Uhr"
+      },
       "signal": {
         "name": "Signal"
       },

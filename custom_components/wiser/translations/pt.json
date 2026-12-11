@@ -542,6 +542,9 @@
       }
     },
     "switch": {
+      "respect_seasonal_comfort": {
+        "name": "Respeitar o conforto sazonal"
+      },
       "valve_protection": {
         "name": "Proteção da válvula"
       },
@@ -561,7 +564,10 @@
         "name": "Horário de verão"
       },
       "summer_comfort_enabled": {
-        "name": "Conforto de verão habilitado"
+        "name": "Modo conforto de verão"
+      },
+      "seasonal_comfort_enabled": {
+        "name": "Modo conforto sazonal"
       },
       "window_detection": {
         "name": "Detecção de janela"
@@ -624,6 +630,15 @@
       },
       "pcm_device_limit_reached": {
         "name": "Limite do dispositivo PCM atingido"
+      },
+      "pcm_online": {
+        "name": "PCM online"
+      },
+      "can_activate_pcm": {
+        "name": "É possível ativar o PCM"
+      },
+      "rmb_follow_smart": {
+        "name": "RMB segue o modo inteligente"
       },
       "smoke_alarm": {
         "name": "Alarme de fumaça"
@@ -738,6 +753,12 @@
       }
     },
     "sensor": {
+      "weather_temperature": {
+        "name": "Temperatura meteorológica"
+      },
+      "weather_next_day_2pm_temperature": {
+        "name": "Temperatura meteorológica do dia seguinte às 14h"
+      },
       "signal": {
         "name": "Sinal"
       },

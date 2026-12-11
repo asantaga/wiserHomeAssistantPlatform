@@ -542,6 +542,9 @@
       }
     },
     "switch": {
+      "respect_seasonal_comfort": {
+        "name": "Seizoenscomfort respecteren"
+      },
       "valve_protection": {
         "name": "Klepbescherming"
       },
@@ -561,7 +564,10 @@
         "name": "Zomertijd"
       },
       "summer_comfort_enabled": {
-        "name": "Zomercomfort ingeschakeld"
+        "name": "Zomercomfort-modus"
+      },
+      "seasonal_comfort_enabled": {
+        "name": "Seizoenscomfort-modus"
       },
       "window_detection": {
         "name": "Raamdetectie"
@@ -624,6 +630,15 @@
       },
       "pcm_device_limit_reached": {
         "name": "PCM-apparaatlimiet bereikt"
+      },
+      "pcm_online": {
+        "name": "PCM online"
+      },
+      "can_activate_pcm": {
+        "name": "PCM kan worden geactiveerd"
+      },
+      "rmb_follow_smart": {
+        "name": "RMB volgt de slimme modus"
       },
       "smoke_alarm": {
         "name": "Rookmelder"
@@ -738,6 +753,12 @@
       }
     },
     "sensor": {
+      "weather_temperature": {
+        "name": "Weertemperatuur"
+      },
+      "weather_next_day_2pm_temperature": {
+        "name": "Weertemperatuur volgende dag om 14.00 uur"
+      },
       "signal": {
         "name": "Signaal"
       },

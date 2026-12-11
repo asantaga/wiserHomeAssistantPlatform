@@ -542,6 +542,9 @@
       }
     },
     "switch": {
+      "respect_seasonal_comfort": {
+        "name": "Respektera säsongskomfort"
+      },
       "valve_protection": {
         "name": "Ventilskydd"
       },
@@ -561,7 +564,10 @@
         "name": "Sommartid"
       },
       "summer_comfort_enabled": {
-        "name": "Sommarkomfort aktiverad"
+        "name": "Sommarkomfortläge"
+      },
+      "seasonal_comfort_enabled": {
+        "name": "Säsongskomfortläge"
       },
       "window_detection": {
         "name": "Fönsterdetektering"
@@ -624,6 +630,15 @@
       },
       "pcm_device_limit_reached": {
         "name": "Gränsen för PCM-enheter har nåtts"
+      },
+      "pcm_online": {
+        "name": "PCM online"
+      },
+      "can_activate_pcm": {
+        "name": "PCM kan aktiveras"
+      },
+      "rmb_follow_smart": {
+        "name": "RMB följer smartläget"
       },
       "smoke_alarm": {
         "name": "Röklarm"
@@ -738,6 +753,12 @@
       }
     },
     "sensor": {
+      "weather_temperature": {
+        "name": "Vädertemperatur"
+      },
+      "weather_next_day_2pm_temperature": {
+        "name": "Vädertemperatur nästa dag kl. 14"
+      },
       "signal": {
         "name": "Signal"
       },
