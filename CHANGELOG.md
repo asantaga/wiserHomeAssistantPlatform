@@ -8,6 +8,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Fixed
 
+- Show matching Wiser boost duration icons for heating presets in climate controls and the more-info preset dropdown.
 - Prevent unwanted manual overrides at Passive Mode schedule transitions by keeping local limits, strategy and enablement aligned with the hub's reported schedule period - issue [#849](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/849).
 
 ## v4.2.0b1

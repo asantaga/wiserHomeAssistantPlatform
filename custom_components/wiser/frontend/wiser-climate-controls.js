@@ -370,9 +370,12 @@ class WiserClimateMoreInfo extends HTMLElement {
     return icon;
   }
 
-  _presetIcon() {
-    const icon = document.createElement("ha-icon");
-    icon.setAttribute("icon", "mdi:tune-variant");
+  _presetIcon(value) {
+    const icon = document.createElement("ha-attribute-icon");
+    icon.hass = this._hass;
+    icon.stateObj = this._stateObj;
+    icon.attribute = "preset_mode";
+    icon.attributeValue = value;
     return icon;
   }
 
@@ -609,7 +612,7 @@ class WiserClimateMoreInfo extends HTMLElement {
       label: this._formatPreset(preset),
     }));
     this._presetSelect.options = addBoostCountdownOption(stateObj, options);
-    this._presetSelect.renderIcon = () => this._presetIcon();
+    this._presetSelect.renderIcon = (value) => this._presetIcon(value);
 
     if (this.isConnected && supportsPresets && stateObj.attributes.is_boosted) {
       this._boostCountdownTimer = setTimeout(
