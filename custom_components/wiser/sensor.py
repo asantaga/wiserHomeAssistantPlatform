@@ -212,6 +212,7 @@ def _tariff_sensors(hass, config_entry, data):
         sync_optional_entities(
             hass, config_entry, sensors, "sensor",
             lambda entity: entity._tariff_key in supported,
+            remember_support=True,
         )
 
     sync_support()

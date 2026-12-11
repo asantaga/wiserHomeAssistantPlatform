@@ -311,7 +311,10 @@ class _TariffDiscoveryFixture:
         self.listeners = []
         self.unsubscribe = Mock()
         self.hub.async_add_listener = Mock(side_effect=self.subscribe)
-        self.entry = SimpleNamespace(entry_id="entry", async_on_unload=Mock())
+        self.entry = SimpleNamespace(entry_id="entry", data={}, async_on_unload=Mock())
+        self.hass.config_entries = SimpleNamespace(async_update_entry=Mock(
+            side_effect=lambda entry, *, data: setattr(entry, "data", data)
+        ))
         self.add_entities = Mock()
 
     def subscribe(self, callback):
@@ -418,6 +421,36 @@ class TariffDiscoveryTest(_TariffDiscoveryFixture, unittest.TestCase):
         self.registry.async_update_entity.assert_not_called()
         self.registry.async_remove.assert_not_called()
         self.add_entities.assert_not_called()
+
+    def test_reload_without_prices_or_intervals_retains_confirmed_metrics(self):
+        self.register("current_price")
+        self.register("forecast")
+        self.hub.wiserhub.tariffs.energy_tariff = SimpleNamespace(
+            current_price=0, forecast=[interval(price=-0.1)]
+        )
+        self.setup_sensors()
+        saved = dict(self.entry.data)
+        self.assertEqual(len(saved["optional_entity_support"]), 2)
+
+        # Recreate the entry and discovery callbacks, retaining only persisted data.
+        self.entry = SimpleNamespace(entry_id="entry", data=saved, async_on_unload=Mock())
+        self.listeners.clear()
+        self.registry.reset_mock()
+        self.hub.wiserhub.tariffs.energy_tariff = None
+        sensors = self.setup_sensors()
+        for sensor in sensors:
+            expected = sensor._tariff_key in {"current_price", "forecast"}
+            self.assertIs(sensor._attr_entity_registry_enabled_default, expected)
+            self.assertFalse(sensor.available)
+        self.registry.async_update_entity.assert_not_called()
+
+        self.refresh(SimpleNamespace(current_price=-0.05, forecast=[interval()]))
+        for sensor in sensors:
+            if sensor._tariff_key in {"current_price", "forecast"}:
+                sensor.async_write_ha_state = Mock()
+                sensor._handle_coordinator_update()
+                self.assertTrue(sensor.available)
+        self.registry.async_update_entity.assert_not_called()
 
     def test_user_disabled_entries_are_not_overridden(self):
         entry = self.register("current_price", disabled_by="user")

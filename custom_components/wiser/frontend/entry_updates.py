@@ -2,6 +2,7 @@
 
 from .wiser_sidebar import async_update_wiser_panel
 from ..const import (
+    CONF_OPTIONAL_ENTITY_SUPPORT,
     CONF_SHOW_WISER_SIDEBAR,
     CONF_WISER_PANEL_CONFIG,
     DOMAIN,
@@ -9,9 +10,12 @@ from ..const import (
 
 
 def integration_reload_settings(entry):
-    """Capture connection and entity options, excluding panel-only preferences."""
+    """Capture settings, excluding discovery metadata and panel-only preferences."""
     return (
-        dict(entry.data),
+        {
+            key: value for key, value in entry.data.items()
+            if key != CONF_OPTIONAL_ENTITY_SUPPORT
+        },
         {
             key: value
             for key, value in entry.options.items()

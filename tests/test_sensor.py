@@ -105,6 +105,7 @@ def _load_sensor_module() -> ModuleType:
         CONF_EQUIPMENT_SENSORS="equipment_sensors",
         CONF_OPENTHERM_SENSORS="opentherm_sensors",
         DOMAIN="wiser",
+        CONF_OPTIONAL_ENTITY_SUPPORT="optional_entity_support",
         ENTITY_PREFIX="Wiser",
         HOT_WATER="hot_water",
         MANUFACTURER="Drayton",
@@ -750,7 +751,12 @@ class WiserEnergyManagementEntityTest(unittest.IsolatedAsyncioTestCase):
         for generation in (2, 3):
             with self.subTest(generation=generation):
                 self.data.hub_version = generation
-                hass = SimpleNamespace(data={"wiser": {"entry": {"data": self.data}}})
+                hass = SimpleNamespace(
+                    data={"wiser": {"entry": {"data": self.data}}},
+                    config_entries=SimpleNamespace(async_update_entry=Mock(
+                        side_effect=lambda entry, *, data: setattr(entry, "data", data)
+                    )),
+                )
                 entry = SimpleNamespace(entry_id="entry", options={}, data={}, async_on_unload=Mock())
                 add_entities = Mock()
                 await self.module.async_setup_entry(hass, entry, add_entities)
