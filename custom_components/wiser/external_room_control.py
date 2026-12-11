@@ -1191,6 +1191,14 @@ class ExternalRoomControlController:
             return None
         transitions.sort()
         current = now or dt_util.now()
+        if now is None:
+            next_transition = getattr(getattr(schedule, "next", None), "datetime", None)
+            if isinstance(next_transition, datetime):
+                # Pair local controls with the slot in this hub snapshot. At a
+                # transition HA's clock can advance before the hub's schedule;
+                # using the clock would bypass the API's schedule-owned limiter
+                # guard and write an unnecessary manual override.
+                current = next_transition - timedelta(minutes=1)
         current_minute = current.weekday() * 1440 + current.hour * 60 + current.minute
         if next_period:
             future = [item for item in transitions if item[0] > current_minute]
