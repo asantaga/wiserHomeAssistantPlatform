@@ -74,5 +74,10 @@
   "BoilerInterface": {
     "file": "boiler.png",
     "source": "https://download.schneider-electric.com/files?p_Doc_Ref=CCTFR6001_IOP-def_CL&p_File_Type=rendition_369_jpg"
+  },
+  "EVSE": {
+    "file": "evse.png",
+    "source": "https://download.se.com/files?p_Doc_Ref=EVH5A22N2S_Image&p_File_Type=rendition_1500_jpg",
+    "white_threshold": 254
   }
 }

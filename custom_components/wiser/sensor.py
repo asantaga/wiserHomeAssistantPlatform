@@ -258,6 +258,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
         signal_sensor_device_ids = set()
         battery_sensor_device_ids = set()
         for device in data.wiserhub.devices.all:
+            if not getattr(device, "has_physical_device", True):
+                continue
             if device.id not in signal_sensor_device_ids:
                 signal_sensor_device_ids.add(device.id)
                 wiser_sensors.append(

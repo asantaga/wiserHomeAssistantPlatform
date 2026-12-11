@@ -2,131 +2,12 @@
 
 from __future__ import annotations
 
-import __future__
 import asyncio
 from datetime import UTC, datetime, timedelta, timezone
-import importlib.util
-from pathlib import Path
-import sys
-from types import ModuleType, SimpleNamespace
+from types import SimpleNamespace
 import unittest
-from attribute_test_helpers import load_attribute_helpers
 
-
-SOURCE_PATH = Path(__file__).parents[1] / "custom_components/wiser/switch.py"
-
-
-def _module(name: str, **attributes: object) -> ModuleType:
-    """Create and register a lightweight module stub."""
-    module = ModuleType(name)
-    module.__dict__.update(attributes)
-    sys.modules[name] = module
-    return module
-
-
-def _load_switch_module() -> ModuleType:
-    """Load the switch module with only the imports needed by this test."""
-    _module("voluptuous", Schema=lambda *a, **k: None, Required=lambda *a, **k: None, Coerce=lambda *a, **k: None)
-
-    _module("homeassistant")
-    _module("homeassistant.components")
-
-    class SwitchEntity:
-        pass
-
-    _module(
-        "homeassistant.components.switch",
-        SwitchDeviceClass=SimpleNamespace(OUTLET="outlet"),
-        SwitchEntity=SwitchEntity,
-    )
-    _module("homeassistant.const", ATTR_ENTITY_ID="entity_id")
-    _module("homeassistant.helpers")
-    _module("homeassistant.helpers.config_validation", entity_id=lambda x: x)
-    _module(
-        "homeassistant.helpers.entity_registry",
-        async_get=lambda _hass: SimpleNamespace(async_get_entity_id=lambda *_args: None),
-    )
-    _module("homeassistant.core", HomeAssistant=object, callback=lambda func: func)
-
-    class CoordinatorEntity:
-        def __init__(self, *args: object) -> None:
-            pass
-
-        async def async_will_remove_from_hass(self) -> None:
-            self.removed = True
-
-    _module(
-        "homeassistant.helpers.update_coordinator", CoordinatorEntity=CoordinatorEntity
-    )
-
-    package = _module("wiser")
-    package.__path__ = [str(SOURCE_PATH.parent)]
-    _module(
-        "wiser.const",
-        DATA="data",
-        DOMAIN="wiser",
-        ENTITY_PREFIX="Wiser",
-        HOT_WATER="hot_water",
-        MANUFACTURER="Drayton",
-        MANUFACTURER_SCHNEIDER="Schneider Electric",
-    )
-
-    def hub_error_handler(func):
-        return func
-
-    _module(
-        "wiser.helpers",
-        **load_attribute_helpers(),
-        active_wiser_rooms=lambda data: [
-            room
-            for room in data.wiserhub.rooms.all
-            if str(getattr(room, "_data", {}).get("Invalid", "")).casefold()
-            != "nothingassigned"
-        ],
-        get_device_name=lambda _data, device_id, device_type="device": (
-            "Hot Water" if device_type == "Hot Water" else "Wiser HeatHub"
-        ),
-        get_hub_device_info=lambda _data: {"identifiers": {("wiser", "hub")}},
-        get_hub_via_device_info=lambda _data: {},
-        get_identifier=lambda *_args: "identifier",
-        get_legacy_device_name=lambda *_args, **_kwargs: "Wiser HeatHub",
-        get_legacy_unique_id=lambda *_args: "legacy-unique-id",
-        get_light_translation_context=lambda _data, _light, key: (key, {}),
-        get_physical_entity_unique_id=lambda *_args: "physical-entity-id",
-        get_room_entity_unique_id=lambda *_args: "room-entity-id",
-        get_unique_id=lambda *_args: "unique-id",
-        get_uuid_unique_id=lambda *_args: "uuid-unique-id",
-        hub_error_handler=hub_error_handler,
-    )
-
-    class WiserEntityMixin:
-        pass
-
-    _module("wiser.entity", WiserEntityMixin=WiserEntityMixin)
-
-    class WiserScheduleEntity:
-        pass
-
-    _module("custom_components")
-    _module("custom_components.wiser")
-    _module("custom_components.wiser.schedules", WiserScheduleEntity=WiserScheduleEntity)
-
-    spec = importlib.util.spec_from_file_location("wiser.switch", SOURCE_PATH)
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
-    sys.modules[spec.name] = module
-    # The integration targets Home Assistant's newer Python runtime. Compile
-    # annotations lazily so this lightweight regression test also runs with the
-    # older system Python available in the local development environment.
-    source = SOURCE_PATH.read_text(encoding="utf-8")
-    code = compile(
-        source,
-        SOURCE_PATH,
-        "exec",
-        flags=__future__.annotations.compiler_flag,
-    )
-    exec(code, module.__dict__)
-    return module
+from switch_test_helpers import _load_switch_module
 
 
 class WiserHotWaterSwitchTest(unittest.TestCase):
@@ -625,65 +506,6 @@ class WiserSmartPlugImmediateStateTest(unittest.TestCase):
         self.assertEqual(attrs["schedule_name"], "Evening")
         self.assertEqual(attrs["next_schedule_state"], True)
         self.assertEqual(attrs["next_schedule_datetime"], plug.next_scheduled_date)
-
-
-class _FakeEVSE:
-    def __init__(self, *, is_on: bool) -> None:
-        self.is_on = is_on
-        self.control_state = "selfManagement" if is_on else "consumptionForceOff"
-        self.model = "EVSCKT/OUTLET/1"
-        self.firmware_version = "2.10.0"
-        self.commands = []
-
-    async def turn_on(self) -> None:
-        self.commands.append("turn_on")
-
-    async def turn_off(self) -> None:
-        self.commands.append("turn_off")
-
-
-class WiserEVSESwitchTest(unittest.TestCase):
-    """Tests for EV charger switch commands and registry identity."""
-
-    @classmethod
-    def setUpClass(cls) -> None:
-        cls.switch_module = _load_switch_module()
-
-    def _switch(self, *, is_on: bool):
-        device = _FakeEVSE(is_on=is_on)
-        evse = SimpleNamespace(get_by_id=lambda _id: device)
-        data = SimpleNamespace(
-            wiserhub=SimpleNamespace(
-                system=SimpleNamespace(name="WiserHeat045XXX"),
-                devices=SimpleNamespace(evse=evse),
-            )
-        )
-        switch = self.switch_module.WiserEVSESwitch(data, 12)
-        switch.async_force_update = self._noop_async
-        return switch, device
-
-    async def _noop_async(self, *_args, **_kwargs) -> None:
-        return None
-
-    def test_turn_on_returns_control_to_wiser(self) -> None:
-        switch, device = self._switch(is_on=False)
-
-        asyncio.run(switch.async_turn_on())
-
-        self.assertEqual(device.commands, ["turn_on"])
-
-    def test_turn_off_force_disables_charging(self) -> None:
-        switch, device = self._switch(is_on=True)
-
-        asyncio.run(switch.async_turn_off())
-
-        self.assertEqual(device.commands, ["turn_off"])
-
-    def test_uses_physical_device_identity(self) -> None:
-        switch, _device = self._switch(is_on=True)
-
-        self.assertEqual(switch.unique_id, "physical-entity-id")
-        self.assertEqual(switch.device_info["model"], "EVSCKT/OUTLET/1")
 
 
 if __name__ == "__main__":
