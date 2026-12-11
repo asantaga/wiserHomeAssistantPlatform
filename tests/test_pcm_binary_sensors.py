@@ -234,6 +234,7 @@ class EnergyManagementDisablementTest(unittest.TestCase):
         saved = dict(self.entry.data)
         self.entry = SimpleNamespace(entry_id="entry", data=saved, async_on_unload=Mock())
         self.listeners.clear()
+        del self.data.optional_capabilities
         self.raw.clear()
         self.registry.reset_mock()
         self.hass.config_entries.async_update_entry.reset_mock()

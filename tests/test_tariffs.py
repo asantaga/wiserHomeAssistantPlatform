@@ -430,11 +430,12 @@ class TariffDiscoveryTest(_TariffDiscoveryFixture, unittest.TestCase):
         )
         self.setup_sensors()
         saved = dict(self.entry.data)
-        self.assertEqual(len(saved["optional_entity_support"]), 2)
+        self.assertEqual(len(saved["known_capabilities"]), 2)
 
         # Recreate the entry and discovery callbacks, retaining only persisted data.
         self.entry = SimpleNamespace(entry_id="entry", data=saved, async_on_unload=Mock())
         self.listeners.clear()
+        del self.hub.optional_capabilities
         self.registry.reset_mock()
         self.hub.wiserhub.tariffs.energy_tariff = None
         sensors = self.setup_sensors()

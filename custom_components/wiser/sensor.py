@@ -89,7 +89,7 @@ from .opentherm import (
     relative_modulation_level as _relative_modulation_level,
 )
 from .opentherm_detection import opentherm_is_detected
-from .optional_entities import sync_optional_entities
+from .optional_entities import track_optional_entities
 from .tariffs import (
     TARIFF_SENSOR_KEYS,
     reported_tariff_sensor_keys,
@@ -206,26 +206,12 @@ def _external_temperature_delta_sensors(hass, config_entry, data):
 def _tariff_sensors(hass, config_entry, data):
     """Register every metric, enabling it only once valid tariff data arrives."""
     sensors = [WiserTariffSensor(data, key) for key in TARIFF_SENSOR_KEYS]
-    supported = reported_tariff_sensor_keys(data)
-
-    def sync_support():
-        sync_optional_entities(
-            hass, config_entry, sensors, "sensor",
-            lambda entity: entity._tariff_key in supported,
-            remember_support=True,
-        )
-
-    sync_support()
-
-    @callback
-    def enable_new_tariffs():
-        # Missing readings after discovery are an outage, not lost capability.
-        reported = reported_tariff_sensor_keys(data)
-        if reported - supported:
-            supported.update(reported)
-            sync_support()
-
-    config_entry.async_on_unload(data.async_add_listener(enable_new_tariffs))
+    track_optional_entities(
+        hass, config_entry, data, sensors, "sensor",
+        group="tariff",
+        capability_key=lambda entity: f"tariff.{entity._tariff_key}",
+        detect=lambda: {f"tariff.{key}" for key in reported_tariff_sensor_keys(data)},
+    )
     return sensors
 
 

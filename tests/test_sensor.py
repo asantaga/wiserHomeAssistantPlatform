@@ -106,6 +106,7 @@ def _load_sensor_module() -> ModuleType:
         CONF_OPENTHERM_SENSORS="opentherm_sensors",
         DOMAIN="wiser",
         CONF_OPTIONAL_ENTITY_SUPPORT="optional_entity_support",
+        CONF_KNOWN_CAPABILITIES="known_capabilities",
         ENTITY_PREFIX="Wiser",
         HOT_WATER="hot_water",
         MANUFACTURER="Drayton",
