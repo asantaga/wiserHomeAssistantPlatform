@@ -128,6 +128,7 @@ from .const import (
     HWCycleModes,
     MAX_OPENTHERM_HOT_WATER_PRESETS,
 )
+from .tariffs import TARIFF_CURRENCY_OPTION, normalize_tariff_currency
 from .opentherm import (
     OPENTHERM_SENSOR_CATEGORIES,
     OPENTHERM_SENSOR_DEPENDENCIES,
@@ -602,6 +603,7 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
             "automation_params",
             "external_room_control",
             "ui_options",
+            "tariffs",
         ]
         if self._opentherm() is not None:
             menu_options.append("opentherm")
@@ -612,6 +614,32 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
         return self.async_show_menu(
             step_id="init",
             menu_options=menu_options,
+        )
+
+    async def async_step_tariffs(self, user_input=None):
+        """Choose an optional tariff currency override; blank follows HA."""
+        errors = {}
+        if user_input is not None:
+            raw = user_input.get(TARIFF_CURRENCY_OPTION, "")
+            currency = normalize_tariff_currency(raw)
+            if raw and str(raw).strip() and currency is None:
+                errors[TARIFF_CURRENCY_OPTION] = "invalid_tariff_currency"
+            else:
+                options = dict(self.config_entry.options)
+                if currency:
+                    options[TARIFF_CURRENCY_OPTION] = currency
+                else:
+                    options.pop(TARIFF_CURRENCY_OPTION, None)
+                return self.async_create_entry(data=options)
+        return self.async_show_form(
+            step_id="tariffs",
+            data_schema=vol.Schema({
+                vol.Optional(
+                    TARIFF_CURRENCY_OPTION,
+                    default=self.config_entry.options.get(TARIFF_CURRENCY_OPTION, ""),
+                ): str,
+            }),
+            errors=errors,
         )
 
     def _wiser_rooms(self):

@@ -23,6 +23,7 @@ class HubError(Exception):
 class HeatingRefreshAvailabilityTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.dispatch = Mock()
+        self.prepare_tariff_timezones = AsyncMock()
         self.update = load_functions("coordinator.py", {"async_update_data"}, {
             "asyncio": asyncio,
             "datetime": datetime,
@@ -34,6 +35,7 @@ class HeatingRefreshAvailabilityTest(unittest.IsolatedAsyncioTestCase):
             "DOMAIN": "wiser",
             "CONF_NAME": "name",
             "async_dispatcher_send": self.dispatch,
+            "async_prepare_tariff_timezones": self.prepare_tariff_timezones,
         }).async_update_data
         self.coordinator = SimpleNamespace(
             wiserhub=SimpleNamespace(
@@ -58,6 +60,24 @@ class HeatingRefreshAvailabilityTest(unittest.IsolatedAsyncioTestCase):
         self.coordinator.wiserhub.read_hub_data.side_effect = None
         self.assertTrue(await self.update(self.coordinator))
         self.assertEqual(self.coordinator.last_update_status, "Success")
+        self.dispatch.assert_called_once()
+        self.prepare_tariff_timezones.assert_awaited_once_with(self.coordinator)
+
+    async def test_tariff_timezones_are_ready_before_hub_update_is_published(self):
+        ready = False
+
+        async def prepare(coordinator):
+            nonlocal ready
+            self.assertIs(coordinator, self.coordinator)
+            self.coordinator.wiserhub.read_hub_data.assert_awaited_once()
+            ready = True
+
+        def publish(*args):
+            self.assertTrue(ready)
+
+        self.prepare_tariff_timezones.side_effect = prepare
+        self.dispatch.side_effect = publish
+        self.assertTrue(await self.update(self.coordinator))
         self.dispatch.assert_called_once()
 
     async def test_cancellation_propagates(self):
