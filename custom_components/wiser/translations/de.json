@@ -45,7 +45,8 @@
           "external_room_control": "Externe Raumregelung",
           "opentherm": "OpenTherm",
           "equipment_sensors": "Gerätesensoren",
-          "ui_options": "UI-Optionen"
+          "ui_options": "UI-Optionen",
+          "tariffs": "Tarife"
         }
       },
       "external_room_control": {
@@ -286,6 +287,15 @@
           "wiser_climate_controls": "Wenden Sie die Wiser-Darstellung für Wärmebedarf und passiven Modus mit denselben Theme-Variablen auf die Thermostatkarten der Wiser-Räume und die Klimasteuerung unter Mehr Informationen an. Die normale Temperaturverarbeitung, der Dialog, der Verlauf und die Einstellungen von Home Assistant bleiben erhalten.",
           "pre_cache_resource_images": "Gemeinsame Wiser-Gerätebilder im Voraus laden. Deaktivieren, um Bilder nur bei Bedarf zu laden. Bei mehreren Hubs genügt die Aktivierung auf einem Hub. Nach Änderungen den Browser neu laden."
         }
+      },
+      "tariffs": {
+        "title": "Tarife",
+        "data": {
+          "tariff_currency": "Abweichende Währung"
+        },
+        "data_description": {
+          "tariff_currency": "Leer lassen, um die Währung von Home Assistant zu verwenden. Andernfalls den dreistelligen Währungscode des Hubs eingeben (z. B. EUR oder GBP). Ändert nur die Beschriftung, nicht die Preise."
+        }
       }
     },
     "error": {
@@ -295,7 +305,8 @@
       "external_sensor_must_not_be_wiser": "Wählen Sie einen externen Temperatursensor. Eine Wiser-Entität kann nicht als externe Rückkopplung verwendet werden.",
       "external_sensor_duplicate_assignment": "Ein externer Temperatursensor kann nur einem Wiser-Raum zugewiesen werden.",
       "external_sensor_requires_no_wiser_thermostat": "Ein externer Temperatursensor kann nur für einen Raum ohne Wiser-Raumthermostat ausgewählt werden.",
-      "external_room_control_conflicting_assignment": "Wählen Sie für jeden Wiser-Raum entweder externe Klimageräte oder einen externen Temperatursensor, nicht beides."
+      "external_room_control_conflicting_assignment": "Wählen Sie für jeden Wiser-Raum entweder externe Klimageräte oder einen externen Temperatursensor, nicht beides.",
+      "invalid_tariff_currency": "Geben Sie einen dreistelligen Währungscode ein, zum Beispiel EUR oder GBP."
     },
     "abort": {
       "opentherm_not_available": "Für diesen Wiser Heat Hub sind keine OpenTherm-Daten verfügbar.",
@@ -386,11 +397,297 @@
               "boost_2h": "Boost 2 Std.",
               "boost_3h": "Boost 3 Std."
             }
+          },
+          "percentage_demand": {
+            "name": "Heizbedarf"
+          },
+          "passive_control_type": {
+            "name": "Passivmodus-Strategie",
+            "state": {
+              "modulating": "Modulierend",
+              "temperature_limiter": "Temperaturbegrenzer"
+            }
+          },
+          "window_state": {
+            "name": "Fensterstatus",
+            "state": {
+              "open": "Geöffnet",
+              "closed": "Geschlossen"
+            }
+          },
+          "is_boosted": {
+            "name": "Boost aktiv"
+          },
+          "is_override": {
+            "name": "Übersteuerung aktiv"
+          },
+          "is_external_room_control": {
+            "name": "Externe Raumsteuerung"
+          },
+          "is_external_temperature_feedback": {
+            "name": "Externe Temperaturrückmeldung"
+          },
+          "control_output_state": {
+            "name": "Steuerausgang"
+          },
+          "heating_rate": {
+            "name": "Aufheizrate"
+          },
+          "demand_type": {
+            "name": "Bedarfsart",
+            "state": {
+              "modulating": "Modulierend",
+              "on_off": "Ein/Aus-Regelung"
+            }
+          },
+          "is_calling_for_heat": {
+            "name": "Wärmeanforderung aktiv"
+          },
+          "comfort_mode_score": {
+            "name": "Komfortmodus-Wert"
+          },
+          "displayed_setpoint": {
+            "name": "Angezeigter Sollwert"
+          },
+          "floor_sensor_state": {
+            "name": "Status des Bodensensors",
+            "state": {
+              "fault_signal_lost": "Fehler: Signalverlust"
+            }
+          },
+          "is_roomstat_locked": {
+            "name": "Thermostat gesperrt"
+          },
+          "next_schedule_temp": {
+            "name": "Nächste Zeitplan-Temperatur"
+          },
+          "is_passive": {
+            "name": "Passivmodus"
+          },
+          "is_heating": {
+            "name": "Heizung aktiv"
+          },
+          "boost_time_remaining": {
+            "name": "Verbleibende Boost-Zeit"
+          },
+          "current_schedule_temp": {
+            "name": "Aktuelle Zeitplantemperatur"
+          },
+          "schedule_id": {
+            "name": "Zeitplan-ID"
+          },
+          "schedule_name": {
+            "name": "Zeitplanname"
+          },
+          "next_day_change": {
+            "name": "Tag des nächsten Wechsels"
+          },
+          "next_schedule_change": {
+            "name": "Nächster Zeitplanwechsel"
+          },
+          "next_schedule_datetime": {
+            "name": "Datum und Uhrzeit des nächsten Wechsels"
+          },
+          "ambient_temperature": {
+            "name": "Raumtemperatur"
+          },
+          "away_mode_supressed": {
+            "name": "Abwesenheitsmodus unterdrückt"
+          },
+          "boost_end": {
+            "name": "Boost-Endzeit"
+          },
+          "control_direction": {
+            "name": "Regelrichtung",
+            "state": {
+              "heat": "Heizen",
+              "cool": "Kühlen"
+            }
+          },
+          "cooling_supported": {
+            "name": "Kühlung unterstützt"
+          },
+          "custom_ui_more_info": {
+            "name": "Detailkomponente"
+          },
+          "external_climate_entities": {
+            "name": "Externe Klimaentitäten"
+          },
+          "external_temperature_available": {
+            "name": "Externe Temperatur verfügbar"
+          },
+          "external_temperature_delta_entity_id": {
+            "name": "Temperaturdifferenz-Entität"
+          },
+          "external_temperature_sensor": {
+            "name": "Externer Temperatursensor"
+          },
+          "heating_supported": {
+            "name": "Heizung unterstützt"
+          },
+          "heating_type": {
+            "name": "Heizungsart",
+            "state": {
+              "radiator": "Heizkörper",
+              "under_floor": "Fußbodenheizung",
+              "electric": "Elektrisch"
+            }
+          },
+          "hydronic_channel_selection": {
+            "name": "Auswahl des hydraulischen Kanals"
+          },
+          "include_in_summer_comfort": {
+            "name": "In Sommerkomfort einbeziehen"
+          },
+          "maximum_cool_set_point": {
+            "name": "Maximaler Kühlsollwert"
+          },
+          "maximum_heat_set_point": {
+            "name": "Maximaler Heizsollwert"
+          },
+          "minimum_cool_set_point": {
+            "name": "Minimaler Kühlsollwert"
+          },
+          "minimum_heat_set_point": {
+            "name": "Minimaler Heizsollwert"
+          },
+          "name": {
+            "name": "Name"
+          },
+          "number_of_heating_actuators": {
+            "name": "Anzahl der Heizungsaktoren"
+          },
+          "number_of_trvs": {
+            "name": "Anzahl der Heizkörperthermostate"
+          },
+          "number_of_trvs_locked": {
+            "name": "Gesperrte Heizkörperthermostate"
+          },
+          "occupancy": {
+            "name": "Belegung",
+            "state": {
+              "occupied": "Belegt",
+              "unoccupied": "Unbelegt"
+            }
+          },
+          "occupancy_capable": {
+            "name": "Anwesenheitserkennung unterstützt"
+          },
+          "occupied_heating_set_point": {
+            "name": "Heizsollwert bei Anwesenheit"
+          },
+          "on_off_supported": {
+            "name": "Ein/Aus-Steuerung unterstützt"
+          },
+          "open_window_detection": {
+            "name": "Fenstererkennung"
+          },
+          "passive_mode_temp_increment": {
+            "name": "Temperaturschritt im Passivmodus"
+          },
+          "setpoint_step": {
+            "name": "Sollwertschritt"
+          },
+          "target_temperature_origin": {
+            "name": "Quelle der Zieltemperatur",
+            "state": {
+              "from_schedule": "Zeitplan",
+              "from_manual": "Manuelle Steuerung",
+              "from_override": "Übersteuerung",
+              "from_boost": "Boost",
+              "from_away_mode": "Abwesendmodus",
+              "boost": "Boost"
+            }
+          },
+          "temperature_control": {
+            "name": "Temperaturregelung"
+          },
+          "unoccupied_heating_set_point": {
+            "name": "Heizsollwert bei Abwesenheit"
+          },
+          "window_detection_active": {
+            "name": "Fenstererkennung aktiv"
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Zeitplan vorziehen",
+              "cancel_overrides": "Übersteuerungen aufheben",
+              "boost_30m": "Boost 30 Min.",
+              "boost_1h": "Boost 1 Std.",
+              "boost_2h": "Boost 2 Std.",
+              "boost_3h": "Boost 3 Std."
+            }
           }
         }
       },
       "floor_temperature": {
         "name": "Fußbodentemperatur"
+      },
+      "hot_water": {
+        "state_attributes": {
+          "is_boosted": {
+            "name": "Boost aktiv"
+          },
+          "is_override": {
+            "name": "Übersteuerung aktiv"
+          },
+          "is_heating": {
+            "name": "Heizung aktiv"
+          },
+          "control_output_state": {
+            "name": "Steuerausgang"
+          },
+          "boost_time_remaining": {
+            "name": "Verbleibende Boost-Zeit"
+          },
+          "schedule_id": {
+            "name": "Zeitplan-ID"
+          },
+          "schedule_name": {
+            "name": "Zeitplanname"
+          },
+          "current_schedule_temp": {
+            "name": "Aktuelle Zeitplantemperatur"
+          },
+          "next_day_change": {
+            "name": "Tag des nächsten Wechsels"
+          },
+          "next_schedule_change": {
+            "name": "Nächster Zeitplanwechsel"
+          },
+          "next_schedule_datetime": {
+            "name": "Datum und Uhrzeit des nächsten Wechsels"
+          },
+          "next_schedule_temp": {
+            "name": "Nächste Zeitplan-Temperatur"
+          },
+          "current_control_source": {
+            "name": "Steuerungsquelle",
+            "state": {
+              "manual": "Manuell",
+              "auto": "Automatisch",
+              "from_schedule": "Zeitplan",
+              "from_manual": "Manuelle Steuerung",
+              "from_override": "Übersteuerung",
+              "schedule": "Zeitplan",
+              "boost": "Boost",
+              "override": "Übersteuerung",
+              "away_mode": "Abwesenheitsmodus"
+            }
+          },
+          "away_mode_supressed": {
+            "name": "Abwesenheitsmodus unterdrückt"
+          },
+          "boost_end": {
+            "name": "Boost-Endzeit"
+          },
+          "custom_ui_more_info": {
+            "name": "Detailkomponente"
+          },
+          "wiser_hot_water": {
+            "name": "Wiser-Warmwassersteuerung"
+          }
+        }
       }
     },
     "water_heater": {
@@ -403,7 +700,81 @@
               "idle": "Inaktiv",
               "heating": "Heizen"
             }
+          },
+          "operation_mode": {
+            "state": {
+              "manual": "Manuell",
+              "auto": "Automatisch",
+              "boost_15m": "Aufheizen für 15 Min.",
+              "boost_30m": "Aufheizen für 30 Min.",
+              "boost_45m": "Aufheizen für 45 Min."
+            }
+          },
+          "boost_end": {
+            "name": "Boost-Endzeit"
+          },
+          "control_output_state": {
+            "name": "Steuerausgang"
+          },
+          "custom_ui_more_info": {
+            "name": "Detailkomponente"
+          },
+          "flame_active": {
+            "name": "Flamme aktiv"
+          },
+          "hot_water_active": {
+            "name": "Warmwasser aktiv"
+          },
+          "is_boosted": {
+            "name": "Boost aktiv"
+          },
+          "is_heating": {
+            "name": "Heizung aktiv"
+          },
+          "next_schedule_event": {
+            "name": "Nächstes Zeitplanereignis"
+          },
+          "next_schedule_temp": {
+            "name": "Nächste Zeitplan-Temperatur"
+          },
+          "opentherm_presets": {
+            "name": "OpenTherm-Voreinstellungen"
+          },
+          "schedule_id": {
+            "name": "Zeitplan-ID"
+          },
+          "schedule_name": {
+            "name": "Zeitplanname"
+          },
+          "wiser_opentherm_hot_water": {
+            "name": "Wiser-OpenTherm-Warmwassersteuerung"
+          },
+          "operation_list": {
+            "name": "Verfügbare Betriebsmodi",
+            "state": {
+              "manual": "Manuell",
+              "auto": "Automatisch",
+              "boost_15m": "Aufheizen für 15 Min.",
+              "boost_30m": "Aufheizen für 30 Min.",
+              "boost_45m": "Aufheizen für 45 Min."
+            }
+          },
+          "temperature": {
+            "name": "Zieltemperatur"
+          },
+          "temperature_unit": {
+            "name": "Temperatureinheit"
+          },
+          "target_temp_step": {
+            "name": "Zieltemperaturschritt"
           }
+        },
+        "state": {
+          "manual": "Manuell",
+          "auto": "Automatisch",
+          "boost_15m": "Aufheizen für 15 Min.",
+          "boost_30m": "Aufheizen für 30 Min.",
+          "boost_45m": "Aufheizen für 45 Min."
         }
       }
     },
@@ -545,6 +916,55 @@
       }
     },
     "switch": {
+      "respect_seasonal_comfort": {
+        "name": "Saisonkomfort berücksichtigen",
+        "state_attributes": {
+          "room_temperature_name": {
+            "name": "Temperatur-Referenzraum"
+          },
+          "room_with_temperature_sensor": {
+            "name": "Temperatur-Referenzraum"
+          },
+          "use_average_temperature": {
+            "name": "Durchschnittstemperatur verwenden"
+          },
+          "covering_type": {
+            "name": "Beschattungstyp",
+            "state": {
+              "window": "Fenster",
+              "door": "Tür"
+            }
+          },
+          "facade": {
+            "name": "Fassade",
+            "state": {
+              "north": "Nord",
+              "northeast": "Nordost",
+              "east": "Ost",
+              "southeast": "Südost",
+              "south": "Süd",
+              "southwest": "Südwest",
+              "west": "West",
+              "northwest": "Nordwest"
+            }
+          },
+          "seasonal_target_lift": {
+            "name": "Saisonale Zielposition"
+          },
+          "seasonal_derogation_utc_timestamp": {
+            "name": "Manuelle Übersteuerung bis"
+          },
+          "respect_seasonal_comfort": {
+            "name": "Saisonkomfort berücksichtigen"
+          },
+          "summer_comfort_lift": {
+            "name": "Sommer-Zielposition"
+          },
+          "summer_comfort_tilt": {
+            "name": "Sommer-Ziellamellenstellung"
+          }
+        }
+      },
       "valve_protection": {
         "name": "Ventilschutz"
       },
@@ -558,13 +978,26 @@
         "name": "Komfortmodus"
       },
       "away_mode": {
-        "name": "Abwesenheitsmodus"
+        "name": "Abwesenheitsmodus",
+        "state_attributes": {
+          "away_mode_temperature": {
+            "name": "Zieltemperatur im Abwesenheitsmodus"
+          }
+        }
       },
       "daylight_saving": {
-        "name": "Sommerzeit"
+        "name": "Sommerzeit",
+        "state_attributes": {
+          "hub_time": {
+            "name": "Hub-Zeit"
+          }
+        }
       },
       "summer_comfort_enabled": {
-        "name": "Sommerkomfort aktiviert"
+        "name": "Sommerkomfortmodus"
+      },
+      "seasonal_comfort_enabled": {
+        "name": "Saisonaler Komfortmodus"
       },
       "window_detection": {
         "name": "Fenstererkennung"
@@ -578,11 +1011,17 @@
       "identify": {
         "name": "Identifizieren"
       },
-      "outlet": {
-        "name": "Steckdose"
-      },
       "ev_charger": {
-        "name": "EV-Ladegerät"
+        "name": "EV-Ladegerät",
+        "state_attributes": {
+          "control_state": {
+            "name": "Steuerzustand",
+            "state": {
+              "self_management": "Selbstverwaltung",
+              "consumption_force_off": "Verbrauch zwangsweise aus"
+            }
+          }
+        }
       },
       "away_mode_turns_off": {
         "name": "Abwesenheitsmodus schaltet aus"
@@ -594,7 +1033,15 @@
         "name": "Passivmodus"
       },
       "respect_summer_comfort": {
-        "name": "Sommerkomfort berücksichtigen"
+        "name": "Sommerkomfort berücksichtigen",
+        "state_attributes": {
+          "summer_comfort_lift": {
+            "name": "Sommer-Zielposition"
+          },
+          "summer_comfort_tilt": {
+            "name": "Sommer-Ziellamellenstellung"
+          }
+        }
       },
       "interacts_with_room_climate": {
         "name": "Beeinflusst die Raumklimaregelung"
@@ -615,21 +1062,171 @@
         "name": "Manuelles Heizen"
       },
       "hot_water": {
-        "name": "Warmwasser"
+        "name": "Warmwasser",
+        "state_attributes": {
+          "boost_end": {
+            "name": "Boost-Endzeit"
+          },
+          "is_boosted": {
+            "name": "Boost aktiv"
+          },
+          "next_day_change": {
+            "name": "Tag des nächsten Wechsels"
+          },
+          "next_schedule_change": {
+            "name": "Nächster Zeitplanwechsel"
+          },
+          "next_schedule_datetime": {
+            "name": "Datum und Uhrzeit des nächsten Wechsels"
+          },
+          "next_schedule_state": {
+            "name": "Nächster geplanter Zustand"
+          },
+          "schedule_id": {
+            "name": "Zeitplan-ID"
+          },
+          "schedule_name": {
+            "name": "Zeitplanname"
+          }
+        }
+      },
+      "away_mode_turns_off_channel": {
+        "name": "{channel} Abwesenheitsmodus schaltet aus"
+      },
+      "outlet": {
+        "state_attributes": {
+          "away_mode_action": {
+            "name": "Aktion bei Abwesenheit",
+            "state": {
+              "off": "Aus",
+              "no_change": "Unverändert"
+            }
+          },
+          "control_source": {
+            "name": "Steuerungsquelle",
+            "state": {
+              "from_seasonal_comfort": "Saisonaler Komfort",
+              "from_summer_comfort": "Sommerkomfort",
+              "from_schedule": "Zeitplan",
+              "from_manual": "Manuelle Steuerung",
+              "from_override": "Übersteuerung",
+              "from_boost": "Boost",
+              "from_away_mode": "Abwesendmodus"
+            }
+          },
+          "manual_state": {
+            "name": "Manueller Zustand"
+          },
+          "mode": {
+            "name": "Betriebsmodus",
+            "state": {
+              "manual": "Manuell",
+              "auto": "Automatisch"
+            }
+          },
+          "name": {
+            "name": "Name"
+          },
+          "next_day_change": {
+            "name": "Tag des nächsten Wechsels"
+          },
+          "next_schedule_change": {
+            "name": "Nächster Zeitplanwechsel"
+          },
+          "next_schedule_datetime": {
+            "name": "Datum und Uhrzeit des nächsten Wechsels"
+          },
+          "next_schedule_state": {
+            "name": "Nächster geplanter Zustand"
+          },
+          "next_scheduled_date": {
+            "name": "Nächster Zeitplanbeginn"
+          },
+          "next_scheduled_end_date": {
+            "name": "Nächstes Zeitplanende"
+          },
+          "output_state": {
+            "name": "Ausgangszustand"
+          },
+          "room": {
+            "name": "Raum"
+          },
+          "schedule_id": {
+            "name": "Zeitplan-ID"
+          },
+          "schedule_name": {
+            "name": "Zeitplanname"
+          },
+          "scheduled_state": {
+            "name": "Geplanter Zustand"
+          }
+        }
       }
     },
     "binary_sensor": {
       "summer_discomfort_prevention": {
-        "name": "Sommerliche Unbehaglichkeitsvermeidung"
+        "name": "Sommerliche Unbehaglichkeitsvermeidung",
+        "state_attributes": {
+          "indoor_discomfort_temperature": {
+            "name": "Unbehaglichkeitstemperatur innen"
+          },
+          "outdoor_discomfort_temperature": {
+            "name": "Unbehaglichkeitstemperatur außen"
+          }
+        }
       },
       "summer_comfort_available": {
         "name": "Sommerkomfort verfügbar"
       },
       "pcm_device_limit_reached": {
-        "name": "PCM-Gerätelimit erreicht"
+        "name": "PCM-Gerätelimit erreicht",
+        "state_attributes": {
+          "can_activate_pcm": {
+            "name": "PCM kann aktiviert werden"
+          },
+          "pcm_online": {
+            "name": "PCM online"
+          },
+          "pcm_status": {
+            "name": "PCM-Status",
+            "state": {
+              "fault_signal_lost": "Fehler: Signalverlust",
+              "faulted_grid_unavailable": "Fehler: Netz nicht verfügbar"
+            }
+          },
+          "pcm_version": {
+            "name": "PCM-Version"
+          }
+        }
+      },
+      "pcm_online": {
+        "name": "PCM online"
+      },
+      "can_activate_pcm": {
+        "name": "PCM kann aktiviert werden"
+      },
+      "rmb_follow_smart": {
+        "name": "RMB folgt dem Smart-Modus"
       },
       "smoke_alarm": {
-        "name": "Rauchalarm"
+        "name": "Rauchalarm",
+        "state_attributes": {
+          "alarm_sound_level": {
+            "name": "Alarmlautstärke"
+          },
+          "alarm_sound_mode": {
+            "name": "Alarmtonmodus"
+          },
+          "hush_duration": {
+            "name": "Alarmstummschaltdauer"
+          },
+          "led_brightness": {
+            "name": "LED-Helligkeit"
+          },
+          "life_time": {
+            "name": "Lebensdauer"
+          }
+        }
       },
       "heat_alarm": {
         "name": "Hitzealarm"
@@ -686,7 +1283,16 @@
         "name": "Geschlossen"
       },
       "active": {
-        "name": "Aktiv"
+        "name": "Aktiv",
+        "state_attributes": {
+          "type": {
+            "name": "Gerätetyp",
+            "state": {
+              "window": "Fenster",
+              "door": "Tür"
+            }
+          }
+        }
       },
       "boiler_ch_max_setpoint_read_write": {
         "name": "Maximaler Kessel-Heizsollwert Lesen/Schreiben"
@@ -738,59 +1344,480 @@
       },
       "hw_enabled": {
         "name": "Warmwasser aktiviert"
+      },
+      "is_dimmable_channel": {
+        "name": "{channel} Dimmbar"
+      },
+      "is_led_indicator_supported_channel": {
+        "name": "{channel} LED-Anzeige unterstützt"
+      },
+      "is_output_mode_supported_channel": {
+        "name": "{channel} Ausgangsmodus unterstützt"
+      },
+      "is_power_on_behaviour_supported_channel": {
+        "name": "{channel} Einschaltverhalten unterstützt"
       }
     },
     "sensor": {
+      "weather_temperature": {
+        "name": "Wettertemperatur"
+      },
+      "weather_next_day_2pm_temperature": {
+        "name": "Wettertemperatur am nächsten Tag um 14 Uhr"
+      },
       "signal": {
-        "name": "Signal"
+        "name": "Signal",
+        "state": {
+          "online": "Online",
+          "no_signal": "Kein Signal",
+          "poor": "Schwach",
+          "medium": "Mittel",
+          "good": "Gut",
+          "very_good": "Sehr gut"
+        },
+        "state_attributes": {
+          "active": {
+            "name": "Aktiv"
+          },
+          "alarm_sound_level": {
+            "name": "Alarmlautstärke"
+          },
+          "alarm_sound_mode": {
+            "name": "Alarmtonmodus"
+          },
+          "api_version": {
+            "name": "API-Version"
+          },
+          "can_activate_pcm": {
+            "name": "PCM kann aktiviert werden"
+          },
+          "controller_reception_lqi": {
+            "name": "Hub-LQI"
+          },
+          "controller_reception_percent": {
+            "name": "Controller-Empfang"
+          },
+          "controller_reception_rssi": {
+            "name": "Hub-RSSI"
+          },
+          "device_id": {
+            "name": "Geräte-ID"
+          },
+          "device_reception_lqi": {
+            "name": "Geräte-LQI"
+          },
+          "device_reception_percent": {
+            "name": "Geräteempfang"
+          },
+          "device_reception_rssi": {
+            "name": "Geräte-RSSI"
+          },
+          "displayed_signal_strength": {
+            "name": "Signalqualität",
+            "state": {
+              "online": "Online",
+              "no_signal": "Kein Signal",
+              "poor": "Schwach",
+              "medium": "Mittel",
+              "good": "Gut",
+              "very_good": "Sehr gut"
+            }
+          },
+          "enable_notification": {
+            "name": "Benachrichtigungen aktiviert"
+          },
+          "firmware": {
+            "name": "Firmwareversion"
+          },
+          "hardware_generation": {
+            "name": "Hardwaregeneration"
+          },
+          "hub_route": {
+            "name": "Hub-Route",
+            "state": {
+              "direct": "Direkt",
+              "repeater": "Repeater"
+            }
+          },
+          "humidity": {
+            "name": "Luftfeuchtigkeit"
+          },
+          "hush_duration": {
+            "name": "Alarmstummschaltdauer"
+          },
+          "indoor_discomfort_temperature": {
+            "name": "Unbehaglichkeitstemperatur innen"
+          },
+          "integration_version": {
+            "name": "Integrationsversion"
+          },
+          "interacts_with_room_climate": {
+            "name": "Beeinflusst die Raumklimaregelung"
+          },
+          "last_reset_reason": {
+            "name": "Grund des letzten Neustarts"
+          },
+          "led_brightness": {
+            "name": "LED-Helligkeit"
+          },
+          "life_time": {
+            "name": "Lebensdauer"
+          },
+          "model_identifier": {
+            "name": "Modellkennung"
+          },
+          "name": {
+            "name": "Name"
+          },
+          "node_id": {
+            "name": "Zigbee-Knoten-ID"
+          },
+          "outdoor_discomfort_temperature": {
+            "name": "Unbehaglichkeitstemperatur außen"
+          },
+          "output_type": {
+            "name": "Ausgangstyp",
+            "state": {
+              "relay": "Relais",
+              "pilot_wire": "Steuerleitung"
+            }
+          },
+          "parent_node_id": {
+            "name": "Übergeordnete Knoten-ID"
+          },
+          "pcm_device_limit_reached": {
+            "name": "PCM-Gerätelimit erreicht"
+          },
+          "pcm_online": {
+            "name": "PCM online"
+          },
+          "pcm_status": {
+            "name": "PCM-Status",
+            "state": {
+              "fault_signal_lost": "Fehler: Signalverlust",
+              "faulted_grid_unavailable": "Fehler: Netz nicht verfügbar"
+            }
+          },
+          "pcm_version": {
+            "name": "PCM-Version"
+          },
+          "product_identifier": {
+            "name": "Produktkennung"
+          },
+          "product_model": {
+            "name": "Referenz"
+          },
+          "product_type": {
+            "name": "Produkttyp"
+          },
+          "repeater": {
+            "name": "Repeater"
+          },
+          "rmb_follow_smart": {
+            "name": "RMB folgt dem Smart-Modus"
+          },
+          "serial_number": {
+            "name": "Seriennummer"
+          },
+          "summer_comfort_available": {
+            "name": "Sommerkomfort verfügbar"
+          },
+          "summer_comfort_enabled": {
+            "name": "Sommerkomfortmodus"
+          },
+          "summer_discomfort_prevention": {
+            "name": "Sommerliche Unbehaglichkeitsvermeidung"
+          },
+          "target_temperature": {
+            "name": "Zieltemperatur"
+          },
+          "temperature": {
+            "name": "Temperatur"
+          },
+          "type": {
+            "name": "Gerätetyp",
+            "state": {
+              "window": "Fenster",
+              "door": "Tür"
+            }
+          },
+          "uptime": {
+            "name": "Betriebszeit"
+          },
+          "uuid": {
+            "name": "UUID"
+          },
+          "vendor": {
+            "name": "Hersteller"
+          },
+          "wec_version": {
+            "name": "WEC-Version"
+          },
+          "wes_status_available": {
+            "name": "WES-Status verfügbar"
+          },
+          "wifi_ip": {
+            "name": "Hub-IP-Adresse"
+          },
+          "wifi_ssid": {
+            "name": "WLAN-Netzwerk"
+          },
+          "wifi_strength": {
+            "name": "Hub-WLAN-RSSI"
+          },
+          "wifi_strength_percent": {
+            "name": "Hub-WLAN-Qualität"
+          },
+          "zigbee_channel": {
+            "name": "Zigbee-Kanal"
+          }
+        }
       },
       "report_count": {
         "name": "Berichtsanzahl"
-      },
-      "signal_strength": {
-        "name": "Signalstärke"
-      },
-      "wifi_signal_strength": {
-        "name": "WLAN-Signalstärke"
       },
       "link_quality": {
         "name": "Verbindungsqualität"
       },
       "cloud": {
-        "name": "Cloud"
+        "name": "Cloud",
+        "state": {
+          "connected": "Verbunden",
+          "disconnected": "Getrennt"
+        }
       },
       "heating_operation_mode": {
-        "name": "Heizungsbetriebsart"
+        "name": "Heizungsbetriebsart",
+        "state": {
+          "normal": "Normal",
+          "away_mode": "Abwesenheitsmodus"
+        },
+        "state_attributes": {
+          "last_update_status": {
+            "name": "Status der letzten Aktualisierung",
+            "state": {
+              "success": "Erfolgreich",
+              "failed": "Fehlgeschlagen"
+            }
+          },
+          "last_updated": {
+            "name": "Zuletzt aktualisiert"
+          },
+          "minutes_since_last_update": {
+            "name": "Minuten seit letzter Aktualisierung"
+          }
+        }
       },
       "heating": {
         "name": "Heizung",
-        "state": {
-          "off": "Aus",
-          "on": "Ein"
+        "state_attributes": {
+          "ch_flow_temperature": {
+            "name": "Kesselvorlauftemperatur"
+          },
+          "ch_pressure_bar": {
+            "name": "Heizungsdruck"
+          },
+          "ch_return_temperature": {
+            "name": "Kesselrücklauftemperatur"
+          },
+          "heating_channel_name": {
+            "name": "Heizkanalname"
+          },
+          "hw_temperature": {
+            "name": "Warmwassertemperatur"
+          },
+          "is_smartvalve_preventing_demand": {
+            "name": "Heizanforderung durch Smart-Ventil blockiert"
+          },
+          "percentage_demand": {
+            "name": "Heizbedarf"
+          },
+          "relative_modulation_level": {
+            "name": "Relativer Modulationsgrad"
+          },
+          "room_ids": {
+            "name": "Raum-IDs"
+          }
         }
       },
       "heating_channel": {
         "name": "Heizkanal {channel}",
-        "state": {
-          "off": "Aus",
-          "on": "Ein"
+        "state_attributes": {
+          "ch_flow_temperature": {
+            "name": "Kesselvorlauftemperatur"
+          },
+          "ch_pressure_bar": {
+            "name": "Heizungsdruck"
+          },
+          "ch_return_temperature": {
+            "name": "Kesselrücklauftemperatur"
+          },
+          "heating_channel_name": {
+            "name": "Heizkanalname"
+          },
+          "hw_temperature": {
+            "name": "Warmwassertemperatur"
+          },
+          "is_smartvalve_preventing_demand": {
+            "name": "Heizanforderung durch Smart-Ventil blockiert"
+          },
+          "percentage_demand": {
+            "name": "Heizbedarf"
+          },
+          "relative_modulation_level": {
+            "name": "Relativer Modulationsgrad"
+          },
+          "room_ids": {
+            "name": "Raum-IDs"
+          }
         }
       },
       "hot_water": {
         "name": "Warmwasser",
-        "state": {
-          "off": "Aus",
-          "on": "Ein"
+        "state_attributes": {
+          "away_mode_supressed": {
+            "name": "Abwesenheitsmodus unterdrückt"
+          },
+          "boost_end": {
+            "name": "Boost-Endzeit"
+          },
+          "boost_time_remaining": {
+            "name": "Verbleibende Boost-Zeit"
+          },
+          "is_away_mode": {
+            "name": "Abwesenheitsmodus"
+          },
+          "is_boosted": {
+            "name": "Boost aktiv"
+          },
+          "is_override": {
+            "name": "Übersteuerung aktiv"
+          },
+          "next_day_change": {
+            "name": "Tag des nächsten Wechsels"
+          },
+          "next_schedule_change": {
+            "name": "Nächster Zeitplanwechsel"
+          },
+          "next_schedule_datetime": {
+            "name": "Datum und Uhrzeit des nächsten Wechsels"
+          },
+          "next_schedule_state": {
+            "name": "Nächster geplanter Zustand"
+          },
+          "schedule_id": {
+            "name": "Zeitplan-ID"
+          },
+          "schedule_name": {
+            "name": "Zeitplanname"
+          }
         }
       },
       "hot_water_operation_mode": {
-        "name": "Warmwasserbetriebsart"
+        "name": "Warmwasserbetriebsart",
+        "state": {
+          "manual": "Manuell",
+          "auto": "Automatisch",
+          "boost": "Boost",
+          "override": "Übersteuerung",
+          "away_mode": "Abwesenheitsmodus"
+        },
+        "state_attributes": {
+          "boost_time_remaining": {
+            "name": "Verbleibende Boost-Zeit"
+          }
+        }
+      },
+      "energy_tariff_daily_average": {
+        "name": "Durchschnittlicher täglicher Energiepreis",
+        "state_attributes": {
+          "currency": {
+            "name": "Währung"
+          },
+          "price_multiplier": {
+            "name": "Preismultiplikator"
+          }
+        }
+      },
+      "energy_tariff_daily_average_100_multiplier": {
+        "name": "Durchschnittlicher täglicher Energiepreis ×100",
+        "state_attributes": {
+          "currency": {
+            "name": "Währung"
+          },
+          "price_multiplier": {
+            "name": "Preismultiplikator"
+          }
+        }
+      },
+      "energy_tariff_current_price": {
+        "name": "Aktueller Energiepreis",
+        "state_attributes": {
+          "currency": {
+            "name": "Währung"
+          },
+          "price_multiplier": {
+            "name": "Preismultiplikator"
+          }
+        }
+      },
+      "energy_tariff_current_price_100_multiplier": {
+        "name": "Aktueller Energiepreis ×100",
+        "state_attributes": {
+          "currency": {
+            "name": "Währung"
+          },
+          "price_multiplier": {
+            "name": "Preismultiplikator"
+          }
+        }
+      },
+      "energy_tariff_forecast": {
+        "name": "Energiepreisprognose",
+        "unit_of_measurement": "Intervalle",
+        "state_attributes": {
+          "currency": {
+            "name": "Währung"
+          },
+          "intervals": {
+            "name": "Tarifintervalle"
+          },
+          "price_unit": {
+            "name": "Preiseinheit"
+          }
+        }
+      },
+      "energy_tariff_current_day": {
+        "name": "Energiepreise des aktuellen Tages",
+        "unit_of_measurement": "Intervalle",
+        "state_attributes": {
+          "currency": {
+            "name": "Währung"
+          },
+          "intervals": {
+            "name": "Tarifintervalle"
+          },
+          "price_unit": {
+            "name": "Preiseinheit"
+          }
+        }
       },
       "target_temperature": {
         "name": "Zieltemperatur"
       },
       "temperature_delta": {
-        "name": "Temperaturdelta"
+        "name": "Temperaturdelta",
+        "state_attributes": {
+          "difference_direction": {
+            "name": "Differenzberechnung",
+            "state": {
+              "external_minus_wiser": "Extern minus Wiser"
+            }
+          },
+          "external_temperature_sensor": {
+            "name": "Externer Temperatursensor"
+          }
+        }
       },
       "current_schedule_temperature": {
         "name": "Aktuelle Zeitplantemperatur"
@@ -799,7 +1826,148 @@
         "name": "Fußbodentemperatur"
       },
       "boiler_flow_temperature": {
-        "name": "Kesselvorlauftemperatur"
+        "name": "Kesselvorlauftemperatur",
+        "state_attributes": {
+          "boiler_ch_max_setpoint_read_write": {
+            "name": "Maximaler Kessel-Heizsollwert Lesen/Schreiben"
+          },
+          "boiler_ch_max_setpoint_transfer_enable": {
+            "name": "Übertragung des maximalen Kessel-Heizsollwerts aktiviert"
+          },
+          "boiler_ch_setpoint": {
+            "name": "Kessel-Heizsollwert"
+          },
+          "boiler_ch_setpoint_lower_bound": {
+            "name": "Untere Grenze des Kessel-Heizsollwerts"
+          },
+          "boiler_ch_setpoint_upper_bound": {
+            "name": "Obere Grenze des Kessel-Heizsollwerts"
+          },
+          "boiler_exhaust_temperature": {
+            "name": "Kessel-Abgastemperatur"
+          },
+          "boiler_fault": {
+            "name": "Kesselstörung"
+          },
+          "boiler_hw_setpoint": {
+            "name": "Kessel-Warmwassersollwert"
+          },
+          "boiler_hw_setpoint_lower_bound": {
+            "name": "Untere Grenze des Kessel-Warmwassersollwerts"
+          },
+          "boiler_hw_setpoint_read_write": {
+            "name": "Kessel-Warmwassersollwert Lesen/Schreiben"
+          },
+          "boiler_hw_setpoint_transfer_enable": {
+            "name": "Übertragung des Kessel-Warmwassersollwerts aktiviert"
+          },
+          "boiler_hw_setpoint_upper_bound": {
+            "name": "Obere Grenze des Kessel-Warmwassersollwerts"
+          },
+          "central_heating_2_active": {
+            "name": "Zentralheizung 2 aktiv"
+          },
+          "central_heating_active": {
+            "name": "Zentralheizung aktiv"
+          },
+          "ch1_flow_enabled": {
+            "name": "Heizungsvorlauf 1 aktiviert"
+          },
+          "ch1_flow_setpoint": {
+            "name": "Sollwert Heizungsvorlauf 1"
+          },
+          "ch2_flow_enabled": {
+            "name": "Heizungsvorlauf 2 aktiviert"
+          },
+          "ch2_flow_setpoint": {
+            "name": "Sollwert Heizungsvorlauf 2"
+          },
+          "ch_flow_active_lower_setpoint": {
+            "name": "Aktive untere Grenze des Heizungsvorlaufs"
+          },
+          "ch_flow_active_upper_setpoint": {
+            "name": "Aktive obere Grenze des Heizungsvorlaufs"
+          },
+          "ch_flow_temperature": {
+            "name": "Kesselvorlauftemperatur"
+          },
+          "ch_pressure_bar": {
+            "name": "Heizungsdruck"
+          },
+          "ch_return_temperature": {
+            "name": "Kesselrücklauftemperatur"
+          },
+          "connection_status": {
+            "name": "Verbindungsstatus",
+            "state": {
+              "connected": "Verbunden",
+              "disconnected": "Getrennt"
+            }
+          },
+          "cooling_active": {
+            "name": "Kühlung aktiv"
+          },
+          "coprocessor_update_status": {
+            "name": "OpenTherm-Coprozessor-Aktualisierungsstatus",
+            "state": {
+              "success": "Erfolgreich"
+            }
+          },
+          "coprocessor_version": {
+            "name": "OpenTherm-Coprozessor-Version"
+          },
+          "delta_t": {
+            "name": "Delta-T"
+          },
+          "diagnostic_event": {
+            "name": "Diagnoseereignis"
+          },
+          "estimated_boiler_output": {
+            "name": "Geschätzte Kesselleistung"
+          },
+          "flame_active": {
+            "name": "Flamme aktiv"
+          },
+          "hot_water_active": {
+            "name": "Warmwasser aktiv"
+          },
+          "hw_enabled": {
+            "name": "Warmwasser aktiviert"
+          },
+          "hw_flow_rate": {
+            "name": "Warmwasser-Durchfluss"
+          },
+          "hw_flow_setpoint": {
+            "name": "Warmwasser-Vorlaufsolltemperatur"
+          },
+          "hw_temperature": {
+            "name": "Warmwassertemperatur"
+          },
+          "maximum_capacity_kw": {
+            "name": "Maximale Kesselleistung"
+          },
+          "minimum_modulation_level": {
+            "name": "Minimale Modulationsstufe"
+          },
+          "operating_mode": {
+            "name": "Betriebsmodus"
+          },
+          "relative_modulation_level": {
+            "name": "Relativer Modulationsgrad"
+          },
+          "room_setpoint": {
+            "name": "Raumsollwert"
+          },
+          "room_temperature": {
+            "name": "Raumtemperatur"
+          },
+          "slave_status": {
+            "name": "OpenTherm-Slave-Status"
+          },
+          "tracked_room_id": {
+            "name": "ID des überwachten Raums"
+          }
+        }
       },
       "boiler_return_temperature": {
         "name": "Kesselrücklauftemperatur"
@@ -844,10 +2012,17 @@
         "name": "Heizungsdruck"
       },
       "connection_status": {
-        "name": "Verbindungsstatus"
+        "name": "Verbindungsstatus",
+        "state": {
+          "connected": "Verbunden",
+          "disconnected": "Getrennt"
+        }
       },
       "coprocessor_update_status": {
-        "name": "OpenTherm-Coprozessor-Aktualisierungsstatus"
+        "name": "OpenTherm-Coprozessor-Aktualisierungsstatus",
+        "state": {
+          "success": "Erfolgreich"
+        }
       },
       "coprocessor_version": {
         "name": "OpenTherm-Coprozessor-Version"
@@ -910,7 +2085,503 @@
         "name": "Empfangene Energie"
       },
       "equipment_power": {
-        "name": "Gerät"
+        "name": "Gerät",
+        "state_attributes": {
+          "active_power": {
+            "name": "Wirkleistung"
+          },
+          "available_control_states": {
+            "name": "Verfügbare Steuerzustände",
+            "state": {
+              "self_management": "Selbstverwaltung",
+              "consumption_force_off": "Verbrauch zwangsweise aus"
+            }
+          },
+          "cable_stated_power": {
+            "name": "Kabelnennleistung"
+          },
+          "can_be_scheduled": {
+            "name": "Zeitplanung unterstützt"
+          },
+          "cloud_managed": {
+            "name": "Cloudverwaltet"
+          },
+          "controllable": {
+            "name": "Steuerbar"
+          },
+          "current_control_mode": {
+            "name": "Aktueller Steuermodus",
+            "state": {
+              "self_management": "Selbstverwaltung",
+              "consumption_force_off": "Verbrauch zwangsweise aus"
+            }
+          },
+          "device_type": {
+            "name": "Gerätetyp"
+          },
+          "direction": {
+            "name": "Energieflussrichtung"
+          },
+          "energy": {
+            "name": "Gesamtenergie"
+          },
+          "energy_delivered": {
+            "name": "Gelieferte Energie"
+          },
+          "energy_export": {
+            "name": "Energieexport"
+          },
+          "energy_received": {
+            "name": "Empfangene Energie"
+          },
+          "equipment_device_id": {
+            "name": "Geräte-ID der Ausstattung"
+          },
+          "equipment_id": {
+            "name": "Ausstattungs-ID"
+          },
+          "equipment_name": {
+            "name": "Ausstattungsname"
+          },
+          "equipment_uuid": {
+            "name": "Ausstattungs-UUID"
+          },
+          "family": {
+            "name": "Ausstattungsfamilie"
+          },
+          "fault_status": {
+            "name": "Fehlerstatus"
+          },
+          "functional_control_mode": {
+            "name": "Funktionaler Steuermodus"
+          },
+          "grid_limit": {
+            "name": "Netzgrenze"
+          },
+          "grid_limit_uom": {
+            "name": "Einheit der Netzgrenze"
+          },
+          "installation_type": {
+            "name": "Installationsart"
+          },
+          "load_setpoint_command_prio": {
+            "name": "Prioritätslastsollwert"
+          },
+          "load_shedding_status": {
+            "name": "Lastabwurfstatus"
+          },
+          "load_state_command_optimized": {
+            "name": "Optimierter Lastbefehl"
+          },
+          "load_state_command_prio": {
+            "name": "Prioritätslastbefehl"
+          },
+          "load_state_status": {
+            "name": "Lastzustand"
+          },
+          "monitored": {
+            "name": "Überwacht"
+          },
+          "number_of_phases": {
+            "name": "Phasenanzahl"
+          },
+          "onoff_cost_schedule_supported": {
+            "name": "Kostenbasierter Ein/Aus-Zeitplan unterstützt"
+          },
+          "onoff_green_schedule_supported": {
+            "name": "Erneuerbarenbasierter Ein/Aus-Zeitplan unterstützt"
+          },
+          "operating_status": {
+            "name": "Betriebsstatus"
+          },
+          "overview_schedule_id": {
+            "name": "ID des Übersichtszeitplans"
+          },
+          "pcm_mode": {
+            "name": "PCM-Modus"
+          },
+          "pcm_priority": {
+            "name": "PCM-Priorität"
+          },
+          "pcm_supported": {
+            "name": "PCM unterstützt"
+          },
+          "product_identifier": {
+            "name": "Produktkennung"
+          },
+          "rms_current": {
+            "name": "Effektivstrom"
+          },
+          "rms_voltage": {
+            "name": "Effektivspannung"
+          },
+          "self_consumption": {
+            "name": "Eigenverbrauch"
+          },
+          "smart_compatible": {
+            "name": "Mit intelligenter Steuerung kompatibel"
+          },
+          "smart_supported": {
+            "name": "Intelligente Steuerung unterstützt"
+          },
+          "stated_power": {
+            "name": "Nennleistung"
+          },
+          "total_active_power": {
+            "name": "Gesamtwirkleistung"
+          }
+        }
+      },
+      "battery": {
+        "state_attributes": {
+          "battery_level": {
+            "name": "Batteriezustand",
+            "state": {
+              "normal": "Normal",
+              "two_thirds": "⅔",
+              "one_third": "⅓",
+              "low": "Niedrig"
+            }
+          },
+          "battery_voltage": {
+            "name": "Batteriespannung"
+          }
+        }
+      }
+    },
+    "cover": {
+      "shutter": {
+        "state_attributes": {
+          "control_source": {
+            "name": "Steuerungsquelle",
+            "state": {
+              "from_seasonal_comfort": "Saisonaler Komfort",
+              "from_summer_comfort": "Sommerkomfort",
+              "from_schedule": "Zeitplan",
+              "from_manual": "Manuelle Steuerung",
+              "from_override": "Übersteuerung",
+              "from_boost": "Boost",
+              "from_away_mode": "Abwesendmodus"
+            }
+          },
+          "manual_lift": {
+            "name": "Manuelle Position"
+          },
+          "target_lift": {
+            "name": "Zielposition"
+          },
+          "scheduled_lift": {
+            "name": "Geplante Position"
+          },
+          "manual_tilt": {
+            "name": "Manuelle Neigung"
+          },
+          "target_tilt": {
+            "name": "Zielneigung"
+          },
+          "schedule_id": {
+            "name": "Zeitplan-ID"
+          },
+          "schedule_name": {
+            "name": "Zeitplanname"
+          },
+          "next_day_change": {
+            "name": "Tag des nächsten Wechsels"
+          },
+          "next_schedule_change": {
+            "name": "Nächster Zeitplanwechsel"
+          },
+          "next_schedule_datetime": {
+            "name": "Datum und Uhrzeit des nächsten Wechsels"
+          },
+          "next_schedule_state": {
+            "name": "Nächster geplanter Zustand"
+          },
+          "respect_summer_comfort": {
+            "name": "Sommerkomfort berücksichtigen"
+          },
+          "summer_comfort_lift": {
+            "name": "Sommer-Zielposition"
+          },
+          "summer_comfort_tilt": {
+            "name": "Sommer-Ziellamellenstellung"
+          },
+          "away_mode_action": {
+            "name": "Aktion bei Abwesenheit",
+            "state": {
+              "close": "Schließen",
+              "no_change": "Unverändert"
+            }
+          },
+          "current_lift": {
+            "name": "Aktuelle Position"
+          },
+          "current_state": {
+            "name": "Aktueller Zustand",
+            "state": {
+              "open": "Geöffnet",
+              "closed": "Geschlossen",
+              "middle": "Teilweise geöffnet"
+            }
+          },
+          "current_tilt": {
+            "name": "Aktuelle Lamellenposition"
+          },
+          "device_id": {
+            "name": "Geräte-ID"
+          },
+          "endpoint": {
+            "name": "Zigbee-Endpunkt"
+          },
+          "firmware": {
+            "name": "Firmwareversion"
+          },
+          "is_closed": {
+            "name": "Geschlossen"
+          },
+          "is_lift_position_supported": {
+            "name": "Positionssteuerung unterstützt"
+          },
+          "is_open": {
+            "name": "Offen"
+          },
+          "is_tilt_supported": {
+            "name": "Neigung unterstützt"
+          },
+          "lift_close_time": {
+            "name": "Schließfahrzeit"
+          },
+          "lift_movement": {
+            "name": "Behangbewegung",
+            "state": {
+              "stopped": "Gestoppt",
+              "opening": "Wird geöffnet",
+              "closing": "Wird geschlossen",
+              "increasing": "Steigend",
+              "decreasing": "Sinkend"
+            }
+          },
+          "lift_open_time": {
+            "name": "Öffnungsfahrzeit"
+          },
+          "mode": {
+            "name": "Betriebsmodus",
+            "state": {
+              "manual": "Manuell",
+              "auto": "Automatisch"
+            }
+          },
+          "model": {
+            "name": "Modell"
+          },
+          "name": {
+            "name": "Name"
+          },
+          "product_identifier": {
+            "name": "Produktkennung"
+          },
+          "product_model": {
+            "name": "Referenz"
+          },
+          "product_type": {
+            "name": "Produkttyp"
+          },
+          "room": {
+            "name": "Raum"
+          },
+          "serial_number": {
+            "name": "Seriennummer"
+          },
+          "shutter_id": {
+            "name": "Rollladen-ID"
+          },
+          "tilt_angle_closed": {
+            "name": "Lamellenwinkel geschlossen"
+          },
+          "tilt_angle_open": {
+            "name": "Lamellenwinkel geöffnet"
+          },
+          "tilt_movement": {
+            "name": "Lamellenbewegung",
+            "state": {
+              "stopped": "Gestoppt",
+              "opening": "Wird geöffnet",
+              "closing": "Wird geschlossen",
+              "increasing": "Steigend",
+              "decreasing": "Sinkend"
+            }
+          },
+          "tilt_time": {
+            "name": "Lamellenfahrzeit"
+          },
+          "type": {
+            "name": "Gerätetyp"
+          },
+          "uuid": {
+            "name": "UUID"
+          },
+          "vendor": {
+            "name": "Hersteller"
+          }
+        }
+      }
+    },
+    "light": {
+      "light": {
+        "state_attributes": {
+          "away_mode_action": {
+            "name": "Aktion bei Abwesenheit",
+            "state": {
+              "off": "Aus",
+              "no_change": "Unverändert"
+            }
+          },
+          "control_source": {
+            "name": "Steuerungsquelle",
+            "state": {
+              "from_seasonal_comfort": "Saisonaler Komfort",
+              "from_summer_comfort": "Sommerkomfort",
+              "from_schedule": "Zeitplan",
+              "from_manual": "Manuelle Steuerung",
+              "from_override": "Übersteuerung",
+              "from_boost": "Boost",
+              "from_away_mode": "Abwesendmodus"
+            }
+          },
+          "current_level": {
+            "name": "Aktueller Pegel"
+          },
+          "current_percentage": {
+            "name": "Aktuelle Helligkeit"
+          },
+          "current_state": {
+            "name": "Aktueller Zustand"
+          },
+          "device_id": {
+            "name": "Geräte-ID"
+          },
+          "endpoint": {
+            "name": "Zigbee-Endpunkt"
+          },
+          "firmware": {
+            "name": "Firmwareversion"
+          },
+          "is_dimmable": {
+            "name": "Dimmbar"
+          },
+          "is_led_indicator_supported": {
+            "name": "LED-Anzeige unterstützt"
+          },
+          "is_output_mode_supported": {
+            "name": "Ausgangsmodus unterstützt"
+          },
+          "is_power_on_behaviour_supported": {
+            "name": "Einschaltverhalten unterstützt"
+          },
+          "led_indicator": {
+            "name": "LED-Anzeige",
+            "state": {
+              "reverse_with_load": "Entgegengesetzt zur Last",
+              "consistent_with_load": "Last folgen",
+              "always_on": "Immer an",
+              "always_off": "Immer aus",
+              "off_after_2s": "Nach 2 Sekunden aus"
+            }
+          },
+          "manual_level": {
+            "name": "Manueller Pegel"
+          },
+          "mode": {
+            "name": "Betriebsmodus",
+            "state": {
+              "manual": "Manuell",
+              "auto": "Automatisch"
+            }
+          },
+          "model": {
+            "name": "Modell"
+          },
+          "name": {
+            "name": "Name"
+          },
+          "next_day_change": {
+            "name": "Tag des nächsten Wechsels"
+          },
+          "next_schedule_change": {
+            "name": "Nächster Zeitplanwechsel"
+          },
+          "next_schedule_datetime": {
+            "name": "Datum und Uhrzeit des nächsten Wechsels"
+          },
+          "next_schedule_percentage": {
+            "name": "Nächste geplante Helligkeit"
+          },
+          "next_schedule_state": {
+            "name": "Nächster geplanter Zustand"
+          },
+          "output_mode": {
+            "name": "Ausgangsmodus",
+            "state": {
+              "auto": "Automatisch",
+              "rl_led": "RL-LED-Modus"
+            }
+          },
+          "output_range_max": {
+            "name": "Maximaler Ausgangspegel"
+          },
+          "output_range_min": {
+            "name": "Minimaler Ausgangspegel"
+          },
+          "override_level": {
+            "name": "Übersteuerungspegel"
+          },
+          "power_on_behaviour": {
+            "name": "Einschaltverhalten",
+            "state": {
+              "last_brightness": "Letzte Helligkeit",
+              "specified_brightness": "Festgelegte Helligkeit"
+            }
+          },
+          "power_on_level": {
+            "name": "Einschaltniveau"
+          },
+          "product_identifier": {
+            "name": "Produktkennung"
+          },
+          "product_model": {
+            "name": "Referenz"
+          },
+          "product_type": {
+            "name": "Produkttyp"
+          },
+          "room": {
+            "name": "Raum"
+          },
+          "schedule_id": {
+            "name": "Zeitplan-ID"
+          },
+          "schedule_name": {
+            "name": "Zeitplanname"
+          },
+          "scheduled_percentage": {
+            "name": "Geplante Helligkeit"
+          },
+          "serial_number": {
+            "name": "Seriennummer"
+          },
+          "target_percentage": {
+            "name": "Zielhelligkeit"
+          },
+          "target_state": {
+            "name": "Zielzustand"
+          },
+          "type": {
+            "name": "Gerätetyp"
+          },
+          "uuid": {
+            "name": "UUID"
+          }
+        }
       }
     }
   },

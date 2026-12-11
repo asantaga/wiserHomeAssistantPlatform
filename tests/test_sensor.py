@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+from attribute_test_helpers import load_attribute_helpers
 import importlib.util
 import json
 from pathlib import Path
@@ -10,6 +11,7 @@ import sys
 from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import Mock, patch
+from uuid import UUID, uuid5
 
 
 SOURCE_PATH = Path(__file__).parents[1] / "custom_components/wiser/sensor.py"
@@ -74,7 +76,11 @@ def _load_sensor_module() -> ModuleType:
         UnitOfVolumeFlowRate=SimpleNamespace(LITERS_PER_MINUTE="L/min"),
     )
     _module("homeassistant.core", HomeAssistant=object, callback=lambda func: func)
-    entity_registry = _module("homeassistant.helpers.entity_registry")
+    entity_registry = _module(
+        "homeassistant.helpers.entity_registry",
+        async_get=lambda _hass: SimpleNamespace(async_get_entity_id=lambda *_args: None),
+        RegistryEntryDisabler=SimpleNamespace(INTEGRATION="integration"),
+    )
     _module("homeassistant.helpers", entity_registry=entity_registry)
 
     class CoordinatorEntity:
@@ -90,7 +96,7 @@ def _load_sensor_module() -> ModuleType:
     )
 
     package = _module("wiser")
-    package.__path__ = []
+    package.__path__ = [str(SOURCE_PATH.parent)]
     _module(
         "wiser.const",
         DATA="data",
@@ -109,6 +115,7 @@ def _load_sensor_module() -> ModuleType:
     )
     _module(
         "wiser.helpers",
+        **load_attribute_helpers(),
         active_wiser_rooms=lambda data: [
             room
             for room in data.wiserhub.rooms.all
@@ -126,7 +133,7 @@ def _load_sensor_module() -> ModuleType:
         get_hub_via_device_info=lambda _data: {},
         get_legacy_unique_id=lambda *_args: "legacy-unique-id",
         get_light_binary_sensor_unique_id=lambda *_args: "light-binary-sensor-id",
-        get_light_entity_name=lambda _data, _light, entity_name: entity_name,
+        get_light_translation_context=lambda _data, _light, key: (key, {}),
         get_physical_entity_unique_id=lambda _data, domain, device_id, entity_type: (
             f"physical-{domain}-{device_id}-{entity_type}"
         ),
@@ -287,6 +294,21 @@ def _load_sensor_module() -> ModuleType:
         ),
     )
 
+    optional_spec = importlib.util.spec_from_file_location(
+        "wiser.optional_entities", SOURCE_PATH.parent / "optional_entities.py"
+    )
+    optional_entities = importlib.util.module_from_spec(optional_spec)
+    sys.modules[optional_spec.name] = optional_entities
+    optional_spec.loader.exec_module(optional_entities)
+
+    # Load the real tariff serializer rather than replacing currency/interval logic.
+    tariff_spec = importlib.util.spec_from_file_location(
+        "wiser.tariffs", SOURCE_PATH.parent / "tariffs.py"
+    )
+    tariffs = importlib.util.module_from_spec(tariff_spec)
+    sys.modules[tariff_spec.name] = tariffs
+    tariff_spec.loader.exec_module(tariffs)
+
     # Load the real shared circuit-state logic so the sensor tests exercise it.
     circuit_spec = importlib.util.spec_from_file_location(
         "wiser.circuit_state", SOURCE_PATH.parent / "circuit_state.py"
@@ -322,6 +344,7 @@ def _load_binary_sensor_module() -> ModuleType:
             OPENING="opening",
             WINDOW="window",
             DOOR="door",
+            CONNECTIVITY="connectivity",
             RUNNING="running",
         ),
         BinarySensorEntity=BinarySensorEntity,
@@ -363,7 +386,7 @@ class WiserSummerComfortSetupTest(unittest.TestCase):
                 "_supports_summer_comfort_available",
                 "_supports_pcm_binary_sensor",
                 "_requires_v2_entity_cleanup",
-                "_remove_unsupported_v2_entities",
+                "_disable_unsupported_v2_entities",
             }
         ]
         cls.registry = Mock()
@@ -373,7 +396,7 @@ class WiserSummerComfortSetupTest(unittest.TestCase):
             "DOMAIN": "wiser",
             "HomeAssistant": object,
             "TEXT_UNKNOWN": "Unknown",
-            "er": SimpleNamespace(async_get=lambda _hass: cls.registry),
+            "er": SimpleNamespace(async_get=lambda _hass: cls.registry, RegistryEntryDisabler=SimpleNamespace(INTEGRATION="integration")),
             "get_legacy_unique_id": cls.get_legacy_unique_id,
             "get_uuid_unique_id": cls.get_uuid_unique_id,
         }
@@ -396,7 +419,7 @@ class WiserSummerComfortSetupTest(unittest.TestCase):
             namespace["_requires_v2_entity_cleanup"]
         )
         cls.remove_unsupported_entities = staticmethod(
-            namespace["_remove_unsupported_v2_entities"]
+            namespace["_disable_unsupported_v2_entities"]
         )
 
     def setUp(self) -> None:
@@ -470,10 +493,10 @@ class WiserSummerComfortSetupTest(unittest.TestCase):
         self.assertFalse(self.requires_cleanup(SimpleNamespace(hub_version=2)))
         self.assertFalse(self.requires_cleanup(SimpleNamespace(hub_version=3)))
 
-    def test_cleanup_removes_owned_migrated_entity(self) -> None:
+    def test_cleanup_disables_owned_migrated_entity(self) -> None:
         self.registry.async_get_entity_id.return_value = "binary_sensor.pcm_limit"
         self.registry.async_get.return_value = SimpleNamespace(
-            config_entry_id="entry-id"
+            config_entry_id="entry-id", disabled_by=None
         )
         data = SimpleNamespace(
             wiserhub=SimpleNamespace(system=SimpleNamespace(name="WiserHeat123456"))
@@ -493,9 +516,10 @@ class WiserSummerComfortSetupTest(unittest.TestCase):
         self.registry.async_get_entity_id.assert_called_once_with(
             "binary_sensor", "wiser", "uuid-unique-id"
         )
-        self.registry.async_remove.assert_called_once_with(
-            "binary_sensor.pcm_limit"
+        self.registry.async_update_entity.assert_called_once_with(
+            "binary_sensor.pcm_limit", disabled_by="integration"
         )
+        self.registry.async_remove.assert_not_called()
 
     def test_cleanup_keeps_entity_owned_by_another_entry(self) -> None:
         self.registry.async_get_entity_id.return_value = "binary_sensor.pcm_limit"
@@ -552,23 +576,12 @@ class WiserSummerComfortSetupTest(unittest.TestCase):
             comfort_calls,
         )
 
-        pcm_guard = guard_for("_supports_pcm_binary_sensor")
-        pcm_calls = {
-            node.func.id
-            for node in ast.walk(pcm_guard)
-            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
-        }
-        self.assertIn(
-            "WiserPCMDeviceLimitReached",
-            pcm_calls,
-        )
-
         cleanup_call = next(
             node
             for node in ast.walk(setup)
             if isinstance(node, ast.Call)
             and isinstance(node.func, ast.Name)
-            and node.func.id == "_remove_unsupported_v2_entities"
+            and node.func.id == "_disable_unsupported_v2_entities"
         )
         self.assertIsNotNone(cleanup_call)
 
@@ -631,6 +644,182 @@ class WiserSystemBinarySensorUpdateTest(unittest.TestCase):
 
         self.assertIsNone(self.sensor._state)
         self.sensor.async_write_ha_state.assert_called_once_with()
+
+
+class WiserSystemBinarySensorIdentityTest(unittest.TestCase):
+    """Keep registered system sensor identities and cleanup in agreement."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.module = _load_binary_sensor_module()
+        tree = ast.parse((SOURCE_PATH.parent / "helpers.py").read_text())
+        names = {"get_legacy_unique_id", "get_uuid_unique_id", "get_unique_id"}
+        nodes = [
+            node for node in tree.body
+            if (isinstance(node, ast.FunctionDef) and node.name in names)
+            or (isinstance(node, ast.Assign) and any(
+                isinstance(target, ast.Name)
+                and target.id == "ENTITY_UNIQUE_ID_NAMESPACE"
+                for target in node.targets
+            ))
+        ]
+        namespace = {"UUID": UUID, "uuid5": uuid5}
+        exec(
+            compile(ast.Module(body=nodes, type_ignores=[]), "helpers.py", "exec"),
+            namespace,
+        )
+        cls.id_helpers = {name: namespace[name] for name in names}
+
+    def setUp(self):
+        self.data = SimpleNamespace(wiserhub=SimpleNamespace(
+            system=SimpleNamespace(name="WiserHeat123456")
+        ))
+
+    def test_existing_system_entities_keep_registered_unique_ids(self):
+        historical_ids = {
+            "Summer Comfort Available": "ef80e3d2-a08a-58bb-b77e-98d85618827e",
+            "Summer Discomfort Prevention": "5161f541-8f7a-512e-9d51-64e9006321b3",
+            "PCM Device Limit Reached": "d19df309-d7a4-50e2-a8b0-e43ea9eaa82d",
+        }
+        with patch.multiple(self.module, **self.id_helpers):
+            for sensor_type, expected in historical_ids.items():
+                with self.subTest(sensor_type=sensor_type):
+                    entity = object.__new__(self.module.SystemBinarySensor)
+                    entity._data = self.data
+                    entity._sensor_type = sensor_type
+                    self.assertEqual(entity.unique_id, expected)
+
+    def test_cleanup_finds_ids_generated_by_all_system_sensor_types(self):
+        labels = (
+            "Summer Comfort Available", "Summer Discomfort Prevention",
+            "PCM Device Limit Reached", "PCM Online", "Can Activate PCM",
+            "RMB Follow Smart",
+        )
+        registry = Mock()
+        registry.async_get.return_value = SimpleNamespace(config_entry_id="entry", disabled_by=None)
+        with patch.multiple(self.module, **self.id_helpers):
+            entries = {}
+            for index, label in enumerate(labels):
+                entity = object.__new__(self.module.SystemBinarySensor)
+                entity._data = self.data
+                entity._sensor_type = label
+                entries[entity.unique_id] = f"binary_sensor.system_{index}"
+            registry.async_get_entity_id.side_effect = (
+                lambda domain, platform, unique_id: entries.get(unique_id)
+            )
+            with patch.object(
+                self.module.er, "async_get", return_value=registry, create=True
+            ):
+                self.module._disable_unsupported_v2_entities(
+                    object(), "entry", self.data, labels
+                )
+        self.assertEqual(
+            {item.args[0] for item in registry.async_update_entity.call_args_list},
+            set(entries.values()),
+        )
+
+
+class WiserEnergyManagementEntityTest(unittest.IsolatedAsyncioTestCase):
+    """Exercise setup and state updates for the energy management entities."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.module = _load_binary_sensor_module()
+
+    def setUp(self):
+        self.data = SimpleNamespace(
+            hub_version=2,
+            last_update_success=True, async_add_listener=Mock(return_value=Mock()),
+            wiserhub=SimpleNamespace(
+                system=SimpleNamespace(
+                    name="WiserHeat123456", opentherm=None, pcm_version="1.0",
+                    pcm_online=False, can_activate_pcm=False,
+                    rmb_follow_smart=False,
+                ),
+                heating_channels=None, hotwater=None,
+                rooms=SimpleNamespace(all=[]),
+                devices=SimpleNamespace(
+                    all=[], smokealarms=SimpleNamespace(all=[]),
+                    lights=SimpleNamespace(all=[]), shutters=SimpleNamespace(all=[]),
+                    binary_sensor=SimpleNamespace(all=[]),
+                ),
+            ),
+        )
+
+    async def test_setup_adds_false_values_on_v2_and_future_hubs(self):
+        for generation in (2, 3):
+            with self.subTest(generation=generation):
+                self.data.hub_version = generation
+                hass = SimpleNamespace(data={"wiser": {"entry": {"data": self.data}}})
+                entry = SimpleNamespace(entry_id="entry", options={}, data={}, async_on_unload=Mock())
+                add_entities = Mock()
+                await self.module.async_setup_entry(hass, entry, add_entities)
+                entities, update = add_entities.call_args.args
+                self.assertTrue(update)
+                self.assertEqual(
+                    {entity._attr_translation_key for entity in entities},
+                    {"pcm_device_limit_reached", "pcm_online", "can_activate_pcm", "rmb_follow_smart"},
+                )
+                self.assertEqual(
+                    {entity._attr_translation_key for entity in entities if entity._attr_entity_registry_enabled_default},
+                    {"pcm_online", "can_activate_pcm", "rmb_follow_smart"},
+                )
+
+    async def test_setup_disables_properties_absent_from_api(self):
+        self.data.wiserhub.system = SimpleNamespace(name="WiserHeat123456")
+        hass = SimpleNamespace(data={"wiser": {"entry": {"data": self.data}}})
+        entry = SimpleNamespace(entry_id="entry", options={}, data={}, async_on_unload=Mock())
+        add_entities = Mock()
+        await self.module.async_setup_entry(hass, entry, add_entities)
+        self.assertEqual(len(add_entities.call_args.args[0]), 4)
+        self.assertTrue(all(not entity._attr_entity_registry_enabled_default for entity in add_entities.call_args.args[0]))
+
+    async def test_v1_setup_skips_v2_sensors_and_checks_owned_registry_entries(self):
+        self.data.hub_version = 1
+        hass = SimpleNamespace(data={"wiser": {"entry": {"data": self.data}}})
+        entry = SimpleNamespace(entry_id="entry", options={}, data={}, async_on_unload=Mock())
+        add_entities = Mock()
+        registry = Mock()
+        registry.async_get_entity_id.return_value = None
+        with patch.object(self.module.er, "async_get", return_value=registry, create=True):
+            await self.module.async_setup_entry(hass, entry, add_entities)
+        self.assertEqual(len(add_entities.call_args.args[0]), 4)
+        self.assertTrue(all(not entity._attr_entity_registry_enabled_default for entity in add_entities.call_args.args[0]))
+        self.assertEqual(registry.async_get_entity_id.call_count, 6)
+        registry.async_remove.assert_not_called()
+
+    async def test_new_entities_follow_replaced_system_and_missing_values(self):
+        cases = (
+            (self.module.WiserPCMOnline, "PCM Online", "pcm_online"),
+            (self.module.WiserCanActivatePCM, "Can Activate PCM", "can_activate_pcm"),
+            (self.module.WiserRMBFollowSmart, "RMB Follow Smart", "rmb_follow_smart"),
+        )
+        for entity_type, label, attribute in cases:
+            with self.subTest(label=label):
+                self.data.wiserhub.system = SimpleNamespace(
+                    name="WiserHeat123456", **{attribute: False}
+                )
+                entity = entity_type(self.data, 0, label)
+                self.assertFalse(entity.is_on)
+                entity.async_write_ha_state = Mock()
+                for value in (True, False, None):
+                    self.data.wiserhub.system = SimpleNamespace(
+                        name="WiserHeat123456", **{attribute: value}
+                    )
+                    entity._handle_coordinator_update()
+                    self.assertIs(entity.is_on, value)
+                self.data.wiserhub.system = SimpleNamespace(name="WiserHeat123456")
+                entity._handle_coordinator_update()
+                self.assertIsNone(entity.is_on)
+                self.assertEqual(entity.async_write_ha_state.call_count, 4)
+
+    async def test_capability_flags_do_not_advertise_power_detection(self):
+        for entity_type in (self.module.WiserCanActivatePCM, self.module.WiserRMBFollowSmart):
+            self.assertIsNone(getattr(entity_type, "_attr_device_class", None))
+        self.assertEqual(self.module.WiserPCMOnline._attr_device_class, "connectivity")
+        icons = json.loads((SOURCE_PATH.parent / "icons.json").read_text())
+        for key in ("can_activate_pcm", "rmb_follow_smart"):
+            self.assertTrue(icons["entity"]["binary_sensor"][key]["default"])
 
 
 class WiserRoomScheduledSetpointSensorTest(unittest.TestCase):
@@ -941,7 +1130,7 @@ class WiserDeviceSignalSensorNameTest(unittest.TestCase):
         attributes = sensor.extra_state_attributes
         self.assertEqual(
             attributes["available_control_states"],
-            ["selfManagement", "consumptionForceOff"],
+            ["self_management", "consumption_force_off"],
         )
         self.assertEqual(attributes["overview_schedule_id"], 12)
         self.assertEqual(attributes["stated_power"], 3600)
@@ -1113,7 +1302,7 @@ class WiserDeviceSignalSensorNameTest(unittest.TestCase):
         attributes = sensor.extra_state_attributes
 
         self.assertIsNone(attributes["grid_limit"])
-        self.assertIsNone(attributes["grid_limit_Uom"])
+        self.assertIsNone(attributes["grid_limit_uom"])
         self.assertIsNone(attributes["energy_export"])
         self.assertIsNone(attributes["self_consumption"])
         self.assertEqual(attributes["rms_voltage"], 230)
@@ -1221,13 +1410,14 @@ class WiserSystemCircuitStateTest(unittest.TestCase):
                 self.assertEqual(
                     sensor.extra_state_attributes,
                     {
-                        "percentage_demand_Channel 1": 0,
-                        "room_ids_Channel 1": [],
-                        "is_smartvalve_preventing_demand_Channel 1": False,
+                        "heating_channel_name": "Channel 1",
+                        "percentage_demand": 0,
+                        "room_ids": [],
+                        "is_smartvalve_preventing_demand": False,
                     },
                 )
 
-    def test_circuit_states_have_translations(self) -> None:
+    def test_circuit_states_use_native_translations(self) -> None:
         files = [
             SOURCE_PATH.parent / "strings.json",
             *(SOURCE_PATH.parent / "translations").glob("*.json"),
@@ -1237,7 +1427,7 @@ class WiserSystemCircuitStateTest(unittest.TestCase):
             with self.subTest(path=path.name):
                 sensors = json.loads(path.read_text())["entity"]["sensor"]
                 for key in ("heating", "heating_channel", "hot_water"):
-                    self.assertEqual(set(sensors[key]["state"]), {"off", "on"})
+                    self.assertNotIn("state", sensors[key])
 
 
 class WiserBatterySensorAvailabilityTest(unittest.TestCase):
@@ -1609,7 +1799,7 @@ class WiserOpenThermAttributeSensorTest(unittest.TestCase):
         }
         for key, expected, icon in (
             ("coprocessor_version", "2.0.31", "mdi:chip"),
-            ("coprocessor_update_status", "Success", "mdi:update"),
+            ("coprocessor_update_status", "success", "mdi:update"),
         ):
             with self.subTest(key=key):
                 sensor = self.sensor_module.WiserOpenThermAttributeSensor(
@@ -1840,7 +2030,8 @@ class WiserDeviceReceptionSensorTest(unittest.TestCase):
         )
 
         self.assertEqual(sensor.native_value, -72)
-        self.assertEqual(sensor._attr_translation_key, "signal_strength")
+        self.assertNotIn("_attr_translation_key", sensor.__dict__)
+        self.assertNotIn("_attr_name", sensor.__dict__)
         self.assertEqual(sensor._attr_device_class, "signal_strength")
         self.assertEqual(sensor._attr_native_unit_of_measurement, "dBm")
         self.assertEqual(sensor._attr_state_class, "measurement")
@@ -1923,7 +2114,10 @@ class WiserDeviceReceptionSensorTest(unittest.TestCase):
             ]
             for key in self.sensor_module.DEVICE_RECEPTION_SENSOR_TYPES:
                 with self.subTest(file=path.name, key=key):
-                    self.assertTrue(sensors[key]["name"])
+                    if key == "signal_strength":
+                        self.assertNotIn(key, sensors)
+                    else:
+                        self.assertTrue(sensors[key]["name"])
 
 
 class WiserHubWifiSignalSensorTest(unittest.TestCase):
@@ -1949,7 +2143,8 @@ class WiserHubWifiSignalSensorTest(unittest.TestCase):
         sensor = self.sensor_module.WiserHubWifiSignalSensor(self.data)
 
         self.assertEqual(sensor.native_value, -55)
-        self.assertEqual(sensor._attr_translation_key, "wifi_signal_strength")
+        self.assertNotIn("_attr_translation_key", vars(sensor))
+        self.assertNotIn("_attr_name", vars(sensor))
         self.assertEqual(sensor._attr_device_class, "signal_strength")
         self.assertEqual(sensor._attr_native_unit_of_measurement, "dBm")
         self.assertEqual(sensor._attr_state_class, "measurement")
@@ -1997,14 +2192,14 @@ class WiserHubWifiSignalSensorTest(unittest.TestCase):
         self.data.last_update_success = True
         self.assertTrue(sensor.available)
 
-    def test_wifi_sensor_name_is_translated(self):
+    def test_wifi_sensor_name_uses_native_device_class(self):
         component = SOURCE_PATH.parent
         for path in [component / "strings.json"] + sorted(
             (component / "translations").glob("*.json")
         ):
             with self.subTest(file=path.name):
                 sensors = json.loads(path.read_text(encoding="utf-8"))["entity"]["sensor"]
-                self.assertTrue(sensors["wifi_signal_strength"]["name"])
+                self.assertNotIn("wifi_signal_strength", sensors)
 
 
 class WiserDeviceReceptionSensorSetupTest(unittest.IsolatedAsyncioTestCase):
@@ -2033,6 +2228,7 @@ class WiserDeviceReceptionSensorSetupTest(unittest.IsolatedAsyncioTestCase):
         devices_by_id = {device.id: device for device in devices}
         data = SimpleNamespace(
             last_update_success=True,
+            async_add_listener=Mock(return_value=Mock()),
             wiserhub=SimpleNamespace(
                 devices=SimpleNamespace(
                     all=devices,
@@ -2059,7 +2255,9 @@ class WiserDeviceReceptionSensorSetupTest(unittest.IsolatedAsyncioTestCase):
             ),
         )
         hass = SimpleNamespace(data={"wiser": {"entry-id": {"data": data}}})
-        config_entry = SimpleNamespace(entry_id="entry-id", options={})
+        config_entry = SimpleNamespace(
+            entry_id="entry-id", options={}, async_on_unload=Mock()
+        )
         add_entities = Mock()
 
         with patch.object(
@@ -2459,7 +2657,10 @@ class WiserCircuitActiveBinarySensorTest(unittest.TestCase):
                 "hot_water_circuit_active",
             ):
                 with self.subTest(path=path.name, key=key):
-                    self.assertTrue(sensors[key]["name"])
+                    if key == "signal_strength":
+                        self.assertNotIn(key, sensors)
+                    else:
+                        self.assertTrue(sensors[key]["name"])
             with self.subTest(path=path.name, key="placeholder"):
                 self.assertIn("{channel}", sensors["heating_channel_active"]["name"])
 
@@ -2468,6 +2669,7 @@ class WiserCircuitActiveBinarySensorTest(unittest.TestCase):
         import asyncio
 
         data.hub_version = 2
+        data.async_add_listener = Mock(return_value=Mock())
         data.wiserhub.system.opentherm = None
         data.wiserhub.devices = SimpleNamespace(
             all=[],
@@ -2477,7 +2679,7 @@ class WiserCircuitActiveBinarySensorTest(unittest.TestCase):
             binary_sensor=SimpleNamespace(all=[]),
         )
         hass = SimpleNamespace(data={"wiser": {"entry": {"data": data}}})
-        config_entry = SimpleNamespace(entry_id="entry", options={})
+        config_entry = SimpleNamespace(entry_id="entry", options={}, async_on_unload=Mock())
         added = []
         patches = {
             "opentherm_is_detected": lambda *_args: False,
@@ -2664,3 +2866,57 @@ class WiserCircuitActiveBinarySensorTest(unittest.TestCase):
                 self.assertEqual(
                     icons[key], {"default": default, "state": {"on": on}}
                 )
+
+
+class WiserTranslatedStatesTest(unittest.TestCase):
+    """Use stable backend states, not a panel-specific English formatter."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.sensors = _load_sensor_module()
+
+    def setUp(self):
+        self.system = SimpleNamespace(
+            name="Hub", signal=SimpleNamespace(displayed_signal_strength="VeryGood"),
+            cloud=SimpleNamespace(connection_status="Connected"),
+            is_away_mode_enabled=False,
+        )
+        self.hotwater = SimpleNamespace(
+            mode="Auto", is_boosted=False, is_override=False,
+            is_away_mode=False, boost_time_remaining=720,
+        )
+        self.data = SimpleNamespace(wiserhub=SimpleNamespace(
+            system=self.system, hotwater=self.hotwater,
+            rooms=SimpleNamespace(get_by_device_id=lambda _id: None),
+        ))
+
+    def test_signal_and_cloud_publish_lowercase_translation_keys(self):
+        signal = self.sensors.WiserDeviceSignalSensor(self.data, 0, "Controller")
+        self.assertEqual(signal.native_value, "very_good")
+        signal.async_write_ha_state = Mock()
+        for raw, expected in (("NoSignal", "no_signal"), ("Online", "online"), ("Unknown", None)):
+            self.system.signal.displayed_signal_strength = raw
+            signal._handle_coordinator_update()
+            self.assertEqual(signal.native_value, expected)
+        cloud = self.sensors.WiserSystemCloudSensor(self.data, sensor_type="Cloud")
+        cloud.async_write_ha_state = Mock()
+        for raw, expected in (("Connected", "connected"), ("Disconnected", "disconnected"), ("Unknown", None)):
+            self.system.cloud.connection_status = raw
+            cloud._handle_coordinator_update()
+            self.assertEqual(cloud.native_value, expected)
+
+    def test_operation_modes_have_finite_states_and_preserve_boost_duration(self):
+        operation = self.sensors.WiserSystemOperationModeSensor(self.data)
+        self.assertEqual(operation.mode, "normal")
+        self.system.is_away_mode_enabled = True
+        self.assertEqual(operation.mode, "away_mode")
+        preset = self.sensors.WiserSystemHotWaterPreset(self.data)
+        self.assertEqual(preset.extra_state_attributes["boost_time_remaining"], 0)
+        preset.async_write_ha_state = Mock()
+        for attribute, expected in ((None, "auto"), ("is_boosted", "boost"), ("is_override", "override"), ("is_away_mode", "away_mode")):
+            self.hotwater.is_boosted = self.hotwater.is_override = self.hotwater.is_away_mode = False
+            if attribute:
+                setattr(self.hotwater, attribute, True)
+            preset._handle_coordinator_update()
+            self.assertEqual(preset.native_value, expected)
+            self.assertEqual(preset.extra_state_attributes["boost_time_remaining"], 720 if attribute == "is_boosted" else 0)

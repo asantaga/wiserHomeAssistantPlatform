@@ -13,8 +13,46 @@ const MAX_PRESETS = 10;
 const MDI_ARROW_LEFT =
   "M20,11V13H8L13.5,18.5L12.08,19.92L4.16,12L12.08,4.08L13.5,5.5L8,11H20Z";
 
-const localize = (hass, key, fallback, replacements) =>
-  hass?.localize?.(key, replacements) || fallback;
+const localize = (hass, key, fallback, replacements) => {
+  const value = hass?.localize?.(key, replacements);
+  return value && value !== key ? value : fallback;
+};
+
+const presetSettingsName = (hass, preset) => {
+  const name = String(preset?.name || "");
+  const minutes = Number(preset?.duration_minutes);
+  if ([15, 30, 45].includes(minutes) && name === `Boost ${minutes} Mins`) {
+    return localize(
+      hass,
+      `component.wiser.entity.water_heater.opentherm_hot_water.state.boost_${minutes}m`,
+      name
+    );
+  }
+  return name;
+};
+
+const loadPresetSettingsTranslations = (owner, hass, refresh) => {
+  if (typeof hass?.loadBackendTranslation !== "function") return;
+  const language = hass.locale?.language || hass.language;
+  if (owner._presetLabelLanguage === language && owner._presetLabelPromise) {
+    return owner._presetLabelPromise;
+  }
+  owner._presetLabelLanguage = language;
+  owner._presetLabelLocalize = undefined;
+  owner._presetLabelPromise = (async () => {
+    await hass.loadBackendTranslation("entity_component", ["climate"]);
+    const loaded = await hass.loadBackendTranslation("entity", ["wiser"]);
+    if (owner._presetLabelLanguage !== language) return;
+    if (typeof loaded === "function") owner._presetLabelLocalize = loaded;
+    refresh();
+  })().catch(() => {
+    if (owner._presetLabelLanguage === language) owner._presetLabelPromise = undefined;
+  });
+  return owner._presetLabelPromise;
+};
+
+const presetSettingsHass = (owner) => owner._presetLabelLocalize
+  ? { ...owner._hass, localize: owner._presetLabelLocalize } : owner._hass;
 
 const nativeWaterHeaterStateColor = (stateObj) => {
   const state = stateObj?.state;
@@ -32,24 +70,54 @@ const cssString = (value) =>
 
 const hotWaterStyleGenerations = new WeakMap();
 
-const hotWaterActivityForState = (stateObj) => {
-  if (stateObj.state === "unavailable") {
-    return { label: "Unavailable", active: false };
+const hotWaterActivityForState = (stateObj, hass) => {
+  if (["unknown", "unavailable", "off"].includes(stateObj.state)) {
+    return { label: hass?.formatEntityState?.(stateObj) || "", active: false };
   }
-  if (stateObj.state === "off") {
-    return { label: "Off", active: false };
+  const action = Object.hasOwn(stateObj.attributes,"current_action")
+    ? stateObj.attributes.current_action
+    : stateObj.attributes.is_heating ? "heating" : "idle";
+  if (action == null) {
+    return {label: localize(hass,"state.default.unknown",""),active:false};
   }
-  if (stateObj.attributes.is_heating) {
-    return { label: "Heating water", active: true };
-  }
-  return { label: "Idle", active: false };
+  const active = action === "heating";
+  return {
+    label: localize(hass,
+      `component.climate.entity_component._.state_attributes.hvac_action.state.${action}`,
+      hass?.formatEntityAttributeValue?.(stateObj, "current_action", action) || ""),
+    active,
+  };
 };
 
-const applyOpenThermHotWaterStyle = async (control, stateObj) => {
+const hotWaterModeLabel = (hass, stateObj, mode) => {
+  const preset = stateObj?.attributes?.[PRESETS_ATTRIBUTE]?.find(
+    preset => (preset.mode || preset.name) === mode
+  );
+  if (preset) {
+    const minutes = Number(preset.duration_minutes);
+    if ([15, 30, 45].includes(minutes) && preset.name === `Boost ${minutes} Mins`) {
+      const key = `boost_${minutes}m`;
+      return localize(hass,
+        `component.wiser.entity.water_heater.opentherm_hot_water.state.${key}`,
+        hass?.formatEntityState?.(stateObj, key) || preset.name);
+    }
+    return preset.name;
+  }
+  const key = {
+    off:"component.water_heater.entity_component._.state.off",
+    manual:"ui.panel.lovelace.editor.card.generic.manual",
+    auto:"ui.common.auto",
+  }[mode.toLowerCase()];
+  // A configured preset's name belongs to the user.
+  return key ? localize(hass,key,hass?.formatEntityState?.(stateObj,mode.toLowerCase()) || mode)
+    : hass?.formatEntityState?.(stateObj,mode) || mode;
+};
+
+const applyOpenThermHotWaterStyle = async (control, stateObj, hass = control?.hass) => {
   if (!control?.shadowRoot) return;
   const generation = (hotWaterStyleGenerations.get(control) || 0) + 1;
   hotWaterStyleGenerations.set(control, generation);
-  const activity = hotWaterActivityForState(stateObj);
+  const activity = hotWaterActivityForState(stateObj, hass);
   if (control._wiserHotWaterStateColorProperty) {
     control.style.removeProperty(control._wiserHotWaterStateColorProperty);
     control._wiserHotWaterStateColorProperty = undefined;
@@ -126,9 +194,18 @@ const clonePresets = (presets) =>
     ? presets.map((preset) => ({ ...preset }))
     : [];
 
+const defaultBoostIcon = (preset) => {
+  const minutes = Number(preset?.duration_minutes);
+  const index = [15, 30, 45].indexOf(minutes);
+  const icon = String(preset?.icon || "").trim();
+  return index !== -1 && preset.name === `Boost ${minutes} Mins`
+    && (!icon || icon === `mdi:numeric-${index + 1}`)
+    ? `wiser:boost-${minutes}` : icon;
+};
+
 const presetIcon = (presets, index) => {
   const preset = presets[index];
-  const configuredIcon = String(preset?.icon || "").trim();
+  const configuredIcon = defaultBoostIcon(preset);
   if (configuredIcon) {
     return configuredIcon;
   }
@@ -229,7 +306,7 @@ class OpenThermTemperatureSourceSelector extends HTMLElement {
   }
   _update() {
     if (!this._toggle) return;
-    this._labelElement.textContent = this._label || "Current temperature";
+    this._labelElement.textContent = this._label || localize(this._hass,"component.water_heater.entity_component._.state_attributes.current_temperature.name", "");
     this._toggle.buttons = [
       { value: "wiser", label: "Wiser" },
       { value: "custom", label: localize(this._hass, "ui.components.entity.entity-name-picker.mode_custom", "Custom") },
@@ -481,6 +558,7 @@ class OpenThermPresetsSelector extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    loadPresetSettingsTranslations(this, hass, () => this._render());
     this._render();
   }
 
@@ -526,7 +604,7 @@ class OpenThermPresetsSelector extends HTMLElement {
     }
 
     const dialogParams = {
-      label: this._label || "Presets",
+      label: this._label || localize(presetSettingsHass(this),"component.climate.entity_component._.state_attributes.preset_modes.name", ""),
       presets: clonePresets(this._value),
       minimum: Number(this._selector?.minimum ?? 35),
       maximum: Number(this._selector?.maximum ?? 55),
@@ -582,7 +660,7 @@ class OpenThermPresetsSelector extends HTMLElement {
 
     const button = document.createElement("ha-button");
     button.setAttribute("type", "button");
-    button.textContent = "Presets";
+    button.textContent = localize(presetSettingsHass(this),"component.climate.entity_component._.state_attributes.preset_modes.name", "");
     button.addEventListener("click", (event) => {
       event.preventDefault();
       event.stopPropagation();
@@ -601,12 +679,12 @@ class OpenThermPresetsSelector extends HTMLElement {
     if (!this._button || !this._summary) {
       return;
     }
-    this._button.textContent = this._label || "Presets";
+    this._button.textContent = this._label || localize(presetSettingsHass(this),"component.climate.entity_component._.state_attributes.preset_modes.name", "");
     this._button.disabled = Boolean(this._disabled);
     const count = this._value?.length || 0;
+    const numbers = new Intl.NumberFormat(this._hass?.locale?.language || this._hass?.language || "en");
     this._summary.textContent = count > MAX_PRESETS
-      ? `${count} presets configured`
-      : `${count} of ${MAX_PRESETS} presets configured`;
+      ? numbers.format(count) : `${numbers.format(count)} / ${numbers.format(MAX_PRESETS)}`;
   }
 }
 
@@ -619,6 +697,11 @@ class OpenThermPresetsDialog extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    const refresh = () => {
+      if (this._dialog?.open && this._editingIndex === undefined) this._renderContent();
+    };
+    loadPresetSettingsTranslations(this, hass, refresh);
+    refresh();
   }
 
   showDialog(params) {
@@ -786,7 +869,7 @@ class OpenThermPresetsDialog extends HTMLElement {
   _renderList() {
     this._dialog.setAttribute(
       "header-title",
-      this._params.label || "Presets"
+      this._params.label || localize(presetSettingsHass(this),"component.climate.entity_component._.state_attributes.preset_modes.name", "")
     );
     const content = document.createElement("div");
     content.className = "preset-list";
@@ -827,8 +910,11 @@ class OpenThermPresetsDialog extends HTMLElement {
 
       const handle = document.createElement("div");
       handle.className = "drag-handle";
-      handle.setAttribute("title", `Drag to reorder ${preset.name}`);
-      handle.setAttribute("aria-label", `Drag to reorder ${preset.name}`);
+      const label = presetSettingsName(presetSettingsHass(this), preset);
+      const reorder = localize(this._hass,"ui.panel.config.areas.picker.reorder", "");
+      const reorderLabel = reorder ? `${reorder}: ${label}` : label;
+      handle.setAttribute("title", reorderLabel);
+      handle.setAttribute("aria-label", reorderLabel);
       const handleIcon = document.createElement("ha-icon");
       handleIcon.setAttribute("icon", "mdi:drag-horizontal-variant");
       handle.append(handleIcon);
@@ -836,7 +922,7 @@ class OpenThermPresetsDialog extends HTMLElement {
       const text = document.createElement("div");
       const name = document.createElement("div");
       name.className = "preset-name";
-      name.textContent = preset.name;
+      name.textContent = label;
       const detail = document.createElement("div");
       detail.className = "preset-detail";
       const duration = Number(preset.duration_minutes) || 0;
@@ -902,8 +988,8 @@ class OpenThermPresetsDialog extends HTMLElement {
     this._dialog.setAttribute(
       "header-title",
       isNew
-        ? "Add preset"
-        : String(this._draft?.name || "").trim() || "Preset"
+        ? localize(this._hass,"ui.common.add", "")
+        : presetSettingsName(presetSettingsHass(this), this._draft) || localize(this._hass,"ui.card.climate.preset", "")
     );
 
     const content = document.createElement("div");
@@ -1002,7 +1088,7 @@ class OpenThermPresetsDialog extends HTMLElement {
       if (!isNew) {
         this._dialog.setAttribute(
           "header-title",
-          String(this._draft.name || "").trim() || "Preset"
+          presetSettingsName(presetSettingsHass(this), this._draft) || localize(this._hass,"ui.card.climate.preset", "")
         );
       }
       alert.hidden = true;
@@ -1112,10 +1198,11 @@ if (!customElements.get(PRESETS_DIALOG_TYPE)) {
   customElements.define(PRESETS_DIALOG_TYPE, OpenThermPresetsDialog);
 }
 
-const PRIMARY_MODES = ["off", "Manual", "Auto"];
+const PRIMARY_MODES = ["off", "manual", "auto"];
 const WATER_HEATER_OPERATION_MODE = 2;
 
 const BOOST_MODES = [
+  "boost_15m", "boost_30m", "boost_45m",
   "Boost 15 Mins",
   "Boost 30 Mins",
   "Boost 45 Mins",
@@ -1123,13 +1210,16 @@ const BOOST_MODES = [
 
 const MODE_ICONS = {
   off: "mdi:power",
-  Manual: "mdi:water-thermometer",
-  Auto: "mdi:calendar-clock",
+  manual: "mdi:water-thermometer",
+  auto: "mdi:calendar-clock",
   "Shower 1": "mdi:shower-head",
   "Shower 2": "mdi:shower",
-  "Boost 15 Mins": "mdi:numeric-1",
-  "Boost 30 Mins": "mdi:numeric-2",
-  "Boost 45 Mins": "mdi:numeric-3",
+  "boost_15m": "wiser:boost-15",
+  "Boost 15 Mins": "wiser:boost-15",
+  "boost_30m": "wiser:boost-30",
+  "Boost 30 Mins": "wiser:boost-30",
+  "boost_45m": "wiser:boost-45",
+  "Boost 45 Mins": "wiser:boost-45",
 };
 
 const supportsWaterHeater = (hass, context) => {
@@ -1152,7 +1242,7 @@ const entityOperationModes = (stateObj, presetNames) => {
     return operationList;
   }
   return presetNames.length
-    ? [...new Set(["off", "Manual", ...presetNames])]
+    ? [...new Set(["off", "manual", ...presetNames])]
     : PRIMARY_MODES;
 };
 
@@ -1210,7 +1300,7 @@ class OpenThermHotWaterControlModesCardFeature extends HTMLElement {
     // Keep the main native-style control limited to the three operating
     // modes. Presets have their own dropdown feature, including when an older
     // tile configuration stored preset names in operation_modes.
-    return PRIMARY_MODES.filter((mode) => entityModes.includes(mode));
+    return PRIMARY_MODES.map(mode => entityModes.find(value => value.toLowerCase() === mode)).filter(Boolean);
   }
 
   _presetData(stateObj = this._stateObj) {
@@ -1231,11 +1321,10 @@ class OpenThermHotWaterControlModesCardFeature extends HTMLElement {
         }
 
         return {
-          name,
+          name: typeof preset.mode === "string" && preset.mode.trim() ? preset.mode.trim() : name,
+          originalName:name,
           icon:
-            typeof preset.icon === "string" && preset.icon.trim()
-              ? preset.icon.trim()
-              : MODE_ICONS[name],
+            defaultBoostIcon(preset) || MODE_ICONS[name],
         };
       })
       .filter(Boolean);
@@ -1255,13 +1344,9 @@ class OpenThermHotWaterControlModesCardFeature extends HTMLElement {
   _option(mode) {
     const icon = document.createElement("ha-icon");
     const iconSrc = this._presetData().find((preset) => preset.name === mode)?.icon;
-    icon.setAttribute("icon", iconSrc || MODE_ICONS[mode] || "mdi:water");
-    return {
-      value: mode,
-      label: mode,
-      ariaLabel: mode,
-      icon,
-    };
+    icon.setAttribute("icon", iconSrc || MODE_ICONS[mode.toLowerCase()] || "mdi:water");
+    const label = hotWaterModeLabel(this._hass, this._stateObj, mode);
+    return { value: mode, label, ariaLabel: label, icon };
   }
 
   async _valueChanged(event) {
@@ -1310,14 +1395,15 @@ class OpenThermHotWaterControlModesCardFeature extends HTMLElement {
     const availableModes = this._availableModes(stateObj);
     const selectedValue =
       stateObj.state === "Custom"
-        ? "Manual"
+        ? availableModes.find(mode => mode.toLowerCase() === "manual")
         : availableModes.includes(stateObj.state)
           ? stateObj.state
           : undefined;
     const renderSignature = JSON.stringify([
       stateObj.state,
       stateObj.state === "unavailable",
-      availableModes,
+      availableModes.map(mode => [mode,hotWaterModeLabel(this._hass,stateObj,mode)]),
+      this._hass.locale?.language || this._hass.language,
       this._config.max_width,
     ]);
     if (this._select && this._renderSignature === renderSignature) {
@@ -1417,7 +1503,7 @@ class OpenThermHotWaterControlModesCardFeature extends HTMLElement {
       this._hass.formatEntityAttributeName?.(
         this._stateObj,
         "current_temperature"
-      ) || "Current temperature"
+      ) || localize(this._hass,"component.water_heater.entity_component._.state_attributes.current_temperature.name", "")
     );
     icon.style.setProperty("--mdc-icon-size", "18px");
     currentLabel.style.display = "flex";
@@ -1486,7 +1572,7 @@ class OpenThermHotWaterControlPresetsCardFeature extends HTMLElement {
       ? [...new Set([...this._config.preset_modes, ...presetNames])]
       : presetNames;
 
-    return configuredModes.filter((mode) => {
+    return [...new Set(configuredModes.map(mode => presetData.find(preset => preset.originalName === mode)?.name || mode))].filter((mode) => {
       const inEntity = entityModes.includes(mode);
       if (!inEntity) {
         return false;
@@ -1518,11 +1604,10 @@ class OpenThermHotWaterControlPresetsCardFeature extends HTMLElement {
         }
 
         return {
-          name,
+          name: typeof preset.mode === "string" && preset.mode.trim() ? preset.mode.trim() : name,
+          originalName:name,
           icon:
-            typeof preset.icon === "string" && preset.icon.trim()
-              ? preset.icon.trim()
-              : MODE_ICONS[name],
+            defaultBoostIcon(preset) || MODE_ICONS[name],
           durationMinutes: Number(preset.duration_minutes) || 0,
         };
       })
@@ -1598,6 +1683,8 @@ class OpenThermHotWaterControlPresetsCardFeature extends HTMLElement {
     }
     const renderSignature = JSON.stringify([
       availableModes,
+      this._hass.locale?.language || this._hass.language,
+      availableModes.map(mode => hotWaterModeLabel(this._hass,stateObj,mode)),
       this._presetData(stateObj),
       minutes ? selected : undefined,
       minutes,
@@ -1665,11 +1752,15 @@ class OpenThermHotWaterControlPresetsCardFeature extends HTMLElement {
   }
 
   _options(modes, selected, minutes, stateObj) {
-    return modes.map((mode) => ({
-      value: mode,
-      label: minutes && mode === selected ? `${mode} · ${minutes}m` : mode,
-      icon: this._presetIcon(mode, stateObj),
-    }));
+    return modes.map((mode) => {
+      const name = hotWaterModeLabel(this._hass,stateObj,mode);
+      const remaining = minutes && mode === selected ? new Intl.NumberFormat(
+        this._hass.locale?.language || this._hass.language || "en",
+        {style:"unit",unit:"minute",unitDisplay:"short"},
+      ).format(minutes) : undefined;
+      const label = remaining ? `${name} · ${remaining}` : name;
+      return {value:mode,label,ariaLabel:label,icon:this._presetIcon(mode,stateObj)};
+    });
   }
 }
 
@@ -1701,7 +1792,8 @@ class OpenThermHotWaterControlMoreInfo extends HTMLElement {
     if (Array.isArray(presets) && presets.length > 0) {
       return presets
         .map((preset) =>
-          typeof preset?.name === "string" ? preset.name.trim() : ""
+          typeof preset?.mode === "string" && preset.mode.trim()
+            ? preset.mode.trim() : typeof preset?.name === "string" ? preset.name.trim() : ""
         )
         .filter(Boolean);
     }
@@ -1759,11 +1851,11 @@ class OpenThermHotWaterControlMoreInfo extends HTMLElement {
         "current_temperature"
       );
     }
-    return "Current temperature";
+    return localize(this._hass,"component.water_heater.entity_component._.state_attributes.current_temperature.name", "");
   }
 
   _syncActivity(stateObj) {
-    void applyOpenThermHotWaterStyle(this._temperatureControl, stateObj);
+    void applyOpenThermHotWaterStyle(this._temperatureControl, stateObj, this._hass);
   }
 
   _render() {
@@ -1781,6 +1873,7 @@ class OpenThermHotWaterControlMoreInfo extends HTMLElement {
 
     const currentTemperature = this._stateObj.attributes.current_temperature;
     if (this._temperatureControl) {
+      this._temperatureControl.hass = this._hass;
       this._temperatureControl.stateObj = this._stateObj;
       this._current.hidden = currentTemperature == null;
       if (currentTemperature != null) {
@@ -1887,6 +1980,7 @@ class OpenThermHotWaterControlMoreInfo extends HTMLElement {
     const temperatureControl = document.createElement(
       NATIVE_TEMPERATURE_CONTROL
     );
+    temperatureControl.hass = this._hass;
     temperatureControl.stateObj = this._stateObj;
     temperatureControl.preventInteractionOnScroll = true;
     temperature.append(temperatureControl);

@@ -133,6 +133,9 @@ key`.
 # Local development package
 python3 scripts/build.py --channel dev
 
+# Rebuild every local card/panel, then package the integration
+python3 scripts/build.py --channel dev --build-frontend
+
 # Local development package using a manually installed API
 python3 scripts/build.py --channel dev --use-installed-api
 
@@ -143,7 +146,14 @@ python3 scripts/build.py --release --channel stable
 python3 scripts/build.py --release --channel dev
 ```
 
-The build downloads every card and panel declared in
+With `--build-frontend`, the builder runs `node scripts/build.mjs` in each
+registered repository, passing `--dev` for `--channel dev` or `--release` for
+`--channel stable`, then packages those local outputs. Node
+dependencies must already be installed. Frontend builds update their own version
+metadata. This option requires all local repositories and cannot be combined
+with `--release` or `--without-frontend`.
+
+Otherwise, the build downloads every card and panel declared in
 `custom_components/wiser/frontend/cards.json` from its own GitHub repository.
 Stable builds use stable frontend releases; prerelease builds use the most
 recently published stable or prerelease release. In a running installation,

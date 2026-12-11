@@ -31,12 +31,15 @@ from .helpers import (
     get_hub_device_info,
     get_hub_via_device_info,
     get_identifier,
-    get_light_entity_name,
+    get_light_translation_context,
     get_physical_entity_unique_id,
     get_room_entity_unique_id,
+    get_schedule_change_date,
     get_unique_id,
     hub_error_handler,
+    normalize_wiser_attributes,
 )
+from .shutter_comfort import SHUTTER_COMFORT_KEYS, sync_shutter_comfort_entities
 from custom_components.wiser.schedules import WiserScheduleEntity
 
 _LOGGER = logging.getLogger(__name__)
@@ -118,6 +121,12 @@ WISER_SWITCHES = [
         "icon": "mdi:alarm-light",
         "type": "device",
     },
+    {
+        "name": "Seasonal Comfort Enabled",
+        "key": "seasonal_comfort_enabled",
+        "icon": "mdi:sofa",
+        "type": "system",
+    },
 ]
 
 
@@ -152,6 +161,35 @@ def _remove_disabled_passive_mode_entities(hass: HomeAssistant, data) -> None:
             entity_registry.async_remove(entity_id)
 
 
+def _migrate_comfort_mode_entity_ids(hass, config_entry, entities) -> None:
+    """Rename the two historical comfort ID suffixes without recreating entities."""
+    suffixes = {
+        "summer_comfort_enabled": "summer_comfort",
+        "seasonal_comfort_enabled": "seasonal_comfort",
+    }
+    registry = er.async_get(hass)
+    for entity in entities:
+        suffix = suffixes.get(getattr(entity, "_attr_translation_key", None))
+        if suffix is None:
+            continue
+        entity_id = registry.async_get_entity_id("switch", DOMAIN, entity.unique_id)
+        entry = registry.async_get(entity_id) if entity_id else None
+        if entry is None or entry.config_entry_id != config_entry.entry_id:
+            continue
+        for old_suffix in (f"{suffix}_enabled", suffix):
+            if not entity_id.endswith((f".{old_suffix}", f"_{old_suffix}")):
+                continue
+            new_entity_id = f"{entity_id[:-len(old_suffix)]}{suffix}_mode"
+            if registry.async_get(new_entity_id) is not None:
+                _LOGGER.warning(
+                    "Cannot rename %s to %s: the target entity ID already exists",
+                    entity_id, new_entity_id,
+                )
+                break
+            registry.async_update_entity(entity_id, new_entity_id=new_entity_id)
+            break
+
+
 async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entities):
     """Add the Wiser System Switch entities."""
     data = hass.data[DOMAIN][config_entry.entry_id][DATA]  # Get Handler
@@ -173,7 +211,13 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
                     )
         elif (
             switch["type"] == "system"
-            and getattr(data.wiserhub.system, switch["key"]) is not None
+            # System capabilities vary by hub/library version. Treat a missing
+            # property as unsupported. Keep shutter modes registered so their
+            # IDs survive while the shared capability guard disables them.
+            and (
+                getattr(data.wiserhub.system, switch["key"], None) is not None
+                or (switch["key"] in SHUTTER_COMFORT_KEYS and data.hub_version >= 2)
+            )
         ):
             wiser_switches.append(
                 WiserSystemSwitch(data, switch["name"], switch["key"], switch["icon"])
@@ -189,6 +233,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
                 device
                 for device in data.wiserhub.devices.all
                 if hasattr(device, switch["key"])
+                and getattr(device, "has_physical_device", True)
             ]:
                 if device.id in seen_device_ids:
                     continue
@@ -214,13 +259,26 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
         )
 
     # Add Shutters (if any)
-    for shutter in data.wiserhub.devices.shutters.all:
+    shutters = data.wiserhub.devices.shutters.all
+    for shutter in shutters:
         wiser_switches.extend(
             [WiserShutterAwayActionSwitch(data, shutter.id, f"Wiser {shutter.name}")]
         )
         if data.hub_version == 2:
             wiser_switches.append(
                 WiserShutterSummerComfortSwitch(
+                    data, shutter.id, f"Wiser {shutter.name}"
+                )
+            )
+        # Seasonal comfort is only available on generation 2+ hubs with
+        # shutters whose API model supports the setting.
+        if data.hub_version >= 2 and shutters and hasattr(
+            shutter, "respect_seasonal_comfort"
+        ) and callable(
+            getattr(shutter, "set_respect_seasonal_comfort", None)
+        ):
+            wiser_switches.append(
+                WiserShutterSeasonalComfortSwitch(
                     data, shutter.id, f"Wiser {shutter.name}"
                 )
             )
@@ -248,7 +306,10 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     evse_collection = getattr(data.wiserhub.devices, "evse", None)
     if evse_collection:
         for evse in evse_collection.all:
-            wiser_switches.append(WiserEVSESwitch(data, evse.id))
+            if {"selfManagement", "consumptionForceOff"}.issubset(
+                evse.available_control_states
+            ):
+                wiser_switches.append(WiserEVSESwitch(data, evse.id))
 
     # Add threshold sensor interacts with room climate switch
     for device in data.wiserhub.devices.all:
@@ -299,6 +360,10 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     if data.wiserhub.hotwater and not data.enable_hw_climate:
         wiser_switches.append(WiserHotWaterSwitch(data, 0, "Hot Water"))
 
+    _migrate_comfort_mode_entity_ids(hass, config_entry, wiser_switches)
+    sync_shutter_comfort_entities(
+        hass, config_entry, data, wiser_switches, "switch"
+    )
     async_add_entities(wiser_switches)
 
     return True
@@ -324,6 +389,7 @@ class WiserSwitch(WiserEntityMixin, CoordinatorEntity, SwitchEntity):
             "Away Mode": "away_mode",
             "Daylight Saving": "daylight_saving",
             "Summer Comfort Enabled": "summer_comfort_enabled",
+            "Seasonal Comfort Enabled": "seasonal_comfort_enabled",
             "Window Detection": "window_detection",
             "Include In Summer Comfort": "include_in_summer_comfort",
             "Device Lock": "device_lock",
@@ -387,13 +453,13 @@ class WiserSystemSwitch(WiserSwitch):
         """Initialize the sensor."""
         super().__init__(data, name, key, "system", icon)
         self._away_temperature = None
-        self._is_on = getattr(self._data.wiserhub.system, self._key)
+        self._is_on = getattr(self._data.wiserhub.system, self._key, None)
 
     @callback
     def _handle_coordinator_update(self) -> None:
         """Async Update to HA."""
         super()._handle_coordinator_update()
-        self._is_on = getattr(self._data.wiserhub.system, self._key)
+        self._is_on = getattr(self._data.wiserhub.system, self._key, None)
         if self._name == "Away Mode":
             self._away_temperature = (
                 self._data.wiserhub.system.away_mode_target_temperature
@@ -433,7 +499,7 @@ class WiserSystemSwitch(WiserSwitch):
         if self._name == "Daylight Saving":
             attrs["hub_time"] = self._data.wiserhub.system.hub_time
 
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
 
 class WiserRoomSwitch(WiserSwitch):
@@ -484,11 +550,6 @@ class WiserRoomSwitch(WiserSwitch):
             **get_hub_via_device_info(self._data),
         }
 
-    @property
-    def extra_state_attributes(self):
-        """Return the device state attributes for the attribute card."""
-        attrs = {}
-        return attrs
 
 
 class WiserDeviceSwitch(WiserSwitch):
@@ -575,11 +636,6 @@ class WiserDeviceSwitch(WiserSwitch):
             **get_hub_via_device_info(self._data),
         }
 
-    @property
-    def extra_state_attributes(self):
-        """Return the device state attributes for the attribute card."""
-        attrs = {}
-        return attrs
 
 
 class WiserSmartPlugSwitch(WiserSwitch, WiserScheduleEntity):
@@ -592,7 +648,9 @@ class WiserSmartPlugSwitch(WiserSwitch, WiserScheduleEntity):
         self._name = name
         self._device_id = plugId
         super().__init__(data, name, "", "smartplug", "mdi:power-socket-uk")
+        # The outlet is the device's main feature; HA supplies its name/state.
         self._attr_translation_key = "outlet"
+        self._attr_name = None
         self._device = self._data.wiserhub.devices.get_by_id(self._device_id)
         self._schedule = self._device.schedule
         self._is_on = self._device.is_on
@@ -687,13 +745,13 @@ class WiserSmartPlugSwitch(WiserSwitch, WiserScheduleEntity):
                 self._device.room_id
             ).name
         else:
-            attrs["room"] = "Unassigned"
+            attrs["room"] = None
         attrs["away_mode_action"] = self._device.away_mode_action
         attrs["scheduled_state"] = self._device.scheduled_state
         attrs["schedule_id"] = self._device.schedule_id
         if self._device.schedule:
             attrs["schedule_name"] = self._device.schedule.name
-            attrs["next_day_change"] = str(self._device.schedule.next.day)
+            attrs["next_day_change"] = get_schedule_change_date(self._device.schedule.next.datetime)
             attrs["next_schedule_change"] = str(self._device.schedule.next.time)
             attrs["next_schedule_datetime"] = str(self._device.schedule.next.datetime)
             attrs["next_schedule_state"] = self._device.schedule.next.setting
@@ -701,7 +759,7 @@ class WiserSmartPlugSwitch(WiserSwitch, WiserScheduleEntity):
         for attribute in ("next_scheduled_date", "next_scheduled_end_date"):
             if hasattr(self._device, attribute):
                 attrs[attribute] = getattr(self._device, attribute)
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
     @hub_error_handler
     async def async_turn_on(self, **kwargs):
@@ -782,7 +840,7 @@ class WiserEVSESwitch(WiserSwitch):
     @property
     def extra_state_attributes(self):
         """Return the hub's current EVSE control state."""
-        return {"control_state": self._device.control_state}
+        return normalize_wiser_attributes({"control_state": self._device.control_state})
 
     @hub_error_handler
     async def async_turn_on(self, **kwargs):
@@ -869,6 +927,9 @@ class WiserLightAwayActionSwitch(WiserSwitch):
         self._light = data.wiserhub.devices.lights.get_by_light_id(LightId)
         self._device_id = self._light.id
         super().__init__(data, name, "", "light", "mdi:lightbulb-off-outline")
+        self._attr_translation_key, self._attr_translation_placeholders = (
+            get_light_translation_context(data, self._light, "away_mode_turns_off")
+        )
         self._is_on = True if self._light.away_mode_action == "Off" else False
 
     @callback
@@ -880,13 +941,6 @@ class WiserLightAwayActionSwitch(WiserSwitch):
         )
         self._is_on = True if self._light.away_mode_action == "Off" else False
         self.async_write_ha_state()
-
-    @property
-    def name(self):
-        """Return the name of the Device."""
-        return get_light_entity_name(
-            self._data, self._light, "Away Mode Turns Off"
-        )
 
     @property
     def unique_id(self):
@@ -1025,11 +1079,6 @@ class WiserPassiveModeSwitch(WiserSwitch):
             **get_hub_via_device_info(self._data),
         }
 
-    @property
-    def extra_state_attributes(self):
-        """Return set of device state attributes."""
-        attrs = {}
-        return attrs
 
     @hub_error_handler
     async def async_turn_on(self, **kwargs):
@@ -1097,7 +1146,7 @@ class WiserShutterSummerComfortSwitch(WiserSwitch):
 
         attrs["summer_comfort_lift"] = self._shutter.summer_comfort_lift
         attrs["summer_comfort_tilt"] = self._shutter.summer_comfort_tilt
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
     @hub_error_handler
     async def async_turn_on(self, **kwargs):
@@ -1113,6 +1162,115 @@ class WiserShutterSummerComfortSwitch(WiserSwitch):
         await self.async_force_update()
         return True
 
+class WiserShutterSeasonalComfortSwitch(WiserSwitch):
+    """Shutter Respect Seasonal Comfort Class."""
+
+    def __init__(self, data, ShutterId, name) -> None:
+        """Initialize the sensor."""
+        self._name = name
+        self._shutter_id = ShutterId
+        super().__init__(data, name, "", "shutter", "mdi:sofa")
+        self._attr_translation_key = "respect_seasonal_comfort"
+        self._shutter_device_info = {}
+        self._set_shutter(self._data.wiserhub.devices.get_by_id(self._shutter_id))
+
+    def _set_shutter(self, shutter) -> None:
+        """Refresh state and retain device metadata while the shutter is absent."""
+        self._shutter = shutter
+        self._is_on = bool(getattr(shutter, "respect_seasonal_comfort", False))
+        if shutter is not None:
+            self._shutter_device_info = {
+                "name": get_device_name(self._data, self._shutter_id),
+                "identifiers": {(DOMAIN, get_identifier(self._data, self._shutter_id))},
+                "manufacturer": MANUFACTURER,
+                "model": shutter.product_type,
+                "sw_version": shutter.firmware_version,
+                **get_hub_via_device_info(self._data),
+            }
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Async Update to HA."""
+        super()._handle_coordinator_update()
+        self._set_shutter(self._data.wiserhub.devices.get_by_id(self._shutter_id))
+        self.async_write_ha_state()
+
+    @property
+    def available(self) -> bool:
+        """Return whether the hub and this shutter are available."""
+        return self._data.last_update_success and self._shutter is not None
+
+    @property
+    def unique_id(self):
+        """Return a name-independent unique ID."""
+        return get_physical_entity_unique_id(
+            self._data, "switch", self._shutter_id, "respect_seasonal_comfort"
+        )
+
+    @property
+    def device_info(self):
+        """Return device specific attributes."""
+        return dict(self._shutter_device_info)
+
+    @property
+    def extra_state_attributes(self):
+        """Return the device state attributes for the attribute card."""
+        shutter = self._data.wiserhub.devices.get_by_id(self._shutter_id)
+        if shutter is None:
+            return {}
+        attrs = {}
+
+        for attribute in (
+            "summer_comfort_lift",
+            "summer_comfort_tilt",
+            "respect_seasonal_comfort",
+            "room_with_temperature_sensor",
+            "use_average_temperature",
+            "seasonal_target_lift",
+            "facade",
+            "seasonal_derogation_utc_timestamp",
+        ):
+            value = getattr(shutter, attribute, None)
+            if value is not None:
+                attrs[attribute] = value
+
+        attrs["covering_type"] = getattr(
+            shutter, "covering_type", "Unknown"
+        )
+
+        temperature_room_id = getattr(
+            shutter, "room_with_temperature_sensor", None
+        )
+        if temperature_room_id not in (None, 0, "", "0"):
+            try:
+                temperature_room = self._data.wiserhub.rooms.get_by_id(
+                    int(temperature_room_id)
+                )
+            except (TypeError, ValueError):
+                temperature_room = None
+            if temperature_room is not None:
+                attrs["room_temperature_name"] = temperature_room.name
+        return normalize_wiser_attributes(attrs)
+
+    @hub_error_handler
+    async def async_turn_on(self, **kwargs):
+        """Turn the respect seasonal comfort on."""
+        shutter = self._data.wiserhub.devices.get_by_id(self._shutter_id)
+        if shutter is None:
+            return False
+        await shutter.set_respect_seasonal_comfort(True)
+        await self.async_force_update()
+        return True
+
+    @hub_error_handler
+    async def async_turn_off(self, **kwargs):
+        """Turn the respect seasonal comfort off."""
+        shutter = self._data.wiserhub.devices.get_by_id(self._shutter_id)
+        if shutter is None:
+            return False
+        await shutter.set_respect_seasonal_comfort(False)
+        await self.async_force_update()
+        return True
 
 class WiserInteractsRoomClimateSwitch(WiserSwitch):
     """Shutter Respect Summer Comfort Class."""
@@ -1316,11 +1474,11 @@ class WiserHotWaterSwitch(WiserSwitch):
         if schedule := self._hotwater.schedule:
             attrs["schedule_name"] = schedule.name
             if next_entry := schedule.next:
-                attrs["next_day_change"] = str(next_entry.day)
+                attrs["next_day_change"] = get_schedule_change_date(next_entry.datetime)
                 attrs["next_schedule_change"] = str(next_entry.time)
                 attrs["next_schedule_datetime"] = str(next_entry.datetime)
                 attrs["next_schedule_state"] = next_entry.setting
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
     @property
     def device_info(self):

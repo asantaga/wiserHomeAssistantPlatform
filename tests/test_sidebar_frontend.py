@@ -13,7 +13,9 @@ NODE = shutil.which("node")
 class SidebarFrontendTest(unittest.TestCase):
     def test_lazy_panel_loading_and_navigation(self):
         result = subprocess.run(
-            [NODE, "--test", str(ROOT / "tests/frontend/wiser-panel.test.cjs")],
+            [NODE, "--test", str(ROOT / "tests/frontend/wiser-panel.test.cjs"),
+             str(ROOT / "tests/frontend/wiser-climate-controls.test.cjs"),
+             str(ROOT / "tests/frontend/wiser-hot-water-control.test.cjs")],
             cwd=ROOT,
             capture_output=True,
             text=True,

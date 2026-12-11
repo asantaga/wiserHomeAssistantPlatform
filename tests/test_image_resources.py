@@ -103,7 +103,7 @@ class ImageResourcesTest(unittest.IsolatedAsyncioTestCase):
     def test_catalogue_has_cacheable_content_addressed_pngs(self):
         catalogue = json.loads((FRONTEND / "images/manifest.json").read_text())
         self.assertEqual(catalogue["OnOffLight"], catalogue["LoadControl"])
-        self.assertEqual(len(set(catalogue.values())), 18)
+        self.assertEqual(len(set(catalogue.values())), 19)
         for url in set(catalogue.values()):
             self.assertTrue(url.startswith("/wiser/images/devices/"))
             path = FRONTEND / url.removeprefix("/wiser/")

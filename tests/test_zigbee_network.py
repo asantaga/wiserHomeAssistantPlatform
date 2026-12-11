@@ -37,6 +37,30 @@ def device(
 class ZigbeeNetworkTests(unittest.TestCase):
     """Test physical Zigbee graph generation."""
 
+    def test_cloud_evse_has_stable_identity_without_radio_edge(self):
+        charger = SimpleNamespace(
+            id=-21, name="SchneiderCharge", product_type="EVSE",
+            has_physical_device=False, equipment_id=21,
+            equipment=SimpleNamespace(cloud_managed=True),
+        )
+        hub = SimpleNamespace(devices=SimpleNamespace(all=[charger, charger]))
+        result = build_zigbee_network_data(hub)
+        self.assertEqual(len(result["nodes"]), 2)
+        self.assertEqual(result["nodes"][1]["id"], -1_000_000_000_021)
+        self.assertEqual(result["nodes"][1]["connection_type"], "cloud")
+        self.assertEqual(result["nodes"][1]["device_id"], -21)
+        self.assertEqual(result["edges"], [])
+
+    def test_physical_evse_keeps_radio_route(self):
+        charger = device(123, 21, "Local charger", "EVSE")
+        charger.has_physical_device = True
+        hub = SimpleNamespace(devices=SimpleNamespace(all=[charger]),
+                              rooms=SimpleNamespace(get_by_device_id=lambda _: None))
+        result = build_zigbee_network_data(hub)
+        self.assertEqual(result["nodes"][1]["id"], 123)
+        self.assertNotIn("connection_type", result["nodes"][1])
+        self.assertEqual(result["edges"][0]["to"], 0)
+
     def test_logical_devices_sharing_a_node_are_merged(self) -> None:
         """Expose one graph node for a multi-function physical device."""
         dimmer = device(47777, 2, "Loftlampe")

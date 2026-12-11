@@ -79,14 +79,14 @@ def ensure_opentherm_timed_presets(presets, minimum, maximum):
 
     names = {str(preset.get("name", "")).strip().casefold() for preset in presets}
     temperature = min(max(DEFAULT_OPENTHERM_HOT_WATER_PRESET_TEMP, minimum), maximum)
-    for index, duration in enumerate(OPENTHERM_HOT_WATER_DEFAULT_BOOSTS, start=1):
+    for duration in OPENTHERM_HOT_WATER_DEFAULT_BOOSTS:
         name = f"Boost {duration} Mins"
         while name.casefold() in names:
             name += " (timed)"
         presets.append(
             {
                 "name": name,
-                "icon": f"mdi:numeric-{index}",
+                "icon": f"wiser:boost-{duration}",
                 "temperature": temperature,
                 "duration_minutes": duration,
             }

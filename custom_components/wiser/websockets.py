@@ -25,6 +25,7 @@ from .frontend.wiser_sidebar import (
     save_wiser_panel_tabs,
 )
 from .helpers import active_wiser_rooms
+from .tariffs import tariff_schedule_data
 from .zigbee import build_zigbee_network_data
 
 _LOGGER = logging.getLogger(__name__)
@@ -469,6 +470,20 @@ async def async_register_websockets(hass, data):
             connection.send_result(msg["id"], output)
         else:
             connection.send_error(msg["id"], "wiser error", "hub not recognised")
+
+    # Tariffs remain separate from editable schedules; this endpoint only reads.
+    @websocket_api.websocket_command({
+        vol.Required("type"): "wiser/tariffs",
+        vol.Optional("hub"): str,
+    })
+    @websocket_api.async_response
+    async def websocket_get_tariffs(hass, connection: ActiveConnection, msg: dict):
+        """Publish normalized tariff intervals for one hub without writing to it."""
+        d = get_api_for_hub(msg.get("hub"))
+        if d is None:
+            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            return
+        connection.send_result(msg["id"], tariff_schedule_data(d, hass))
 
     # Get schedules list
     @websocket_api.websocket_command(
@@ -1324,6 +1339,7 @@ async def async_register_websockets(hass, data):
     async_register_command(hass, websocket_get_hubs)
     async_register_command(hass, websocket_get_suntimes)
     async_register_command(hass, websocket_get_schedules)
+    async_register_command(hass, websocket_get_tariffs)
     async_register_command(hass, websocket_get_schedule_types)
     async_register_command(hass, websocket_get_schedule_by_id)
     async_register_command(hass, websocket_get_rooms)
