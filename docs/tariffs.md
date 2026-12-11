@@ -14,7 +14,7 @@ The override changes labels only. It does not convert prices or exchange currenc
 
 ## Sensors and read-only API
 
-All tariff sensors are registered with stable IDs. Each metric stays disabled until the hub reports a valid price or valid intervals for it; empty API placeholder objects do not prove tariff support. Later hub updates automatically enable newly supported metrics without creating replacement entities. Once support is detected, missing data or connection failures make the sensor unavailable until readings return. Zero and negative prices remain valid. User-disabled sensors stay disabled, and existing IDs and history are preserved.
+All tariff sensors are registered with stable IDs. Each metric stays disabled until the hub reports a valid price or valid intervals for it; empty API placeholder objects do not prove tariff support. Later hub updates automatically enable newly supported metrics without creating replacement entities. Once support is detected, it is remembered per hub across integration reloads and Home Assistant restarts. Missing data or connection failures make the sensor unavailable until readings return. Zero and negative prices remain valid. User-disabled sensors stay disabled, and existing IDs and history are preserved.
 
 The four price sensors retain their original unique IDs. The Current day and Forecast sensors also retain their IDs, expose an interval count as their state, and provide the normalized intervals, currency and price unit in attributes. This avoids putting a potentially long schedule into a sensor state.
 

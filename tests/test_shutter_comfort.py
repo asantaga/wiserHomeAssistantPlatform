@@ -15,6 +15,7 @@ class ShutterComfortTest(unittest.TestCase):
     def setUp(self):
         const = ModuleType("comfort_test.const")
         const.DOMAIN = "wiser"
+        const.CONF_OPTIONAL_ENTITY_SUPPORT = "optional_entity_support"
         spec = importlib.util.spec_from_file_location("comfort_test.shutter_comfort", SOURCE)
         self.module = importlib.util.module_from_spec(spec)
         package = ModuleType("comfort_test")

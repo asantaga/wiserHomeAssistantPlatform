@@ -171,7 +171,10 @@ class EnergyManagementDisablementTest(unittest.TestCase):
         self.data.async_add_listener = Mock(side_effect=lambda callback: (
             self.listeners.append(callback) or self.unsubscribe
         ))
-        self.entry = SimpleNamespace(entry_id="entry", async_on_unload=Mock())
+        self.entry = SimpleNamespace(entry_id="entry", data={}, async_on_unload=Mock())
+        self.hass = SimpleNamespace(config_entries=SimpleNamespace(async_update_entry=Mock(
+            side_effect=lambda entry, *, data: setattr(entry, "data", data)
+        )))
         self.registry = Mock()
         self.registry.async_get_entity_id.side_effect = lambda domain, platform, uid: f"{domain}.{uid}"
         self.entries = {}
@@ -190,7 +193,7 @@ class EnergyManagementDisablementTest(unittest.TestCase):
         self.addCleanup(id_patch.stop)
 
     def setup_entities(self):
-        return self.module._energy_management_binary_sensors(object(), self.entry, self.data)
+        return self.module._energy_management_binary_sensors(self.hass, self.entry, self.data)
 
     def test_unsupported_existing_entities_are_disabled_without_deletion(self):
         entities = self.setup_entities()
@@ -224,6 +227,32 @@ class EnergyManagementDisablementTest(unittest.TestCase):
         self.listeners[0]()
         self.assertEqual(self.entries["binary_sensor.pcm_online"].disabled_by, "user")
         self.assertIsNone(self.entries["binary_sensor.rmb_follow_smart"].disabled_by)
+
+    def test_reload_with_missing_pcm_and_rmb_fields_keeps_confirmed_entities(self):
+        self.raw.update(PCMOnline=False, RMBFollowSmart=False)
+        self.setup_entities()
+        saved = dict(self.entry.data)
+        self.entry = SimpleNamespace(entry_id="entry", data=saved, async_on_unload=Mock())
+        self.listeners.clear()
+        self.raw.clear()
+        self.registry.reset_mock()
+        self.hass.config_entries.async_update_entry.reset_mock()
+        entities = self.setup_entities()
+        for entity in entities:
+            expected = entity._attr_translation_key in {"pcm_online", "rmb_follow_smart"}
+            self.assertIs(entity._attr_entity_registry_enabled_default, expected)
+            self.assertFalse(entity.available)
+        self.assertIsNone(self.entries["binary_sensor.pcm_online"].disabled_by)
+        self.assertIsNone(self.entries["binary_sensor.rmb_follow_smart"].disabled_by)
+        self.registry.async_update_entity.assert_not_called()
+        self.hass.config_entries.async_update_entry.assert_not_called()
+
+        self.raw.update(PCMOnline=False, RMBFollowSmart=False)
+        self.listeners[0]()
+        for entity in entities:
+            if entity._attr_translation_key in {"pcm_online", "rmb_follow_smart"}:
+                self.assertTrue(entity.available)
+        self.registry.async_update_entity.assert_not_called()
 
     def test_listener_is_removed_on_unload(self):
         self.setup_entities()

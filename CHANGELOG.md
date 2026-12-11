@@ -8,6 +8,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Fixed
 
+- Remember confirmed tariff and PCM/RMB sensor support across integration reloads and Home Assistant restarts. Missing readings leave supported entities enabled but unavailable; user disablements and other hubs remain unchanged.
 - Show matching Wiser boost duration icons in native preset controls and the More Info preset dropdown when **Use Wiser climate controls** is enabled. Retain standard Home Assistant icons when disabled and MDI-only metadata for stock hassfest validation.
 - Prevent unwanted manual overrides at Passive Mode schedule transitions by keeping local limits, strategy and enablement aligned with the hub's reported schedule period - issue [#849](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/849).
 

@@ -190,6 +190,7 @@ def _energy_management_binary_sensors(hass, config_entry, data):
         sync_optional_entities(
             hass, config_entry, entities, "binary_sensor",
             lambda entity: entity._attr_translation_key in supported,
+            remember_support=True,
         )
 
     sync_support()
