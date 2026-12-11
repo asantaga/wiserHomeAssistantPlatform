@@ -31,6 +31,7 @@ The translation changes preserve entity IDs and unique IDs; the separate shutter
 
 ### Added
 
+- Add `--build-frontend` to rebuild every registered local card and panel through the shared build command, matching the selected dev or stable channel before packaging.
 - Expose Wiser energy tariff current price, daily average, their ×100 values, and current-day and forecast intervals. Schedule sensors use interval counts with their prices and times retained in attributes. [PR #831](https://github.com/asantaga/wiserHomeAssistantPlatform/pull/831)
 - Use Home Assistant's configured currency by default, with an optional per-hub override under **Configure → Tariffs**. The override labels existing prices without currency conversion.
 - Supply authenticated, read-only tariff schedule data for the existing Schedules UI. Normalize interval timestamps using the hub timezone and retain valid zero and negative prices.
@@ -42,6 +43,7 @@ The translation changes preserve entity IDs and unique IDs; the separate shutter
 
 ### Fixed
 
+- Resolve tariff timezones in Home Assistant’s executor before publishing hub updates, preventing blocking zoneinfo file reads during sensor setup and websocket requests. Cache invalid hub identifiers such as `Unknown` and use Home Assistant’s timezone as the fallback.
 - Give light capability sensors their correct translated names instead of labelling LED indicator, output mode and power-on behaviour support as dimmable. Preserve their existing entity identities and include distinct labels for multi-channel lights.
 - Give default OpenTherm hot-water boosts matching arrow icons with 15, 30 and 45 minute labels, including existing numbered defaults. Preserve custom preset icons.
 - Translate default OpenTherm boost names in the integration preset settings list, edit headers and reorder tooltips using the same HA metadata as native controls. Keep stored names editable and unchanged.

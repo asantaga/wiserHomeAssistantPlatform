@@ -63,6 +63,7 @@ from .const import (
     WISER_CLIMATE_CONTROLS_MIN_HA_VERSION,
 )
 from .external_room_control import ExternalRoomControlController
+from .tariffs import async_prepare_tariff_timezones
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -243,6 +244,7 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
         try:
             self.last_update_status = "Failed"
             await self.wiserhub.read_hub_data()
+            await async_prepare_tariff_timezones(self)
             self.hub_version = self.wiserhub.system.hardware_generation
             self.last_update_time = datetime.now()
             self.last_update_status = "Success"
