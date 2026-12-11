@@ -37,14 +37,15 @@ from .helpers import (
     get_identifier,
     get_legacy_unique_id,
     get_light_binary_sensor_unique_id,
-    get_light_entity_name,
+    get_light_translation_context,
     get_physical_entity_unique_id,
     get_room_entity_unique_id,
     get_unique_id,
     get_uuid_unique_id,
+    normalize_wiser_attributes,
 )
-from .shutter_comfort import sync_shutter_comfort_entities
 from .optional_entities import sync_optional_entities
+from .shutter_comfort import sync_shutter_comfort_entities
 from .opentherm import (
     OPENTHERM_BINARY_SENSOR_KEYS,
     OPENTHERM_DIAGNOSTIC_SENSOR_KEYS,
@@ -631,7 +632,7 @@ class WiserSmokeAlarm(BaseBinarySensor):
         attrs["alarm_sound_level"] = self._device.alarm_sound_level
         attrs["life_time"] = self._device.life_time
         attrs["hush_duration"] = self._device.hush_duration
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
 
 class WiserHeatAlarm(BaseBinarySensor):
@@ -817,7 +818,7 @@ class WiserSummerDiscomfortPrevention(SystemBinarySensor):
         attrs = {}
         attrs["indoor_discomfort_temperature"] = self._data.wiserhub.system.indoor_discomfort_temperature
         attrs["outdoor_discomfort_temperature"] = self._data.wiserhub.system.outdoor_discomfort_temperature
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
 class WiserSummerComfortAvailable(SystemBinarySensor):
     """Summer Comfort Available sensor."""
@@ -846,7 +847,7 @@ class WiserPCMDeviceLimitReached(WiserEnergyManagementBinarySensor):
         attrs["pcm_status"] = self._data.wiserhub.system.pcm_status
         attrs["can_activate_pcm"] = self._data.wiserhub.system.can_activate_pcm
         attrs["pcm_online"] = self._data.wiserhub.system.pcm_online                
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
 
 class WiserPCMOnline(WiserEnergyManagementBinarySensor):
@@ -878,11 +879,11 @@ class WiserStateIsDimmable(BaseBinarySensor):
         self._light = coordinator.wiserhub.devices.lights.get_by_light_id(light_id)
         self._light_id = light_id
         super().__init__(coordinator, self._light.id, sensor_type)
-
-    @property
-    def name(self):
-        """Return the name of the sensor."""
-        return get_light_entity_name(self._data, self._light, self._sensor_type)
+        self._attr_translation_key, self._attr_translation_placeholders = (
+            get_light_translation_context(
+                coordinator, self._light, _entity_translation_key(sensor_type)
+            )
+        )
 
     @property
     def unique_id(self):
@@ -903,9 +904,9 @@ class WiserStateIsOpen(BaseBinarySensor):
 
 
 class WiserStateIsClosed(BaseBinarySensor):
-    """Light IsDimmable sensor."""
+    """Report whether the shutter is closed without reversing opening states."""
 
-    _attr_device_class = BinarySensorDeviceClass.OPENING
+    # OPENING defines on as open, whereas this sensor is on when closed.
     _attr_icon = "mdi:window-shutter"
 
 
@@ -937,4 +938,4 @@ class WiserStateActive(BaseBinarySensor):
                         self._device_id
                     ).type 
                 
-        return attrs
+        return normalize_wiser_attributes(attrs)

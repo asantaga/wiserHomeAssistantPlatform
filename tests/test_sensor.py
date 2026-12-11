@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+from attribute_test_helpers import load_attribute_helpers
 import importlib.util
 import json
 from pathlib import Path
@@ -114,6 +115,7 @@ def _load_sensor_module() -> ModuleType:
     )
     _module(
         "wiser.helpers",
+        **load_attribute_helpers(),
         active_wiser_rooms=lambda data: [
             room
             for room in data.wiserhub.rooms.all
@@ -131,7 +133,7 @@ def _load_sensor_module() -> ModuleType:
         get_hub_via_device_info=lambda _data: {},
         get_legacy_unique_id=lambda *_args: "legacy-unique-id",
         get_light_binary_sensor_unique_id=lambda *_args: "light-binary-sensor-id",
-        get_light_entity_name=lambda _data, _light, entity_name: entity_name,
+        get_light_translation_context=lambda _data, _light, key: (key, {}),
         get_physical_entity_unique_id=lambda _data, domain, device_id, entity_type: (
             f"physical-{domain}-{device_id}-{entity_type}"
         ),
@@ -1128,7 +1130,7 @@ class WiserDeviceSignalSensorNameTest(unittest.TestCase):
         attributes = sensor.extra_state_attributes
         self.assertEqual(
             attributes["available_control_states"],
-            ["selfManagement", "consumptionForceOff"],
+            ["self_management", "consumption_force_off"],
         )
         self.assertEqual(attributes["overview_schedule_id"], 12)
         self.assertEqual(attributes["stated_power"], 3600)
@@ -1300,7 +1302,7 @@ class WiserDeviceSignalSensorNameTest(unittest.TestCase):
         attributes = sensor.extra_state_attributes
 
         self.assertIsNone(attributes["grid_limit"])
-        self.assertIsNone(attributes["grid_limit_Uom"])
+        self.assertIsNone(attributes["grid_limit_uom"])
         self.assertIsNone(attributes["energy_export"])
         self.assertIsNone(attributes["self_consumption"])
         self.assertEqual(attributes["rms_voltage"], 230)
@@ -1408,13 +1410,14 @@ class WiserSystemCircuitStateTest(unittest.TestCase):
                 self.assertEqual(
                     sensor.extra_state_attributes,
                     {
-                        "percentage_demand_Channel 1": 0,
-                        "room_ids_Channel 1": [],
-                        "is_smartvalve_preventing_demand_Channel 1": False,
+                        "heating_channel_name": "Channel 1",
+                        "percentage_demand": 0,
+                        "room_ids": [],
+                        "is_smartvalve_preventing_demand": False,
                     },
                 )
 
-    def test_circuit_states_have_translations(self) -> None:
+    def test_circuit_states_use_native_translations(self) -> None:
         files = [
             SOURCE_PATH.parent / "strings.json",
             *(SOURCE_PATH.parent / "translations").glob("*.json"),
@@ -1424,7 +1427,7 @@ class WiserSystemCircuitStateTest(unittest.TestCase):
             with self.subTest(path=path.name):
                 sensors = json.loads(path.read_text())["entity"]["sensor"]
                 for key in ("heating", "heating_channel", "hot_water"):
-                    self.assertEqual(set(sensors[key]["state"]), {"off", "on"})
+                    self.assertNotIn("state", sensors[key])
 
 
 class WiserBatterySensorAvailabilityTest(unittest.TestCase):
@@ -1796,7 +1799,7 @@ class WiserOpenThermAttributeSensorTest(unittest.TestCase):
         }
         for key, expected, icon in (
             ("coprocessor_version", "2.0.31", "mdi:chip"),
-            ("coprocessor_update_status", "Success", "mdi:update"),
+            ("coprocessor_update_status", "success", "mdi:update"),
         ):
             with self.subTest(key=key):
                 sensor = self.sensor_module.WiserOpenThermAttributeSensor(
@@ -2027,7 +2030,8 @@ class WiserDeviceReceptionSensorTest(unittest.TestCase):
         )
 
         self.assertEqual(sensor.native_value, -72)
-        self.assertEqual(sensor._attr_translation_key, "signal_strength")
+        self.assertNotIn("_attr_translation_key", sensor.__dict__)
+        self.assertNotIn("_attr_name", sensor.__dict__)
         self.assertEqual(sensor._attr_device_class, "signal_strength")
         self.assertEqual(sensor._attr_native_unit_of_measurement, "dBm")
         self.assertEqual(sensor._attr_state_class, "measurement")
@@ -2110,7 +2114,10 @@ class WiserDeviceReceptionSensorTest(unittest.TestCase):
             ]
             for key in self.sensor_module.DEVICE_RECEPTION_SENSOR_TYPES:
                 with self.subTest(file=path.name, key=key):
-                    self.assertTrue(sensors[key]["name"])
+                    if key == "signal_strength":
+                        self.assertNotIn(key, sensors)
+                    else:
+                        self.assertTrue(sensors[key]["name"])
 
 
 class WiserHubWifiSignalSensorTest(unittest.TestCase):
@@ -2136,7 +2143,8 @@ class WiserHubWifiSignalSensorTest(unittest.TestCase):
         sensor = self.sensor_module.WiserHubWifiSignalSensor(self.data)
 
         self.assertEqual(sensor.native_value, -55)
-        self.assertEqual(sensor._attr_translation_key, "wifi_signal_strength")
+        self.assertNotIn("_attr_translation_key", vars(sensor))
+        self.assertNotIn("_attr_name", vars(sensor))
         self.assertEqual(sensor._attr_device_class, "signal_strength")
         self.assertEqual(sensor._attr_native_unit_of_measurement, "dBm")
         self.assertEqual(sensor._attr_state_class, "measurement")
@@ -2184,14 +2192,14 @@ class WiserHubWifiSignalSensorTest(unittest.TestCase):
         self.data.last_update_success = True
         self.assertTrue(sensor.available)
 
-    def test_wifi_sensor_name_is_translated(self):
+    def test_wifi_sensor_name_uses_native_device_class(self):
         component = SOURCE_PATH.parent
         for path in [component / "strings.json"] + sorted(
             (component / "translations").glob("*.json")
         ):
             with self.subTest(file=path.name):
                 sensors = json.loads(path.read_text(encoding="utf-8"))["entity"]["sensor"]
-                self.assertTrue(sensors["wifi_signal_strength"]["name"])
+                self.assertNotIn("wifi_signal_strength", sensors)
 
 
 class WiserDeviceReceptionSensorSetupTest(unittest.IsolatedAsyncioTestCase):
@@ -2649,7 +2657,10 @@ class WiserCircuitActiveBinarySensorTest(unittest.TestCase):
                 "hot_water_circuit_active",
             ):
                 with self.subTest(path=path.name, key=key):
-                    self.assertTrue(sensors[key]["name"])
+                    if key == "signal_strength":
+                        self.assertNotIn(key, sensors)
+                    else:
+                        self.assertTrue(sensors[key]["name"])
             with self.subTest(path=path.name, key="placeholder"):
                 self.assertIn("{channel}", sensors["heating_channel_active"]["name"])
 
@@ -2855,3 +2866,57 @@ class WiserCircuitActiveBinarySensorTest(unittest.TestCase):
                 self.assertEqual(
                     icons[key], {"default": default, "state": {"on": on}}
                 )
+
+
+class WiserTranslatedStatesTest(unittest.TestCase):
+    """Use stable backend states, not a panel-specific English formatter."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.sensors = _load_sensor_module()
+
+    def setUp(self):
+        self.system = SimpleNamespace(
+            name="Hub", signal=SimpleNamespace(displayed_signal_strength="VeryGood"),
+            cloud=SimpleNamespace(connection_status="Connected"),
+            is_away_mode_enabled=False,
+        )
+        self.hotwater = SimpleNamespace(
+            mode="Auto", is_boosted=False, is_override=False,
+            is_away_mode=False, boost_time_remaining=720,
+        )
+        self.data = SimpleNamespace(wiserhub=SimpleNamespace(
+            system=self.system, hotwater=self.hotwater,
+            rooms=SimpleNamespace(get_by_device_id=lambda _id: None),
+        ))
+
+    def test_signal_and_cloud_publish_lowercase_translation_keys(self):
+        signal = self.sensors.WiserDeviceSignalSensor(self.data, 0, "Controller")
+        self.assertEqual(signal.native_value, "very_good")
+        signal.async_write_ha_state = Mock()
+        for raw, expected in (("NoSignal", "no_signal"), ("Online", "online"), ("Unknown", None)):
+            self.system.signal.displayed_signal_strength = raw
+            signal._handle_coordinator_update()
+            self.assertEqual(signal.native_value, expected)
+        cloud = self.sensors.WiserSystemCloudSensor(self.data, sensor_type="Cloud")
+        cloud.async_write_ha_state = Mock()
+        for raw, expected in (("Connected", "connected"), ("Disconnected", "disconnected"), ("Unknown", None)):
+            self.system.cloud.connection_status = raw
+            cloud._handle_coordinator_update()
+            self.assertEqual(cloud.native_value, expected)
+
+    def test_operation_modes_have_finite_states_and_preserve_boost_duration(self):
+        operation = self.sensors.WiserSystemOperationModeSensor(self.data)
+        self.assertEqual(operation.mode, "normal")
+        self.system.is_away_mode_enabled = True
+        self.assertEqual(operation.mode, "away_mode")
+        preset = self.sensors.WiserSystemHotWaterPreset(self.data)
+        self.assertEqual(preset.extra_state_attributes["boost_time_remaining"], 0)
+        preset.async_write_ha_state = Mock()
+        for attribute, expected in ((None, "auto"), ("is_boosted", "boost"), ("is_override", "override"), ("is_away_mode", "away_mode")):
+            self.hotwater.is_boosted = self.hotwater.is_override = self.hotwater.is_away_mode = False
+            if attribute:
+                setattr(self.hotwater, attribute, True)
+            preset._handle_coordinator_update()
+            self.assertEqual(preset.native_value, expected)
+            self.assertEqual(preset.extra_state_attributes["boost_time_remaining"], 720 if attribute == "is_boosted" else 0)

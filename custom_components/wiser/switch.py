@@ -31,11 +31,13 @@ from .helpers import (
     get_hub_device_info,
     get_hub_via_device_info,
     get_identifier,
-    get_light_entity_name,
+    get_light_translation_context,
     get_physical_entity_unique_id,
     get_room_entity_unique_id,
+    get_schedule_change_date,
     get_unique_id,
     hub_error_handler,
+    normalize_wiser_attributes,
 )
 from .shutter_comfort import SHUTTER_COMFORT_KEYS, sync_shutter_comfort_entities
 from custom_components.wiser.schedules import WiserScheduleEntity
@@ -493,7 +495,7 @@ class WiserSystemSwitch(WiserSwitch):
         if self._name == "Daylight Saving":
             attrs["hub_time"] = self._data.wiserhub.system.hub_time
 
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
 
 class WiserRoomSwitch(WiserSwitch):
@@ -544,11 +546,6 @@ class WiserRoomSwitch(WiserSwitch):
             **get_hub_via_device_info(self._data),
         }
 
-    @property
-    def extra_state_attributes(self):
-        """Return the device state attributes for the attribute card."""
-        attrs = {}
-        return attrs
 
 
 class WiserDeviceSwitch(WiserSwitch):
@@ -635,11 +632,6 @@ class WiserDeviceSwitch(WiserSwitch):
             **get_hub_via_device_info(self._data),
         }
 
-    @property
-    def extra_state_attributes(self):
-        """Return the device state attributes for the attribute card."""
-        attrs = {}
-        return attrs
 
 
 class WiserSmartPlugSwitch(WiserSwitch, WiserScheduleEntity):
@@ -652,7 +644,9 @@ class WiserSmartPlugSwitch(WiserSwitch, WiserScheduleEntity):
         self._name = name
         self._device_id = plugId
         super().__init__(data, name, "", "smartplug", "mdi:power-socket-uk")
+        # The outlet is the device's main feature; HA supplies its name/state.
         self._attr_translation_key = "outlet"
+        self._attr_name = None
         self._device = self._data.wiserhub.devices.get_by_id(self._device_id)
         self._schedule = self._device.schedule
         self._is_on = self._device.is_on
@@ -747,13 +741,13 @@ class WiserSmartPlugSwitch(WiserSwitch, WiserScheduleEntity):
                 self._device.room_id
             ).name
         else:
-            attrs["room"] = "Unassigned"
+            attrs["room"] = None
         attrs["away_mode_action"] = self._device.away_mode_action
         attrs["scheduled_state"] = self._device.scheduled_state
         attrs["schedule_id"] = self._device.schedule_id
         if self._device.schedule:
             attrs["schedule_name"] = self._device.schedule.name
-            attrs["next_day_change"] = str(self._device.schedule.next.day)
+            attrs["next_day_change"] = get_schedule_change_date(self._device.schedule.next.datetime)
             attrs["next_schedule_change"] = str(self._device.schedule.next.time)
             attrs["next_schedule_datetime"] = str(self._device.schedule.next.datetime)
             attrs["next_schedule_state"] = self._device.schedule.next.setting
@@ -761,7 +755,7 @@ class WiserSmartPlugSwitch(WiserSwitch, WiserScheduleEntity):
         for attribute in ("next_scheduled_date", "next_scheduled_end_date"):
             if hasattr(self._device, attribute):
                 attrs[attribute] = getattr(self._device, attribute)
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
     @hub_error_handler
     async def async_turn_on(self, **kwargs):
@@ -842,7 +836,7 @@ class WiserEVSESwitch(WiserSwitch):
     @property
     def extra_state_attributes(self):
         """Return the hub's current EVSE control state."""
-        return {"control_state": self._device.control_state}
+        return normalize_wiser_attributes({"control_state": self._device.control_state})
 
     @hub_error_handler
     async def async_turn_on(self, **kwargs):
@@ -929,6 +923,9 @@ class WiserLightAwayActionSwitch(WiserSwitch):
         self._light = data.wiserhub.devices.lights.get_by_light_id(LightId)
         self._device_id = self._light.id
         super().__init__(data, name, "", "light", "mdi:lightbulb-off-outline")
+        self._attr_translation_key, self._attr_translation_placeholders = (
+            get_light_translation_context(data, self._light, "away_mode_turns_off")
+        )
         self._is_on = True if self._light.away_mode_action == "Off" else False
 
     @callback
@@ -940,13 +937,6 @@ class WiserLightAwayActionSwitch(WiserSwitch):
         )
         self._is_on = True if self._light.away_mode_action == "Off" else False
         self.async_write_ha_state()
-
-    @property
-    def name(self):
-        """Return the name of the Device."""
-        return get_light_entity_name(
-            self._data, self._light, "Away Mode Turns Off"
-        )
 
     @property
     def unique_id(self):
@@ -1085,11 +1075,6 @@ class WiserPassiveModeSwitch(WiserSwitch):
             **get_hub_via_device_info(self._data),
         }
 
-    @property
-    def extra_state_attributes(self):
-        """Return set of device state attributes."""
-        attrs = {}
-        return attrs
 
     @hub_error_handler
     async def async_turn_on(self, **kwargs):
@@ -1157,7 +1142,7 @@ class WiserShutterSummerComfortSwitch(WiserSwitch):
 
         attrs["summer_comfort_lift"] = self._shutter.summer_comfort_lift
         attrs["summer_comfort_tilt"] = self._shutter.summer_comfort_tilt
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
     @hub_error_handler
     async def async_turn_on(self, **kwargs):
@@ -1261,7 +1246,7 @@ class WiserShutterSeasonalComfortSwitch(WiserSwitch):
                 temperature_room = None
             if temperature_room is not None:
                 attrs["room_temperature_name"] = temperature_room.name
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
     @hub_error_handler
     async def async_turn_on(self, **kwargs):
@@ -1485,11 +1470,11 @@ class WiserHotWaterSwitch(WiserSwitch):
         if schedule := self._hotwater.schedule:
             attrs["schedule_name"] = schedule.name
             if next_entry := schedule.next:
-                attrs["next_day_change"] = str(next_entry.day)
+                attrs["next_day_change"] = get_schedule_change_date(next_entry.datetime)
                 attrs["next_schedule_change"] = str(next_entry.time)
                 attrs["next_schedule_datetime"] = str(next_entry.datetime)
                 attrs["next_schedule_state"] = next_entry.setting
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
     @property
     def device_info(self):

@@ -1,6 +1,7 @@
 """Exercise heating refresh failures without a Home Assistant installation."""
 
 import ast
+from attribute_test_helpers import load_attribute_helpers
 import asyncio
 from datetime import datetime
 import logging
@@ -116,6 +117,7 @@ class RoomHeatingActionTest(unittest.TestCase):
         ]
         base = type("Base", (), {"state_attributes": property(lambda self: {})})
         namespace = {
+            **load_attribute_helpers(),
             "Base": base,
             "HVACAction": SimpleNamespace(HEATING="heating", IDLE="idle"),
         }
@@ -132,13 +134,14 @@ class RoomHeatingActionTest(unittest.TestCase):
                 self.assertEqual(entity.hvac_action, expected)
 
     def test_unknown_heating_attributes_do_not_claim_output_is_off(self):
-        for heating, output in ((True, "On"), (False, "Off"), (None, None)):
+        for heating, output in ((True, True), (False, False), (None, None)):
             with self.subTest(heating=heating):
                 entity = self.entity_class()
                 entity._room_id = 1
                 entity._room = Mock(
                     is_heating=heating, is_override=False, is_boosted=False,
                     is_passive_mode=False, boost_time_remaining=0, schedule=None,
+                    window_state="Closed",
                     devices=[],
                 )
                 entity._data = SimpleNamespace(

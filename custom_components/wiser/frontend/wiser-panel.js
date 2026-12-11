@@ -1,7 +1,14 @@
-/*! WISER-CARD-VERSION wiser-panel 1.2.0 */
+/*! WISER-CARD-VERSION wiser-panel 1.2.1-dev.2 */
 
 const WISER_ACTIVE_PANEL_KEY = "wiser-active-panel";
 const WISER_PANEL_CONFIG_MAX_BYTES = 2 * 1024 * 1024;
+
+const WISER_PANEL_NATIVE_TITLES = {
+  schedule:"ui.panel.config.helpers.types.schedule",
+  rooms:"ui.panel.config.devices.entities.control",
+  hub:"ui.panel.config.integrations.integration_page.entries_hub",
+  notifications:"ui.notification_drawer.title",
+};
 
 class WiserPanel extends HTMLElement {
   constructor() {
@@ -67,24 +74,24 @@ class WiserPanel extends HTMLElement {
         }
       </style>
       <header>
-        <ha-button id="menu" appearance="plain" aria-label="Toggle sidebar" title="Toggle sidebar">
+        <ha-button id="menu" appearance="plain" aria-label="" title="">
           <ha-icon icon="mdi:menu"></ha-icon>
         </ha-button>
         <img class="brand" src="/wiser/wiser-logo.png" alt="Wiser">
-        <nav id="panel-tabs" role="tablist" aria-label="Wiser panels" hidden></nav>
+        <nav id="panel-tabs" role="tablist" aria-label="Wiser" hidden></nav>
         <div id="panel-actions" hidden>
-          <ha-button id="export-config" appearance="plain" aria-label="Export panel configuration" title="Export panel configuration">
+          <ha-button id="export-config" appearance="plain" aria-label="" title="">
             <ha-icon icon="mdi:download"></ha-icon>
           </ha-button>
-          <ha-button id="import-config" appearance="plain" aria-label="Import panel configuration" title="Import panel configuration">
+          <ha-button id="import-config" appearance="plain" aria-label="" title="">
             <ha-icon icon="mdi:upload"></ha-icon>
           </ha-button>
-          <ha-button id="settings" appearance="plain" aria-label="Configure panel" title="Configure panel" hidden>
+          <ha-button id="settings" appearance="plain" aria-label="" title="" hidden>
             <ha-icon icon="mdi:cog"></ha-icon>
           </ha-button>
         </div>
       </header>
-      <main><p class="message" role="status">Loading Wiser…</p></main>
+      <main><p class="message" role="status">Wiser…</p></main>
       <input id="import-file" type="file" accept="application/json,.json" hidden>
       <dialog id="import-dialog" aria-labelledby="import-title">
         <div class="dialog-content">
@@ -161,6 +168,18 @@ class WiserPanel extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    this._refreshTabTitles();
+    if (typeof hass?.loadBackendTranslation === "function"
+      && (this._translationLanguage !== (hass.locale?.language || hass.language) || !this._translationPromise)) {
+      const language = hass.locale?.language || hass.language;
+      void this._ensureTranslations().then(() => {
+        if ((this._hass?.locale?.language || this._hass?.language) !== language) return;
+        this._localizeChrome();
+        this._refreshTabTitles();
+        for (const view of this._views) if (view && !view.hidden) view.hass = this._hass;
+      });
+    }
+    this._localizeChrome();
     this._syncSettings();
     this._syncTabEditing();
     for (const view of this._views) {
@@ -433,12 +452,53 @@ class WiserPanel extends HTMLElement {
     }
   }
 
+  _ensureTranslations() {
+    const hass = this._hass;
+    if (typeof hass?.loadBackendTranslation !== "function") return Promise.resolve();
+    const language = hass.locale?.language || hass.language;
+    if (this._translationLanguage === language && this._translationPromise) {
+      return this._translationPromise;
+    }
+    this._translationLanguage = language;
+    this._translationPromise = Promise.all([
+      ...["config", "lovelace"].map(fragment => hass.loadFragmentTranslation?.(fragment)),
+      hass.loadBackendTranslation("entity", ["wiser"]),
+      hass.loadBackendTranslation("entity_component", [
+        "sensor", "binary_sensor", "climate", "water_heater", "cover", "light", "switch", "select",
+      ]),
+    ]).catch(() => {
+      if (this._translationLanguage === language) this._translationPromise = undefined;
+    });
+    return this._translationPromise;
+  }
+
+  _nativeText(key) {
+    const value = this._hass?.localize?.(key);
+    return value && value !== key ? value : "";
+  }
+
+  _localizeChrome() {
+    for (const [id,key] of Object.entries({
+      menu:"ui.sidebar.sidebar_toggle",
+      "export-config":"ui.common.download",
+      "import-config":"ui.components.file-upload.label",
+      settings:"ui.dialogs.entity_registry.settings",
+    })) {
+      const element = this.shadowRoot.getElementById(id);
+      const label = this._nativeText(key);
+      element.setAttribute("aria-label",label);
+      element.setAttribute("title",label);
+    }
+    this.shadowRoot.getElementById("panel-tabs").setAttribute("aria-label",
+      `Wiser ${this._nativeText("ui.common.subpage_tabs")}`.trim());
+  }
+
   _syncTabEditing() {
     const editable = Boolean(this._hass?.user?.is_admin);
     for (const tab of this._tabs) {
-      tab.draggable = editable;
+      tab.draggable = editable && !tab.querySelector("input");
       tab.title = editable
-        ? "Drag to reorder. Double-click to rename."
+        ? [this._nativeText("ui.panel.config.areas.picker.reorder"),this._nativeText("ui.common.rename")].filter(Boolean).join(" · ")
         : "";
     }
   }
@@ -515,7 +575,7 @@ class WiserPanel extends HTMLElement {
       finished = true;
       const title = input.value.trim() || panel.default_title || panel.title;
       if (!save || title === panel.title) {
-        tab.textContent = panel.title;
+        tab.textContent = this._panelTitle(panel);
         this._syncTabEditing();
         return;
       }
@@ -544,6 +604,23 @@ class WiserPanel extends HTMLElement {
     input.select();
   }
 
+  _panelTitle(panel) {
+    // Custom titles belong to the user; translate only the registered default.
+    if (panel.title !== panel.default_title) return panel.title;
+    const key = WISER_PANEL_NATIVE_TITLES[panel.id];
+    const title = key && this._hass?.localize?.(key);
+    return title && title !== key ? title : panel.title;
+  }
+
+  _refreshTabTitles() {
+    for (const [index, panel] of (this._config?.panels || []).entries()) {
+      const tab = this._tabs[index];
+      if (!tab || tab.querySelector("input")) continue;
+      const title = this._panelTitle(panel);
+      if (tab.textContent !== title) tab.textContent = title;
+    }
+  }
+
   _renderTabs() {
     const panels = this._config.panels;
     const container = this.shadowRoot.getElementById("panel-tabs");
@@ -552,7 +629,7 @@ class WiserPanel extends HTMLElement {
       const tab = document.createElement("button");
       tab.type = "button";
       tab.className = "panel-tab";
-      tab.textContent = panel.title;
+      tab.textContent = this._panelTitle(panel);
       tab.id = `wiser-panel-tab-${index}`;
       tab.setAttribute("role", "tab");
       tab.setAttribute("aria-controls", `wiser-panel-view-${index}`);
@@ -682,7 +759,7 @@ class WiserPanel extends HTMLElement {
     try {
       if (!this._views[index]) {
         main.setAttribute("aria-busy", "true");
-        this._showPanelMessage(`Loading ${panel.title}…`);
+        this._showPanelMessage(`${this._nativeText("ui.common.loading")} ${this._panelTitle(panel)}…`.trim());
         pending = this._panelLoads.get(key);
         if (!pending) {
           pending = (async () => {
@@ -691,7 +768,7 @@ class WiserPanel extends HTMLElement {
           })();
           this._panelLoads.set(key, pending);
         }
-        await pending;
+        await Promise.all([pending, this._ensureTranslations()]);
         // Imports cannot be cancelled. A superseded selection must not create
         // a hidden panel or replace the current tab's loading/error state.
         if (generation !== this._generation) return;

@@ -1,6 +1,7 @@
 """Regression tests for room climate state attributes."""
 
 import ast
+from attribute_test_helpers import load_attribute_helpers
 from pathlib import Path
 import unittest
 
@@ -114,14 +115,14 @@ class ClimateControlsFrontendTest(unittest.TestCase):
         self.assertNotIn(".info > p:last-of-type::after", self.source)
 
     def test_extra_info_uses_passive_mode_or_generic_demand(self) -> None:
-        self.assertIn("attributes.passive_control_type", self.source)
-        self.assertIn('return `Demand · ${demandForState(stateObj)}%`', self.source)
+        self.assertIn('formatEntityAttributeValue?.(stateObj, "passive_control_type")', self.source)
+        self.assertIn('formatEntityAttributeName?.(stateObj, "percentage_demand")', self.source)
         self.assertNotIn("attributes?.demand_type", self.source)
 
     def test_hot_water_uses_native_water_heater_state_colours(self) -> None:
         for value in (
             "wiser_hot_water",
-            "Heating water",
+            '"hvac_action", attributes.is_heating ? "heating" : "idle"',
             "--state-water_heater-active-color",
             "--state-active-color",
             "--state-inactive-color",
@@ -212,6 +213,32 @@ class ClimateControlsFrontendTest(unittest.TestCase):
             coordinator,
         )
         self.assertIn("CONF_WISER_CLIMATE_CONTROLS, False", coordinator)
+
+
+class NativeClimateAttributeValuesTest(unittest.TestCase):
+    """Exercise the data types used by HA's native attribute formatter."""
+
+    def test_enum_and_date_values_are_language_neutral(self):
+        from datetime import datetime
+
+        helpers = load_attribute_helpers()
+        normalize = helpers["normalize_wiser_attributes"]
+        attributes = normalize(
+            {
+                "window_state": "Closed",
+                "demand_type": "OnOff",
+                "floor_sensor_state": "Unknown",
+            }
+        )
+        self.assertEqual(attributes["window_state"], "closed")
+        self.assertEqual(attributes["demand_type"], "on_off")
+        self.assertIsNone(attributes["floor_sensor_state"])
+        self.assertEqual(
+            normalize({"demand_type": "Modulating"})["demand_type"], "modulating"
+        )
+        self.assertIsNone(normalize({"window_state": None})["window_state"])
+        for value in (datetime(2026, 12, 6, 18), "2026-12-06T18:00:00+00:00"):
+            self.assertEqual(helpers["get_schedule_change_date"](value), "2026-12-06")
 
 
 if __name__ == "__main__":

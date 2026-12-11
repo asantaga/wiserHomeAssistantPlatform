@@ -1,4 +1,5 @@
 from collections import Counter
+from datetime import UTC, datetime
 
 from aioWiserHeatAPI.wiserhub import (
     WiserHubConnectionError,
@@ -33,6 +34,146 @@ LIGHT_BINARY_SENSOR_TYPES = (
 # This namespace is part of the entity registry identity contract and must never
 # be changed after release.
 ENTITY_UNIQUE_ID_NAMESPACE = UUID("8d42a4e1-b77b-4dda-a964-137b67c6257f")
+
+
+def normalize_wiser_enum(value):
+    """Convert Wiser enum text to a stable HA translation key."""
+    if not isinstance(value, str):
+        return value
+    return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", value).lower().replace(" ", "_")
+
+
+# These are protocol enums, not user names or identifiers. Keep native booleans
+# and numbers as data; HA supplies their formatting in every frontend.
+_WISER_ENUM_ATTRIBUTES = frozenset(
+    {
+        "mode",
+        "window_state",
+        "demand_type",
+        "control_source",
+        "current_control_source",
+        "displayed_signal_strength",
+        "last_reset_reason",
+        "pcm_status",
+        "output_type",
+        "alarm_sound_mode",
+        "alarm_sound_level",
+        "led_indicator",
+        "power_on_behaviour",
+        "output_mode",
+        "away_mode_action",
+        "lift_movement",
+        "tilt_movement",
+        "heating_type",
+        "target_temperature_origin",
+        "control_direction",
+        "floor_sensor_state",
+        "occupancy",
+        "connection_status",
+        "coprocessor_update_status",
+        "last_update_status",
+        "difference_direction",
+        "functional_control_mode",
+        "current_control_mode",
+        "available_control_states",
+        "load_state_status",
+        "load_state_command_optimized",
+        "load_shedding_status",
+        "load_state_command_prio",
+        "operating_status",
+        "fault_status",
+        "direction",
+        "control_state",
+        "hub_route",
+        "battery_level",
+        "covering_type",
+        "facade",
+    }
+)
+_WISER_SWITCH_ATTRIBUTES = frozenset(
+    {
+        "manual_state",
+        "output_state",
+        "scheduled_state",
+        "current_state",
+        "target_state",
+        "next_schedule_state",
+        "current_schedule_temp",
+        "next_schedule_temp",
+        "control_output_state",
+    }
+)
+_WISER_USER_ATTRIBUTES = frozenset(
+    {
+        "name",
+        "room",
+        "room_temperature_name",
+        "schedule_name",
+        "equipment_name",
+        "heating_channel_name",
+        "wifi_ssid",
+        "repeater",
+    }
+)
+
+
+_WISER_ATTRIBUTE_ENUM_ALIASES = {
+    "power_on_behaviour": {
+        "last_on_brightness": "last_brightness",
+        "level_percent": "specified_brightness",
+    },
+    "output_type": {"fil_pilote": "pilot_wire"},
+    "led_indicator": {"off_after2s": "off_after_2s"},
+}
+
+
+def normalize_wiser_attributes(attributes):
+    """Expose language-neutral attribute keys/values without changing user text."""
+    result = {}
+    for key, value in attributes.items():
+        key = normalize_wiser_enum(key)
+        if key not in _WISER_USER_ATTRIBUTES:
+            if isinstance(value, str) and value.lower() in {"unknown", "unavailable"}:
+                value = None
+            elif key in _WISER_SWITCH_ATTRIBUTES and isinstance(value, str):
+                value = {"on": True, "off": False}.get(
+                    value.lower(), normalize_wiser_enum(value)
+                )
+            elif key in _WISER_ENUM_ATTRIBUTES:
+                value = (
+                    [normalize_wiser_enum(item) for item in value]
+                    if isinstance(value, list)
+                    else normalize_wiser_enum(value)
+                )
+        if key == "facade" and isinstance(value, str):
+            value = value.replace("_", "")
+        if key == "type" and value in ("Door", "Window"):
+            value = value.lower()
+        if (
+            key == "seasonal_derogation_utc_timestamp"
+            and isinstance(value, (int, float))
+            and not isinstance(value, bool)
+            and value > 0
+        ):
+            try:
+                value = datetime.fromtimestamp(
+                    value / 1000 if value > 1e12 else value, UTC
+                ).isoformat()
+            except (ValueError, OverflowError, OSError):
+                value = None
+        if key in _WISER_ATTRIBUTE_ENUM_ALIASES and isinstance(value, str):
+            value = _WISER_ATTRIBUTE_ENUM_ALIASES[key].get(value, value)
+        result[key] = value
+    return result
+
+
+def get_schedule_change_date(value):
+    """Return the calendar date of a schedule change for native HA formatting."""
+    if value is None:
+        return None
+    if hasattr(value, "date"):
+        return value.date().isoformat()
+    return str(value).split("T")[0].split(" ")[0]
 
 
 def loaded_wiser_entries(hass):
