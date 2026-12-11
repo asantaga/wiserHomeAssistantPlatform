@@ -5,6 +5,7 @@ from io import StringIO
 import json
 from pathlib import Path
 import sys
+import subprocess
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
@@ -21,6 +22,104 @@ with patch.dict(sys.modules, {"fetch_card_releases": FETCH}):
 
 
 class BuildTest(unittest.TestCase):
+    def frontend_projects(self):
+        """Create local build scripts without pre-existing bundles."""
+        for definition in CARD_MANIFEST:
+            project = self.root / definition["repository"].rsplit("/", 1)[-1]
+            (project / "scripts").mkdir(parents=True)
+            (project / "package.json").write_text("{}")
+            (project / "scripts/build.mjs").write_text("// build entry point")
+
+    def test_rebuilds_every_frontend_for_channel_and_packages_new_bundles(self):
+        """Channel-specific direct builds supply every packaged frontend."""
+        self.frontend_projects()
+
+        def run(command, *, cwd, check):
+            """Emulate a frontend writing its registered output."""
+            for definition in CARD_MANIFEST:
+                if cwd.name == definition["repository"].rsplit("/", 1)[-1]:
+                    path = cwd / "dist" / definition["filename"]
+                    path.parent.mkdir(exist_ok=True)
+                    path.write_bytes(self.payloads[definition["id"]])
+
+        for channel, flag in (("dev", "--dev"), ("stable", "--release")):
+            with self.subTest(channel=channel), patch.object(
+                BUILD.shutil, "which", return_value="/tools/node"
+            ), patch.object(BUILD.subprocess, "run", side_effect=run) as runner, patch.object(
+                FETCH, "list_releases", side_effect=AssertionError("Must use rebuilt assets")
+            ):
+                report = BUILD.build(
+                    self.source, self.output, self.root, channel,
+                    build_frontend=True, use_installed_api=True,
+                )
+            expected = [["/tools/node", "scripts/build.mjs", flag] for _ in CARD_MANIFEST]
+            self.assertEqual([call.args[0] for call in runner.call_args_list], expected)
+            for call in runner.call_args_list:
+                self.assertTrue(call.kwargs["check"])
+            self.assertTrue(all(item["source"] == "local" for item in report))
+            with ZipFile(self.output) as archive:
+                for definition in CARD_MANIFEST:
+                    self.assertEqual(
+                        archive.read(f"frontend/{definition['filename']}"),
+                        self.payloads[definition["id"]],
+                    )
+
+    def test_frontend_preflight_checks_all_repositories_before_building(self):
+        """Missing scripts fail before any dev versions advance."""
+        self.frontend_projects()
+        project = self.root / CARD_MANIFEST[-1]["repository"].rsplit("/", 1)[-1]
+        (project / "scripts/build.mjs").unlink()
+        with patch.object(BUILD.subprocess, "run") as runner:
+            with self.assertRaisesRegex(ValueError, "Missing frontend build script"):
+                BUILD.build(
+                    self.source, self.output, self.root, "dev",
+                    build_frontend=True, use_installed_api=True,
+                )
+        runner.assert_not_called()
+        self.assertFalse(self.output.exists())
+
+    def test_frontend_failure_preserves_previous_package(self):
+        """A failed frontend cannot replace a working integration package."""
+        self.frontend_projects()
+        for card in self.payloads:
+            self.local(card)
+        self.build()
+        previous = self.output.read_bytes()
+        with patch.object(BUILD.shutil, "which", return_value="/tools/node"), patch.object(
+            BUILD.subprocess, "run", side_effect=subprocess.CalledProcessError(1, "node")
+        ), self.assertRaises(subprocess.CalledProcessError):
+            BUILD.build(
+                self.source, self.output, self.root, "dev",
+                build_frontend=True, use_installed_api=True,
+            )
+        self.assertEqual(self.output.read_bytes(), previous)
+        self.assertTrue(BUILD.matches_previous_build(self.output.with_suffix(""), self.output))
+
+    def test_frontend_success_without_bundle_does_not_download_a_release(self):
+        """Direct builds must produce their registered asset locally."""
+        self.frontend_projects()
+        with patch.object(BUILD.shutil, "which", return_value="/tools/node"), patch.object(
+            BUILD.subprocess, "run"
+        ), patch.object(FETCH, "list_releases") as releases:
+            with self.assertRaisesRegex(ValueError, "did not produce"):
+                BUILD.build(
+                    self.source, self.output, self.root, "dev",
+                    build_frontend=True, use_installed_api=True,
+                )
+        releases.assert_not_called()
+        self.assertFalse(self.output.exists())
+
+    def test_frontend_rebuild_rejects_published_or_omitted_frontends(self):
+        """Conflicting frontend source choices fail before commands run."""
+        for options in ({"release": True}, {"without_frontend": True}):
+            with self.subTest(options=options), patch.object(BUILD.subprocess, "run") as runner:
+                with self.assertRaisesRegex(ValueError, "--build-frontend"):
+                    BUILD.build(
+                        self.source, self.output, self.root, "dev",
+                        build_frontend=True, **options,
+                    )
+                runner.assert_not_called()
+
     def setUp(self):
         self.temporary = TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
@@ -324,6 +423,24 @@ class BuildTest(unittest.TestCase):
             json.loads((directory_output / "frontend/card-releases.json").read_text()),
             json.loads((self.output.parent / "card-releases.json").read_text()),
         )
+
+    def test_rebuild_ignores_finder_metadata_in_archive_and_unpacked_output(self):
+        """Finder metadata cannot block replacement with current frontend builds."""
+        bundles = {card: self.local(card) for card in self.payloads}
+        self.build()
+        directory = self.output.with_suffix("")
+        (directory / "frontend/.DS_Store").write_bytes(b"Finder metadata")
+        with ZipFile(self.output, "a") as archive:
+            archive.writestr(".DS_Store", b"old Finder metadata")
+        updated = self.payloads["zigbee"] + b"// rebuilt frontend"
+        bundles["zigbee"].write_bytes(updated)
+
+        self.build()
+
+        with ZipFile(self.output) as archive:
+            self.assertEqual(archive.read(f"frontend/{self.filename('zigbee')}"), updated)
+            self.assertFalse(any(Path(name).name == ".DS_Store" for name in archive.namelist()))
+        self.assertEqual((directory / "frontend" / self.filename("zigbee")).read_bytes(), updated)
 
     def test_build_preserves_files_added_to_the_unpacked_directory(self):
         for card in self.payloads:

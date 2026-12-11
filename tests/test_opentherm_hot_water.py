@@ -72,7 +72,7 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
             and node.name == "WiserOpenThermHotWater"
         )
         methods = {
-            "operation_list", "_preset_for_mode", "_cancel_active_boost",
+            "operation_list", "current_operation", "_preset_for_mode", "_cancel_active_boost",
             "_remaining_boost_seconds", "_start_boost", "_async_boost_finished",
             "_async_finish_boost_safely", "async_set_operation_mode",
             "_handle_coordinator_update", "_queue_boost_finish",
@@ -86,8 +86,8 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
         self.timer = Mock(side_effect=lambda *_: Mock())
         self.tasks = []
         namespace = {
-            "MODE_MANUAL": "Manual",
-            "MODE_AUTO": "Auto",
+            "MODE_MANUAL": "manual",
+            "MODE_AUTO": "auto",
             "STATE_OFF": "off",
             "asyncio": asyncio,
             "UTC": UTC,
@@ -110,7 +110,7 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
             "ATTR_OPENTHERM_REQUEST_ID": "request_id",
         }
         exec(
-            compile(ast.Module(body=[finite_float, entity], type_ignores=[]),
+            compile(ast.Module(body=[finite_float, next(n for n in tree.body if getattr(n, "name", "") == "_preset_operation"), entity], type_ignores=[]),
                     "<hot-water-boost>", "exec"),
             namespace,
         )
@@ -132,8 +132,14 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
         self.entity._async_apply_schedule = AsyncMock()
         self.entity.async_write_ha_state = Mock()
 
+    async def test_legacy_mode_service_inputs_publish_canonical_states(self):
+        await self.entity.async_set_operation_mode("Manual")
+        self.assertEqual(self.entity.current_operation, "manual")
+        await self.entity.async_set_operation_mode("Auto")
+        self.assertEqual(self.entity.current_operation, "auto")
+
     async def test_configured_boost_uses_its_own_target_and_duration(self):
-        self.assertEqual(self.entity.operation_list, ["off", "Manual", "Auto", "Guests"])
+        self.assertEqual(self.entity.operation_list, ["off", "manual", "auto", "Guests"])
         await self.entity.async_set_operation_mode("Guests")
         self.entity._async_set_target.assert_awaited_with(52, boost_finish=None)
         self.assertEqual(self.timer.call_args.args[1], 23 * 60)
@@ -144,8 +150,40 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
         )
         self.timer.call_args.args[2](None)
         await self.tasks.pop()
-        self.assertEqual(self.entity._operation, "Manual")
+        self.assertEqual(self.entity._operation, "manual")
         self.assertIsNone(self.entity._boost_end)
+
+    async def test_stock_boost_modes_are_stable_and_accept_legacy_names(self):
+        self.entity._presets.append({"name":"Boost 15 Mins", "temperature":50, "duration_minutes":15})
+        self.assertIn("boost_15m", self.entity.operation_list)
+        self.assertNotIn("Boost 15 Mins", self.entity.operation_list)
+        for mode in ("Boost 15 Mins", "boost_15m"):
+            await self.entity.async_set_operation_mode(mode)
+            self.assertEqual(self.entity.current_operation, "boost_15m")
+            self.entity._async_set_target.assert_awaited_with(50, boost_finish=None)
+            self.assertEqual(self.timer.call_args.args[1], 15 * 60)
+        self.entity._presets[-1]["name"] = "My evening boost"
+        self.assertIn("My evening boost", self.entity.operation_list)
+        self.assertNotIn("boost_15m", self.entity.operation_list)
+
+    async def test_custom_names_own_boost_ids_without_changing_stock_commands(self):
+        for minutes in (15, 30, 45):
+            for custom_first in (False, True):
+                with self.subTest(minutes=minutes, custom_first=custom_first):
+                    stock_name = f"Boost {minutes} Mins"
+                    custom_name = f"boost_{minutes}m"
+                    stock = {"name": stock_name, "temperature": 45, "duration_minutes": minutes}
+                    custom = {"name": custom_name, "temperature": 55, "duration_minutes": 60}
+                    self.entity._presets = [custom, stock] if custom_first else [stock, custom]
+                    operations = self.entity.operation_list
+                    self.assertEqual(len(operations), len(set(operations)))
+                    self.assertIn(stock_name, operations)
+                    self.assertIn(custom_name, operations)
+                    for name, temperature, duration in ((custom_name, 55, 60), (stock_name, 45, minutes)):
+                        await self.entity.async_set_operation_mode(name)
+                        self.assertEqual(self.entity.current_operation, name)
+                        self.entity._async_set_target.assert_awaited_with(temperature, boost_finish=None)
+                        self.assertEqual(self.timer.call_args.args[1], duration * 60)
 
     async def test_expired_boost_retries_after_hub_recovers(self):
         await self.entity.async_set_operation_mode("Guests")
@@ -165,9 +203,9 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(self.tasks), 1)
         await self.tasks.pop()
         self.entity._async_set_target.assert_awaited_with(
-            45, boost_finish=("Manual", True)
+            45, boost_finish=("manual", True)
         )
-        self.assertEqual(self.entity._operation, "Manual")
+        self.assertEqual(self.entity._operation, "manual")
 
     async def test_expired_boost_retry_does_not_override_new_mode(self):
         await self.entity.async_set_operation_mode("Guests")
@@ -194,7 +232,7 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
             self.entity._async_command_failed(
                 SimpleNamespace(data={"request_id": request["request_id"], "requested": 45})
             )
-            self.assertEqual(self.entity._operation, "Manual")
+            self.assertEqual(self.entity._operation, "manual")
             self.assertIsNone(self.entity._boost_end)
 
         reject_last_write()
@@ -219,8 +257,8 @@ class OpenThermHotWaterScheduleTest(unittest.TestCase):
     def test_card_feature_uses_hot_water_mode_icons(self):
         source = (COMPONENT / "frontend/wiser-hot-water-control.js").read_text()
         self.assertIn('off: "mdi:power"', source)
-        self.assertIn('Manual: "mdi:water-thermometer"', source)
-        self.assertIn('Auto: "mdi:calendar-clock"', source)
+        self.assertIn('manual: "mdi:water-thermometer"', source)
+        self.assertIn('auto: "mdi:calendar-clock"', source)
         self.assertIn('operation_mode: value', source)
         self.assertIn(
             '"opentherm-hot-water-control-presets-feature"', source
@@ -228,11 +266,6 @@ class OpenThermHotWaterScheduleTest(unittest.TestCase):
         self.assertIn('name: "Hot-water control modes"', source)
         self.assertIn('name: "Hot-water control presets"', source)
 
-    def test_control_exposes_configured_presets(self):
-        source = (COMPONENT / "opentherm_hot_water.py").read_text()
-        self.assertIn('"opentherm_presets": self._presets', source)
-        self.assertIn('*(preset["name"] for preset in self._presets)', source)
-        self.assertIn('self._start_boost(preset["duration_minutes"])', source)
 
     def test_more_info_exposes_and_styles_heating_state(self):
         entity_source = (COMPONENT / "opentherm_hot_water.py").read_text()
@@ -240,8 +273,8 @@ class OpenThermHotWaterScheduleTest(unittest.TestCase):
             COMPONENT / "frontend/wiser-hot-water-control.js"
         ).read_text()
         self.assertIn('"is_heating": hot_water_active is True', entity_source)
-        self.assertIn('label: "Heating water"', frontend_source)
-        self.assertIn('label: "Idle"', frontend_source)
+        self.assertIn("state_attributes.hvac_action.state.${action}", frontend_source)
+        self.assertNotIn('label: "Idle"', frontend_source)
         self.assertIn("nativeWaterHeaterStateColor", frontend_source)
         self.assertIn("--state-water_heater-${activity}-color", frontend_source)
         self.assertIn("--state-${activity}-color", frontend_source)
@@ -306,7 +339,7 @@ class OpenThermHotWaterScheduleTest(unittest.TestCase):
         self.assertNotIn("display_style", source)
         self.assertNotIn('displayStyle.label = "Show as"', source)
         self.assertIn(
-            "return PRIMARY_MODES.filter((mode) => entityModes.includes(mode))",
+            "return PRIMARY_MODES.map(mode => entityModes.find(value => value.toLowerCase() === mode)).filter(Boolean)",
             source,
         )
 

@@ -364,6 +364,8 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         ).ensure_opentherm_timed_presets
         defaults = ensure(None, 40, 50)
         self.assertEqual([preset["duration_minutes"] for preset in defaults], [15, 30, 45])
+        self.assertEqual([preset["icon"] for preset in defaults],
+                         ["wiser:boost-15", "wiser:boost-30", "wiser:boost-45"])
         self.assertTrue(
             all(preset["temperature"] == 50 for preset in defaults)
         )

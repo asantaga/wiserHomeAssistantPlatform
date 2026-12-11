@@ -86,10 +86,10 @@ class WiserHotWaterSwitchTest(unittest.TestCase):
             "is_boosted": False,
             "schedule_id": 7,
             "schedule_name": "Hot Water",
-            "next_day_change": "Tuesday",
+            "next_day_change": "2026-11-24",
             "next_schedule_change": "18:00:00",
             "next_schedule_datetime": "2026-11-24 18:00:00",
-            "next_schedule_state": "On",
+            "next_schedule_state": True,
         })
 
     def test_assigned_schedule_without_next_entry_keeps_its_name(self) -> None:
@@ -118,7 +118,7 @@ class WiserHotWaterSwitchTest(unittest.TestCase):
                 datetime="2026-11-24 18:00:00", setting="On",
             ),
         )
-        self.assertEqual(switch.extra_state_attributes["next_schedule_state"], "On")
+        self.assertEqual(switch.extra_state_attributes["next_schedule_state"], True)
         replacement = SimpleNamespace(
             current_state="Off", is_boosted=False, schedule_id=8,
             schedule=SimpleNamespace(name="Replacement", next=None),
@@ -344,7 +344,7 @@ class WiserSmartPlugImmediateStateTest(unittest.TestCase):
         asyncio.run(switch.async_turn_on())
 
         self.assertEqual(plug.commands, ["turn_on"])
-        self.assertEqual(events, [("write", True, "On")])
+        self.assertEqual(events, [("write", True, True)])
         self.assertEqual(scheduled, [1])
 
     def test_turn_off_publishes_off_before_background_confirmation(self) -> None:
@@ -353,7 +353,7 @@ class WiserSmartPlugImmediateStateTest(unittest.TestCase):
         asyncio.run(switch.async_turn_off())
 
         self.assertEqual(plug.commands, ["turn_off"])
-        self.assertEqual(events, [("write", False, "Off")])
+        self.assertEqual(events, [("write", False, False)])
         self.assertEqual(scheduled, [1])
 
     def test_stale_first_refresh_retries_until_hub_confirms(self) -> None:
@@ -418,7 +418,7 @@ class WiserSmartPlugImmediateStateTest(unittest.TestCase):
         self.assertFalse(switch.is_on)
         self.assertEqual(
             events,
-            [("write", True, "On"), ("write", False, "Off")],
+            [("write", True, True), ("write", False, False)],
         )
 
     def test_new_confirmation_cancels_superseded_task(self) -> None:
@@ -479,7 +479,7 @@ class WiserSmartPlugImmediateStateTest(unittest.TestCase):
         attrs = switch.extra_state_attributes
         self.assertEqual(attrs["next_scheduled_date"], plug.next_scheduled_date)
         self.assertEqual(attrs["next_scheduled_end_date"], plug.next_scheduled_end_date)
-        self.assertEqual(attrs["output_state"], "Off")
+        self.assertEqual(attrs["output_state"], False)
 
     def test_missing_smart_schedule_values_are_preserved(self) -> None:
         switch, _plug, _events, _scheduled = self._switch(is_on=False)
@@ -494,7 +494,7 @@ class WiserSmartPlugImmediateStateTest(unittest.TestCase):
         attrs = switch.extra_state_attributes
         self.assertNotIn("next_scheduled_date", attrs)
         self.assertNotIn("next_scheduled_end_date", attrs)
-        self.assertEqual(attrs["output_state"], "On")
+        self.assertEqual(attrs["output_state"], True)
 
     def test_smart_schedule_dates_preserve_standard_schedule_attributes(self) -> None:
         switch, plug, _events, _scheduled = self._switch(is_on=False)
@@ -504,7 +504,7 @@ class WiserSmartPlugImmediateStateTest(unittest.TestCase):
         plug.next_scheduled_date = "2026-11-11T18:00:00"
         attrs = switch.extra_state_attributes
         self.assertEqual(attrs["schedule_name"], "Evening")
-        self.assertEqual(attrs["next_schedule_state"], "On")
+        self.assertEqual(attrs["next_schedule_state"], True)
         self.assertEqual(attrs["next_schedule_datetime"], plug.next_scheduled_date)
 
 

@@ -8,6 +8,7 @@ from pathlib import Path
 import sys
 from types import ModuleType, SimpleNamespace
 
+from attribute_test_helpers import load_attribute_helpers
 
 SOURCE_PATH = Path(__file__).parents[1] / "custom_components/wiser/switch.py"
 
@@ -38,7 +39,10 @@ def _load_switch_module() -> ModuleType:
     _module("homeassistant.const", ATTR_ENTITY_ID="entity_id")
     _module("homeassistant.helpers")
     _module("homeassistant.helpers.config_validation", entity_id=lambda x: x)
-    _module("homeassistant.helpers.entity_registry", async_get=lambda _hass: None)
+    _module(
+        "homeassistant.helpers.entity_registry",
+        async_get=lambda _hass: SimpleNamespace(async_get_entity_id=lambda *_args: None),
+    )
     _module("homeassistant.core", HomeAssistant=object, callback=lambda func: func)
 
     class CoordinatorEntity:
@@ -53,7 +57,7 @@ def _load_switch_module() -> ModuleType:
     )
 
     package = _module("wiser")
-    package.__path__ = []
+    package.__path__ = [str(SOURCE_PATH.parent)]
     _module(
         "wiser.const",
         DATA="data",
@@ -69,6 +73,7 @@ def _load_switch_module() -> ModuleType:
 
     _module(
         "wiser.helpers",
+        **load_attribute_helpers(),
         active_wiser_rooms=lambda data: [
             room
             for room in data.wiserhub.rooms.all
@@ -83,7 +88,7 @@ def _load_switch_module() -> ModuleType:
         get_identifier=lambda *_args: "identifier",
         get_legacy_device_name=lambda *_args, **_kwargs: "Wiser HeatHub",
         get_legacy_unique_id=lambda *_args: "legacy-unique-id",
-        get_light_entity_name=lambda _data, _light, entity_name: entity_name,
+        get_light_translation_context=lambda _data, _light, key: (key, {}),
         get_physical_entity_unique_id=lambda *_args: "physical-entity-id",
         get_room_entity_unique_id=lambda *_args: "room-entity-id",
         get_unique_id=lambda *_args: "unique-id",

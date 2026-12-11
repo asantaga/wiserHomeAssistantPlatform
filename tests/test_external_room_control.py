@@ -78,7 +78,7 @@ class ExternalRoomControlClimateContractTest(unittest.TestCase):
             "external_room_control.uses_temperature_limiter",
             climate_source,
         )
-        self.assertIn('else "Modulation"', climate_source)
+        self.assertIn('else "modulating"', climate_source)
 
 
 class AdvanceScheduleClimateTest(unittest.IsolatedAsyncioTestCase):

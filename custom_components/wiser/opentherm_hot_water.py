@@ -50,7 +50,11 @@ from .const import (
     WISER_SERVICES,
 )
 from .entity import WiserEntityMixin
-from .helpers import get_hub_device_info, get_unique_id
+from .helpers import (
+    get_hub_device_info,
+    get_unique_id,
+    normalize_wiser_attributes,
+)
 from .local_schedule import LOCAL_HOT_WATER_SCHEDULE_ID
 from .opentherm import opentherm_sensor_value
 from .opentherm_detection import (
@@ -61,8 +65,31 @@ from .opentherm_detection import (
 
 _LOGGER = logging.getLogger(__name__)
 
-MODE_MANUAL = "Manual"
-MODE_AUTO = "Auto"
+MODE_MANUAL = "manual"
+MODE_AUTO = "auto"
+
+
+def _preset_operation(preset, presets=()):
+    """Use stock boost IDs only when no configured name already owns them."""
+    for minutes in (15, 30, 45):
+        if (
+            preset.get("name") == f"Boost {minutes} Mins"
+            and preset.get("duration_minutes") == minutes
+        ):
+            mode = f"boost_{minutes}m"
+            if not any(item.get("name") == mode for item in presets):
+                return mode
+    return preset["name"]
+
+
+def _preset_icon(preset):
+    """Upgrade only the original numbered icons on stock timed boosts."""
+    mode = _preset_operation(preset)
+    icon = preset.get("icon", "")
+    for index, minutes in enumerate((15, 30, 45), start=1):
+        if mode == f"boost_{minutes}m" and icon in ("", f"mdi:numeric-{index}"):
+            return f"wiser:boost-{minutes}"
+    return icon
 
 
 def _normalize_presets(value, minimum=35.0, maximum=55.0):
@@ -280,7 +307,7 @@ class WiserOpenThermHotWater(
             STATE_OFF,
             MODE_MANUAL,
             MODE_AUTO,
-            *(preset["name"] for preset in self._presets),
+            *(_preset_operation(preset, self._presets) for preset in self._presets),
         ]
 
     @property
@@ -319,12 +346,19 @@ class WiserOpenThermHotWater(
         except (AttributeError, KeyError, TypeError):
             hot_water_active = None
             flame_active = None
-        return {
+        return normalize_wiser_attributes({
             # Used by Wiser's card feature to scope its icon mode control to
             # this water heater rather than every water_heater entity in HA.
             "wiser_opentherm_hot_water": True,
             "custom_ui_more_info": "opentherm-hot-water-control-more-info",
-            "opentherm_presets": self._presets,
+            "opentherm_presets": [
+                {
+                    **preset,
+                    "mode": _preset_operation(preset, self._presets),
+                    "icon": _preset_icon(preset),
+                }
+                for preset in self._presets
+            ],
             "current_action": self.current_action,
             "is_boosted": self._boost_end is not None,
             **({"boost_end": self._boost_end} if self._boost_end is not None else {}),
@@ -335,8 +369,8 @@ class WiserOpenThermHotWater(
             "is_heating": hot_water_active is True,
             "hot_water_active": hot_water_active,
             "flame_active": flame_active,
-            "control_output_state": "On" if hot_water_active is True else "Off",
-        }
+            "control_output_state": hot_water_active,
+        })
 
     async def async_added_to_hass(self):
         """Restore mode, subscribe to changes, and start the local schedule."""
@@ -360,6 +394,7 @@ class WiserOpenThermHotWater(
             }.get(previous.state.lower())
             preset = self._preset_for_mode(previous.state)
             boost_return = previous.attributes.get("boost_return_operation")
+            boost_return = {"Manual": MODE_MANUAL, "Auto": MODE_AUTO}.get(boost_return, boost_return)
             if boost_return in self.operation_list:
                 restored_mode = boost_return
                 reset_expired_boost = True
@@ -368,7 +403,7 @@ class WiserOpenThermHotWater(
                 restored_mode = (
                     MODE_MANUAL
                     if preset["duration_minutes"]
-                    else preset["name"]
+                    else _preset_operation(preset, self._presets)
                 )
                 reset_expired_boost = bool(preset["duration_minutes"])
             if restored_mode in self.operation_list:
@@ -427,7 +462,11 @@ class WiserOpenThermHotWater(
     def _preset_for_mode(self, mode):
         """Return the configured preset matching an operation name."""
         return next(
-            (preset for preset in self._presets if preset["name"] == mode),
+            (
+                preset
+                for preset in self._presets
+                if mode in (preset["name"], _preset_operation(preset, self._presets))
+            ),
             None,
         )
 
@@ -699,11 +738,17 @@ class WiserOpenThermHotWater(
 
     async def async_set_operation_mode(self, operation_mode, *, boost_finish=None):
         """Select off, manual, or scheduled operation."""
+        # Keep accepting legacy service values; HA translates canonical state keys.
+        operation_mode = {"Manual": MODE_MANUAL, "Auto": MODE_AUTO}.get(
+            operation_mode, operation_mode
+        )
+        preset = self._preset_for_mode(operation_mode)
+        if preset is not None:
+            operation_mode = _preset_operation(preset, self._presets)
         if operation_mode not in self.operation_list:
             raise HomeAssistantError(
                 f"Unsupported hot-water operation mode: {operation_mode}"
             )
-        preset = self._preset_for_mode(operation_mode)
         previous_operation = self._operation
         previous_boost_seconds = self._remaining_boost_seconds()
         if operation_mode == STATE_OFF:
