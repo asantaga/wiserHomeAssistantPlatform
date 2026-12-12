@@ -9,8 +9,10 @@ from aioWiserHeatAPI.wiserhub import (
 from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import HomeAssistant
 from .const import (
+    CONF_ADDITIONAL_SENSORS,
     CONF_AUTOMATIONS_EXTERNAL_ROOM_CONTROL,
     CONF_EXTERNAL_ROOM_CONTROL_ASSIGNMENTS,
+    CONF_SCHEDULE_SETPOINT_ROOMS,
     DOMAIN,
     ENTITY_PREFIX,
     MANUFACTURER,
@@ -190,13 +192,36 @@ def loaded_wiser_entries(hass):
     ]
 
 
-def active_wiser_rooms(data):
-    """Return rooms the hub still considers actively assigned."""
+def schedule_setpoint_room_ids(options):
+    """Return the rooms selected for a schedule temperature sensor."""
+    sensor_options = options.get(CONF_ADDITIONAL_SENSORS, {})
+    if not isinstance(sensor_options, dict):
+        return []
+    room_ids = sensor_options.get(CONF_SCHEDULE_SETPOINT_ROOMS, ())
+    return [str(room_id) for room_id in (room_ids or ())]
+
+
+def active_wiser_rooms(data, *, schedule_only_room_ids=()):
+    """Return active rooms and opted-in device-free rooms.
+
+    Pass None for the schedule sensor selector to show all device-free candidates.
+    """
+    selected_ids = (
+        None
+        if schedule_only_room_ids is None
+        else {str(room_id) for room_id in schedule_only_room_ids}
+    )
     return [
         room
         for room in data.wiserhub.rooms.all
-        if str(getattr(room, "_data", {}).get("Invalid", "")).casefold()
-        != "nothingassigned"
+        if (
+            str(getattr(room, "_data", {}).get("Invalid", "")).casefold()
+            != "nothingassigned"
+            or (
+                (selected_ids is None or str(room.id) in selected_ids)
+                and not room.devices
+            )
+        )
     ]
 
 

@@ -99,6 +99,7 @@ from .helpers import (
     get_room_entity_unique_id,
     get_unique_id,
     get_uuid_unique_id,
+    schedule_setpoint_room_ids,
 )
 from .local_schedule import OpenThermHotWaterSchedule
 from .opentherm_detection import (
@@ -522,7 +523,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry):
     # Give logical room devices stable IDs and concise device names.
     migrate_room_device_registry(hass, config_entry, previous_room_names)
 
-    current_room_names = _current_wiser_room_names(coordinator)
+    current_room_names = _current_wiser_room_names(coordinator, config_entry)
     confirmed_deleted_ids = _confirmed_deleted_room_ids(
         hass,
         config_entry,
@@ -1120,6 +1121,13 @@ def _legacy_room_entity_types(data, room, previous_room_name=None):
     }
 
 
+def _registry_wiser_rooms(data, config_entry):
+    """Keep rooms with opted-in schedule sensors in the room registry."""
+    return active_wiser_rooms(
+        data, schedule_only_room_ids=schedule_setpoint_room_ids(config_entry.options)
+    )
+
+
 def migrate_room_device_registry(
     hass: HomeAssistant, config_entry, previous_room_names=None
 ):
@@ -1129,7 +1137,7 @@ def migrate_room_device_registry(
     device_registry = dr.async_get(hass)
     entity_registry = er.async_get(hass)
 
-    for room in active_wiser_rooms(data):
+    for room in _registry_wiser_rooms(data, config_entry):
         device_entry = migrate_room_device(
             device_registry,
             entity_registry,
@@ -1159,10 +1167,11 @@ def migrate_room_device_registry(
         )
 
 
-def _current_wiser_room_names(coordinator):
+def _current_wiser_room_names(coordinator, config_entry):
     """Return Wiser room names keyed by their stable room IDs."""
     return {
-        str(room.id): room.name for room in active_wiser_rooms(coordinator)
+        str(room.id): room.name
+        for room in _registry_wiser_rooms(coordinator, config_entry)
     }
 
 
@@ -1244,7 +1253,7 @@ def sync_wiser_room_areas(hass, config_entry, previous_room_names) -> int:
     data = hass.data[DOMAIN][config_entry.entry_id][DATA]
     device_registry = dr.async_get(hass)
     area_registry = ar.async_get(hass)
-    current_rooms = active_wiser_rooms(data)
+    current_rooms = _registry_wiser_rooms(data, config_entry)
     current_room_names = {room.name for room in current_rooms}
     moved = 0
 
@@ -1291,7 +1300,7 @@ def _sync_wiser_room_names(hass, config_entry, coordinator) -> None:
     previous = hass.data[DOMAIN][config_entry.entry_id].get(
         CONF_WISER_ROOM_NAMES, {}
     )
-    current = _current_wiser_room_names(coordinator)
+    current = _current_wiser_room_names(coordinator, config_entry)
     if previous == current:
         hass.data[DOMAIN][config_entry.entry_id].setdefault(
             "missing_room_counts", {}

@@ -149,6 +149,7 @@ from .helpers import (
     room_has_climate,
     room_supports_external_temperature_feedback,
     room_supports_temperature_control,
+    schedule_setpoint_room_ids,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -592,7 +593,7 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
             return []
         return [
             room
-            for room in active_wiser_rooms(entry_data[DATA])
+            for room in active_wiser_rooms(entry_data[DATA], schedule_only_room_ids=None)
             if not room_has_climate(room)
         ]
 
@@ -1442,9 +1443,6 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
 
         errors = {}
         options = self.config_entry.options
-        additional_sensor_options = options.get(CONF_ADDITIONAL_SENSORS, {})
-        if not isinstance(additional_sensor_options, dict):
-            additional_sensor_options = {}
 
         passive_options = dict(saved_passive_options)
         if user_input is not None:
@@ -1564,12 +1562,7 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
                     {
                         vol.Optional(
                             CONF_SCHEDULE_SETPOINT_ROOMS,
-                            default=[
-                                str(room_id)
-                                for room_id in additional_sensor_options.get(
-                                    CONF_SCHEDULE_SETPOINT_ROOMS, []
-                                )
-                            ],
+                            default=schedule_setpoint_room_ids(options),
                         ): selector(
                             {
                                 "select": {
