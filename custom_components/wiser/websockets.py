@@ -24,7 +24,7 @@ from .frontend.wiser_sidebar import (
     save_panel_config,
     save_wiser_panel_tabs,
 )
-from .helpers import active_wiser_rooms
+from .helpers import active_wiser_rooms, schedule_setpoint_room_ids
 from .tariffs import tariff_schedule_data
 from .zigbee import build_zigbee_network_data
 
@@ -616,7 +616,10 @@ async def async_register_websockets(hass, data):
         """Publish room list"""
         d = get_api_for_hub(msg.get("hub"))
         if d:
-            rooms = active_wiser_rooms(d)
+            rooms = active_wiser_rooms(
+                d,
+                schedule_only_room_ids=schedule_setpoint_room_ids(d.config_entry.options),
+            )
             room_list = []
             for room in rooms:
                 room_list.append({"Id": room.id, "Name": room.name})

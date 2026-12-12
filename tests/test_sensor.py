@@ -13,6 +13,8 @@ import unittest
 from unittest.mock import Mock, patch
 from uuid import UUID, uuid5
 
+from test_ui_options import load_functions
+
 
 SOURCE_PATH = Path(__file__).parents[1] / "custom_components/wiser/sensor.py"
 BINARY_SENSOR_SOURCE_PATH = (
@@ -30,6 +32,14 @@ def _module(name: str, **attributes: object) -> ModuleType:
 
 def _load_sensor_module() -> ModuleType:
     """Load the sensor module with only the imports needed by this test."""
+    room_helpers = load_functions(
+        "helpers.py",
+        {"active_wiser_rooms", "schedule_setpoint_room_ids"},
+        {
+            "CONF_ADDITIONAL_SENSORS": "additional_sensors",
+            "CONF_SCHEDULE_SETPOINT_ROOMS": "schedule_setpoint_rooms",
+        },
+    )
     _module("aioWiserHeatAPI")
     _module(
         "aioWiserHeatAPI.const", TEXT_OFF="Off", TEXT_ON="On", TEXT_UNKNOWN="Unknown"
@@ -118,12 +128,8 @@ def _load_sensor_module() -> ModuleType:
     _module(
         "wiser.helpers",
         **load_attribute_helpers(),
-        active_wiser_rooms=lambda data: [
-            room
-            for room in data.wiserhub.rooms.all
-            if str(getattr(room, "_data", {}).get("Invalid", "")).casefold()
-            != "nothingassigned"
-        ],
+        active_wiser_rooms=room_helpers.active_wiser_rooms,
+        schedule_setpoint_room_ids=room_helpers.schedule_setpoint_room_ids,
         get_device_area_info=lambda _data, _device_id: {},
         get_device_name=lambda _data, device_id, device_type="device": (
             "Wiser HeatHub"
@@ -874,6 +880,7 @@ class WiserRoomScheduledSetpointSensorTest(unittest.TestCase):
             name="Kitchen",
             devices=[],
             scheduled_target_temperature=19.5,
+            _data={"Invalid": "NothingAssigned"},
         )
         occupied = SimpleNamespace(
             id=5,

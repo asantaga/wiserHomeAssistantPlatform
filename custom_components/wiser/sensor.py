@@ -50,8 +50,6 @@ from .circuit_state import (
     hot_water_output_state,
 )
 from .const import (
-    CONF_ADDITIONAL_SENSORS,
-    CONF_SCHEDULE_SETPOINT_ROOMS,
     CONF_EQUIPMENT_SENSORS,
     CONF_OPENTHERM_SENSORS,
     DATA,
@@ -76,6 +74,7 @@ from .helpers import (
     normalize_wiser_attributes,
     normalize_wiser_enum,
     room_has_climate,
+    schedule_setpoint_room_ids,
 )
 from .opentherm import (
     OPENTHERM_BINARY_SENSOR_KEYS,
@@ -169,7 +168,7 @@ def _selected_room_scheduled_setpoint_sensors(data, selected_room_ids):
     selected_room_ids = {str(room_id) for room_id in selected_room_ids or ()}
     return [
         WiserRoomScheduledSetpointSensor(data, room.id)
-        for room in active_wiser_rooms(data)
+        for room in active_wiser_rooms(data, schedule_only_room_ids=selected_room_ids)
         if str(room.id) in selected_room_ids and not room_has_climate(room)
     ]
 
@@ -221,14 +220,6 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     wiser_sensors = []
     equipment_sensors_enabled = config_entry.options.get(
         CONF_EQUIPMENT_SENSORS, False
-    )
-    additional_sensor_options = config_entry.options.get(
-        CONF_ADDITIONAL_SENSORS, {}
-    )
-    if not isinstance(additional_sensor_options, dict):
-        additional_sensor_options = {}
-    schedule_setpoint_rooms = additional_sensor_options.get(
-        CONF_SCHEDULE_SETPOINT_ROOMS, []
     )
 
     # Add signal sensors for all devices
@@ -550,7 +541,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
                 wiser_sensors.append(WiserLTSHumiditySensor(data, room.roomstat_id))
 
     wiser_sensors.extend(
-        _selected_room_scheduled_setpoint_sensors(data, schedule_setpoint_rooms)
+        _selected_room_scheduled_setpoint_sensors(
+            data, schedule_setpoint_room_ids(config_entry.options)
+        )
     )
     wiser_sensors.extend(_external_temperature_delta_sensors(hass, config_entry, data))
 

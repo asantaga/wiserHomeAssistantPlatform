@@ -162,12 +162,6 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             "validate_input": AsyncMock(return_value={"title": "Wiser", "unique_id": "1"}),
             "MAJOR_VERSION": 2026,
             "MINOR_VERSION": 8,
-            "active_wiser_rooms": lambda data: [
-                room
-                for room in data.wiserhub.rooms.all
-                if str(getattr(room, "_data", {}).get("Invalid", "")).casefold()
-                != "nothingassigned"
-            ],
             "room_has_climate": lambda room: bool(room.devices),
             "room_supports_temperature_control": lambda room: bool(
                 room.temperature_control
@@ -190,6 +184,11 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
                 and assignments.get(str(room_id))
             },
         }
+        load_functions(
+            "helpers.py",
+            {"active_wiser_rooms", "schedule_setpoint_room_ids"},
+            self.namespace,
+        )
 
     def test_per_room_strategy_constants_are_imported(self):
         tree = ast.parse((COMPONENT / "config_flow.py").read_text())
@@ -1071,12 +1070,14 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         functions = load_functions(
             "config_flow.py", {"_rooms_without_climate"}, self.namespace
         )
-        kitchen = SimpleNamespace(id=4, name="Kitchen", devices=[], _data={})
+        kitchen = SimpleNamespace(
+            id=4, name="Kitchen", devices=[], _data={"Invalid": "NothingAssigned"}
+        )
         lounge = SimpleNamespace(id=5, name="Lounge", devices=[object()], _data={})
         retired = SimpleNamespace(
             id=6,
             name="Airing Cupboard",
-            devices=[],
+            devices=[SimpleNamespace(product_type="SmartPlug")],
             _data={"Invalid": "NothingAssigned"},
         )
         flow = SimpleNamespace(
@@ -1099,6 +1100,32 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         )
 
         self.assertEqual(functions._rooms_without_climate(flow), [kitchen])
+
+    async def test_schedule_room_list_includes_only_opted_in_device_free_rooms(self):
+        inactive = {"Invalid": "NothingAssigned"}
+        rooms = [
+            SimpleNamespace(id=1, name="Active", devices=[object()]),
+            SimpleNamespace(id=2, name="Selected", devices=[], _data=inactive),
+            SimpleNamespace(id=3, name="Unselected", devices=[], _data=inactive),
+        ]
+        data = SimpleNamespace(
+            wiserhub=SimpleNamespace(rooms=SimpleNamespace(all=rooms)),
+            config_entry=SimpleNamespace(
+                options={"additional_sensors": {"schedule_setpoint_rooms": [2]}}
+            ),
+        )
+        functions = load_functions(
+            "websockets.py",
+            {"websocket_get_rooms"},
+            {**self.namespace, "get_api_for_hub": lambda _hub: data},
+        )
+        connection = Mock()
+
+        await functions.websocket_get_rooms(None, connection, {"id": 1})
+
+        connection.send_result.assert_called_once_with(
+            1, [{"Id": 1, "Name": "Active"}, {"Id": 2, "Name": "Selected"}]
+        )
 
     async def test_additional_sensor_section_preserves_other_options(self):
         functions = load_functions(

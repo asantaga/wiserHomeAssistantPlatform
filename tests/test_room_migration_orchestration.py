@@ -10,6 +10,8 @@ from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import Mock
 
+from test_ui_options import load_functions
+
 
 COMPONENT_PATH = Path(__file__).parents[1] / "custom_components/wiser"
 
@@ -131,7 +133,6 @@ def _load_wiser_init() -> ModuleType:
         async_update_wiser_panel=Mock(),
     )
     helper_names = (
-        "active_wiser_rooms",
         "build_light_unique_id_migration",
         "build_physical_entity_unique_id_migration",
         "get_device_name",
@@ -149,9 +150,16 @@ def _load_wiser_init() -> ModuleType:
         "get_uuid_unique_id",
     )
     helper_stubs = {name: Mock(name=name) for name in helper_names}
-    helper_stubs["active_wiser_rooms"] = (
-        lambda data: data.wiserhub.rooms.all
+    room_helpers = load_functions(
+        "helpers.py",
+        {"active_wiser_rooms", "schedule_setpoint_room_ids"},
+        {
+            "CONF_ADDITIONAL_SENSORS": "additional_sensors",
+            "CONF_SCHEDULE_SETPOINT_ROOMS": "schedule_setpoint_rooms",
+        },
     )
+    helper_stubs["active_wiser_rooms"] = room_helpers.active_wiser_rooms
+    helper_stubs["schedule_setpoint_room_ids"] = room_helpers.schedule_setpoint_room_ids
     helper_stubs["get_hub_via_device_info"] = Mock(
         return_value={"via_device_id": "hub-device"}
     )
@@ -246,12 +254,21 @@ class RoomMigrationOrchestrationTest(unittest.TestCase):
         self.assertEqual(previous, {})
         self.assertIsNone(runtime)
 
-    def test_current_room_names_use_only_active_rooms(self) -> None:
-        self.wiser.active_wiser_rooms = Mock(return_value=[self.room])
+    def test_current_room_names_retain_opted_in_schedule_only_rooms(self) -> None:
+        inactive = {"Invalid": "NothingAssigned"}
+        self.coordinator.wiserhub.rooms.all.extend(
+            [
+                SimpleNamespace(id=8, name="Schedule Room", devices=[], _data=inactive),
+                SimpleNamespace(id=9, name="Unused Room", devices=[], _data=inactive),
+            ]
+        )
+        self.entry.options["additional_sensors"] = {
+            "schedule_setpoint_rooms": ["8"]
+        }
 
         self.assertEqual(
-            self.wiser._current_wiser_room_names(self.coordinator),
-            {"7": "Lounge"},
+            self.wiser._current_wiser_room_names(self.coordinator, self.entry),
+            {"7": "Lounge", "8": "Schedule Room"},
         )
 
     def test_legacy_room_entity_types_include_raw_and_uuid_ids(self) -> None:
