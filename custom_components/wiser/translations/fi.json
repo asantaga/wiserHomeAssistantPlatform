@@ -434,7 +434,11 @@
               "boost_30m": "Tehostus 30 min",
               "boost_1h": "Tehostus 1 h",
               "boost_2h": "Tehostus 2 h",
-              "boost_3h": "Tehostus 3 h"
+              "boost_3h": "Tehostus 3 h",
+              "away_boost": "Tehostus poissaolotilassa",
+              "away_override": "Ohitus poissaolotilassa",
+              "override": "Ohitus",
+              "passive": "Passiivinen tila"
             }
           },
           "percentage_demand": {
@@ -725,6 +729,29 @@
           },
           "wiser_hot_water": {
             "name": "Wiser-käyttövesiohjaus"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Siirry seuraavaan ajastusjaksoon",
+              "cancel_overrides": "Peruuta ohitukset",
+              "boost_30m": "Tehostus 30 min",
+              "boost_1h": "Tehostus 1 h",
+              "boost_2h": "Tehostus 2 h",
+              "boost_3h": "Tehostus 3 h",
+              "away_boost": "Tehostus poissaolotilassa",
+              "away_override": "Ohitus poissaolotilassa",
+              "override": "Ohitus"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Siirry seuraavaan ajastusjaksoon",
+              "cancel_overrides": "Peruuta ohitukset",
+              "boost_30m": "Tehostus 30 min",
+              "boost_1h": "Tehostus 1 h",
+              "boost_2h": "Tehostus 2 h",
+              "boost_3h": "Tehostus 3 h"
+            }
           }
         }
       }

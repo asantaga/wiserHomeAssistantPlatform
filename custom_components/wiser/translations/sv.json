@@ -434,7 +434,11 @@
               "boost_30m": "Boost 30 min",
               "boost_1h": "Boost 1 tim",
               "boost_2h": "Boost 2 tim",
-              "boost_3h": "Boost 3 tim"
+              "boost_3h": "Boost 3 tim",
+              "away_boost": "Boost i bortaläge",
+              "away_override": "Åsidosättning i bortaläge",
+              "override": "Åsidosättning",
+              "passive": "Passivt läge"
             }
           },
           "percentage_demand": {
@@ -725,6 +729,29 @@
           },
           "wiser_hot_water": {
             "name": "Wiser-varmvattenstyrning"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Flytta fram schema",
+              "cancel_overrides": "Avbryt åsidosättningar",
+              "boost_30m": "Boost 30 min",
+              "boost_1h": "Boost 1 tim",
+              "boost_2h": "Boost 2 tim",
+              "boost_3h": "Boost 3 tim",
+              "away_boost": "Boost i bortaläge",
+              "away_override": "Åsidosättning i bortaläge",
+              "override": "Åsidosättning"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Flytta fram schema",
+              "cancel_overrides": "Avbryt åsidosättningar",
+              "boost_30m": "Boost 30 min",
+              "boost_1h": "Boost 1 tim",
+              "boost_2h": "Boost 2 tim",
+              "boost_3h": "Boost 3 tim"
+            }
           }
         }
       }

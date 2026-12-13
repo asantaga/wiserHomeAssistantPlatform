@@ -434,7 +434,11 @@
               "boost_30m": "Boost 30 min",
               "boost_1h": "Boost 1 t",
               "boost_2h": "Boost 2 t",
-              "boost_3h": "Boost 3 t"
+              "boost_3h": "Boost 3 t",
+              "away_boost": "Boost i bortemodus",
+              "away_override": "Overstyring i bortemodus",
+              "override": "Overstyring",
+              "passive": "Passiv modus"
             }
           },
           "percentage_demand": {
@@ -725,6 +729,29 @@
           },
           "wiser_hot_water": {
             "name": "Wiser-varmtvannsstyring"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Fremrykk tidsplan",
+              "cancel_overrides": "Avbryt overstyringer",
+              "boost_30m": "Boost 30 min",
+              "boost_1h": "Boost 1 t",
+              "boost_2h": "Boost 2 t",
+              "boost_3h": "Boost 3 t",
+              "away_boost": "Boost i bortemodus",
+              "away_override": "Overstyring i bortemodus",
+              "override": "Overstyring"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Fremrykk tidsplan",
+              "cancel_overrides": "Avbryt overstyringer",
+              "boost_30m": "Boost 30 min",
+              "boost_1h": "Boost 1 t",
+              "boost_2h": "Boost 2 t",
+              "boost_3h": "Boost 3 t"
+            }
           }
         }
       }

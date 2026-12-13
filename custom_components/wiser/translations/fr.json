@@ -434,7 +434,11 @@
               "boost_30m": "Marche forcée 30 min",
               "boost_1h": "Marche forcée 1 h",
               "boost_2h": "Marche forcée 2 h",
-              "boost_3h": "Marche forcée 3 h"
+              "boost_3h": "Marche forcée 3 h",
+              "away_boost": "Marche forcée en mode absence",
+              "away_override": "Dérogation en mode absence",
+              "override": "Dérogation",
+              "passive": "Mode passif"
             }
           },
           "percentage_demand": {
@@ -725,6 +729,29 @@
           },
           "wiser_hot_water": {
             "name": "Commandes d’eau chaude Wiser"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Avancer le programme",
+              "cancel_overrides": "Annuler les dérogations",
+              "boost_30m": "Marche forcée 30 min",
+              "boost_1h": "Marche forcée 1 h",
+              "boost_2h": "Marche forcée 2 h",
+              "boost_3h": "Marche forcée 3 h",
+              "away_boost": "Marche forcée en mode absence",
+              "away_override": "Dérogation en mode absence",
+              "override": "Dérogation"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Avancer le programme",
+              "cancel_overrides": "Annuler les dérogations",
+              "boost_30m": "Marche forcée 30 min",
+              "boost_1h": "Marche forcée 1 h",
+              "boost_2h": "Marche forcée 2 h",
+              "boost_3h": "Marche forcée 3 h"
+            }
           }
         }
       }

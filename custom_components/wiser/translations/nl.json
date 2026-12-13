@@ -434,7 +434,11 @@
               "boost_30m": "Boost 30 min",
               "boost_1h": "Boost 1 uur",
               "boost_2h": "Boost 2 uur",
-              "boost_3h": "Boost 3 uur"
+              "boost_3h": "Boost 3 uur",
+              "away_boost": "Boost in afwezigheidsmodus",
+              "away_override": "Tijdelijke aanpassing in afwezigheidsmodus",
+              "override": "Tijdelijke wijziging",
+              "passive": "Passieve modus"
             }
           },
           "percentage_demand": {
@@ -725,6 +729,29 @@
           },
           "wiser_hot_water": {
             "name": "Wiser-warmwaterregeling"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Schema vervroegen",
+              "cancel_overrides": "Overschrijvingen annuleren",
+              "boost_30m": "Boost 30 min",
+              "boost_1h": "Boost 1 uur",
+              "boost_2h": "Boost 2 uur",
+              "boost_3h": "Boost 3 uur",
+              "away_boost": "Boost in afwezigheidsmodus",
+              "away_override": "Tijdelijke aanpassing in afwezigheidsmodus",
+              "override": "Tijdelijke wijziging"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Schema vervroegen",
+              "cancel_overrides": "Overschrijvingen annuleren",
+              "boost_30m": "Boost 30 min",
+              "boost_1h": "Boost 1 uur",
+              "boost_2h": "Boost 2 uur",
+              "boost_3h": "Boost 3 uur"
+            }
           }
         }
       }

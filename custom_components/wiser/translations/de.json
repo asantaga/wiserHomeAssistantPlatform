@@ -434,7 +434,11 @@
               "boost_30m": "Boost 30 Min.",
               "boost_1h": "Boost 1 Std.",
               "boost_2h": "Boost 2 Std.",
-              "boost_3h": "Boost 3 Std."
+              "boost_3h": "Boost 3 Std.",
+              "away_boost": "Boost im Abwesenheitsmodus",
+              "away_override": "Übersteuerung im Abwesenheitsmodus",
+              "override": "Übersteuerung",
+              "passive": "Passivmodus"
             }
           },
           "percentage_demand": {
@@ -725,6 +729,29 @@
           },
           "wiser_hot_water": {
             "name": "Wiser-Warmwassersteuerung"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Zeitplan vorziehen",
+              "cancel_overrides": "Übersteuerungen aufheben",
+              "boost_30m": "Boost 30 Min.",
+              "boost_1h": "Boost 1 Std.",
+              "boost_2h": "Boost 2 Std.",
+              "boost_3h": "Boost 3 Std.",
+              "away_boost": "Boost im Abwesenheitsmodus",
+              "away_override": "Übersteuerung im Abwesenheitsmodus",
+              "override": "Übersteuerung"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Zeitplan vorziehen",
+              "cancel_overrides": "Übersteuerungen aufheben",
+              "boost_30m": "Boost 30 Min.",
+              "boost_1h": "Boost 1 Std.",
+              "boost_2h": "Boost 2 Std.",
+              "boost_3h": "Boost 3 Std."
+            }
           }
         }
       }

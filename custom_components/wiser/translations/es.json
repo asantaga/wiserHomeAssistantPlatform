@@ -434,7 +434,11 @@
               "boost_30m": "Impulso 30 min",
               "boost_1h": "Impulso 1 h",
               "boost_2h": "Impulso 2 h",
-              "boost_3h": "Impulso 3 h"
+              "boost_3h": "Impulso 3 h",
+              "away_boost": "Refuerzo en modo ausente",
+              "away_override": "Anulación en modo ausente",
+              "override": "Anulación",
+              "passive": "Modo pasivo"
             }
           },
           "percentage_demand": {
@@ -725,6 +729,29 @@
           },
           "wiser_hot_water": {
             "name": "Controles de agua caliente Wiser"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Adelantar horario",
+              "cancel_overrides": "Cancelar anulaciones",
+              "boost_30m": "Impulso 30 min",
+              "boost_1h": "Impulso 1 h",
+              "boost_2h": "Impulso 2 h",
+              "boost_3h": "Impulso 3 h",
+              "away_boost": "Refuerzo en modo ausente",
+              "away_override": "Anulación en modo ausente",
+              "override": "Anulación"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Adelantar horario",
+              "cancel_overrides": "Cancelar anulaciones",
+              "boost_30m": "Impulso 30 min",
+              "boost_1h": "Impulso 1 h",
+              "boost_2h": "Impulso 2 h",
+              "boost_3h": "Impulso 3 h"
+            }
           }
         }
       }

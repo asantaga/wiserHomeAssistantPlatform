@@ -24,6 +24,13 @@ from homeassistant.components.climate import (
     HVACAction,
     HVACMode,
 )
+from homeassistant.components.climate.const import (
+    PRESET_AWAY,
+    PRESET_BOOST,
+    PRESET_COMFORT,
+    PRESET_ECO,
+    PRESET_NONE,
+)
 from homeassistant.const import (
     ATTR_TEMPERATURE,
     EVENT_HOMEASSISTANT_START,
@@ -73,28 +80,24 @@ ATTR_SOURCE = "source"
 ATTR_TIME_PERIOD = "time_period"
 ATTR_TEMPERATURE_DELTA = "temperature_delta"
 
-STATUS_AWAY = "Away Mode"
-STATUS_AWAY_BOOST = "Away Boost"
-STATUS_AWAY_OVERRIDE = "Away Override"
-STATUS_BOOST = "Boost"
-STATUS_COMFORT = "Comfort"
-STATUS_ECO = "EcoIQ"
-STATUS_OVERRIDE = "Override"
-STATUS_BLANK = ""
-
-TEXT_PASSIVE = "Passive"
+# Only Wiser-specific statuses need integration translations. HA owns the
+# standard preset labels, including EcoIQ's generic eco presentation.
+PRESET_AWAY_BOOST = "away_boost"
+PRESET_AWAY_OVERRIDE = "away_override"
+PRESET_OVERRIDE = "override"
+PRESET_PASSIVE = "passive"
 
 WISER_PRESET_TO_HASS = {
-    "FromAwayMode": STATUS_AWAY,
-    "FromManualMode": STATUS_BLANK,
-    "FromBoost": STATUS_BOOST,
-    "FromManualOverrideDuringAway": STATUS_AWAY_OVERRIDE,
-    "FromBoostDuringAway": STATUS_AWAY_BOOST,
-    "FromManualOverride": STATUS_OVERRIDE,
-    "FromEcoIQ": STATUS_ECO,
-    "FromSchedule": STATUS_BLANK,
-    "FromComfortMode": STATUS_COMFORT,
-    "FromNoControl": STATUS_BLANK,
+    "FromAwayMode": PRESET_AWAY,
+    "FromManualMode": PRESET_NONE,
+    "FromBoost": PRESET_BOOST,
+    "FromManualOverrideDuringAway": PRESET_AWAY_OVERRIDE,
+    "FromBoostDuringAway": PRESET_AWAY_BOOST,
+    "FromManualOverride": PRESET_OVERRIDE,
+    "FromEcoIQ": PRESET_ECO,
+    "FromSchedule": PRESET_NONE,
+    "FromComfortMode": PRESET_COMFORT,
+    "FromNoControl": PRESET_NONE,
 }
 
 WISER_PRESET_TO_API = {
@@ -501,18 +504,14 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
     @property
     def preset_mode(self):
         """Get current preset mode."""
-        try:
-            if self._room.is_passive_mode:
-                return TEXT_PASSIVE
-            if self._room.preset_mode == "Boost":
-                if int(self._room.boost_time_remaining / 60) != 0:
-                    return (
-                        f"{STATUS_BOOST} {int(self._room.boost_time_remaining / 60)}m"
-                    )
-                return STATUS_BOOST
-            return WISER_PRESET_TO_HASS[self._room.target_temperature_origin]
-        except KeyError:
-            return STATUS_BLANK
+        if self._room.is_passive_mode:
+            return PRESET_PASSIVE
+        # Remaining minutes belong in boost_time_remaining, not in the preset key.
+        if self._room.preset_mode == "Boost":
+            return PRESET_BOOST
+        return WISER_PRESET_TO_HASS.get(
+            self._room.target_temperature_origin, PRESET_NONE
+        )
 
     @property
     def preset_modes(self):
@@ -1097,35 +1096,37 @@ class WiserHotWater(
     @property
     def preset_mode(self):
         """Get current preset mode."""
-        try:
-            if self.hotwater.is_boosted:
-                if int(self.hotwater.boost_time_remaining / 60) != 0:
-                    return f"{STATUS_BOOST} {int(self.hotwater.boost_time_remaining / 60)}m"
-                return STATUS_BOOST
-            return WISER_PRESET_TO_HASS[self.hotwater.current_control_source]
-        except KeyError:
-            return STATUS_BLANK
+        if self.hotwater.is_boosted:
+            return PRESET_BOOST
+        return WISER_PRESET_TO_HASS.get(
+            self.hotwater.current_control_source, PRESET_NONE
+        )
 
     @property
     def preset_modes(self):
         """Return the list of available preset modes."""
-        return self.hotwater.available_presets
+        return [
+            WISER_PRESET_FROM_API.get(preset, preset)
+            for preset in self.hotwater.available_presets
+        ]
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Async call to set preset mode ."""
         _LOGGER.debug("Setting Preset Mode %s for %s", preset_mode, self.hotwater.name)
         try:
+            # Keep legacy English service inputs valid alongside stable HA keys.
+            api_preset_mode = WISER_PRESET_TO_API.get(preset_mode, preset_mode)
             # Is it valid preset option?
-            if preset_mode in self.preset_modes:
-                if preset_mode == WiserPresetOptionsEnum.cancel_overrides.value:
+            if api_preset_mode in self.hotwater.available_presets:
+                if api_preset_mode == WiserPresetOptionsEnum.cancel_overrides.value:
                     await self.hotwater.cancel_boost()
-                elif preset_mode == WiserPresetOptionsEnum.advance_schedule.value:
+                elif api_preset_mode == WiserPresetOptionsEnum.advance_schedule.value:
                     await self.hotwater.schedule_advance()
-                elif preset_mode.lower().startswith(TEXT_BOOST.lower()):
+                elif api_preset_mode.lower().startswith(TEXT_BOOST.lower()):
                     # Lookup boost duration
                     self._keep_cycling = True
 
-                    duration = WISER_BOOST_DURATION[preset_mode]
+                    duration = WISER_BOOST_DURATION[api_preset_mode]
                     _LOGGER.info("Boosting for %s", duration)
                     # If temp is already above target, set boost but with off value
                     # which will cause it to turn on when below low temp for 1 (once mode) cycle or

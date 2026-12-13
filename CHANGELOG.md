@@ -6,8 +6,14 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ## v4.2.0b4
 
+### Breaking changes
+
+- **Climate `preset_mode` values now use stable translation keys.** For heating and the optional stored-hot-water climate entity, update templates and conditions comparing `Away Mode` → `away`, `Boost` / `Boost 42m` → `boost`, `Comfort` → `comfort`, `EcoIQ` → `eco`, `Away Boost` → `away_boost`, `Away Override` → `away_override`, `Override` → `override`, and `Passive` → `passive`. The empty preset value becomes `none`. Read `boost_time_remaining` for the remaining duration; this existing climate attribute remains **in minutes**. HVAC states and entity IDs are unchanged.
+- **Stored-hot-water climate preset actions use lowercase keys.** Update comparisons against its `preset_modes` list and saved preset selections: `Advance Schedule` → `advance_schedule`, `Cancel Overrides` → `cancel_overrides`, and `Boost 30m` / `Boost 1h` / `Boost 2h` / `Boost 3h` → `boost_30m` / `boost_1h` / `boost_2h` / `boost_3h`. Existing service calls using the legacy English action names remain accepted.
+
 ### Fixed
 
+- Let native Home Assistant cards translate finite climate preset states, keeping only Wiser-specific status translations in the integration. Restore schedule resume controls with normalized preset actions while retaining compatibility with older integration versions and HA 2026.7.
 - Preserve translated errors through Wiser WebSocket responses and consuming panels. Use native Home Assistant labels for tab renaming and locale-aware formatting for hot-water preset temperatures and durations; keep diagnostic messages in English.
 - Translate remaining climate/hot-water control errors, schedule and card update failures, and hub command rejections in all supported languages. Reuse native Home Assistant select/number validation messages and locale-aware boost countdown units, retaining HA 2026.7 compatibility and preset IDs.
 - Translate boost calculation help, failure notification settings, preset validation and panel import/restore messages in every supported language. Reuse existing Wiser option labels and native Home Assistant UI and validation translations. - related to issue [#816](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/816).
