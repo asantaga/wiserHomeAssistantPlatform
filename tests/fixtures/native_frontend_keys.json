@@ -46,6 +46,8 @@
     "ui.panel.lovelace.editor.card.tile.features_position_options.bottom_description",
     "ui.panel.lovelace.editor.card.tile.features_position_options.inline",
     "ui.panel.lovelace.editor.card.tile.features_position_options.inline_description",
+    "ui.panel.lovelace.editor.features.types.climate-preset-modes.preset_modes",
+    "ui.panel.lovelace.editor.features.types.water-heater-operation-modes.label",
     "ui.sidebar.sidebar_toggle"
   ],
   "compatibility": {

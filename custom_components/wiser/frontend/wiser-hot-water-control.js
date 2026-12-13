@@ -18,6 +18,23 @@ const localize = (hass, key, fallback, replacements) => {
   return value && value !== key ? value : fallback;
 };
 
+const HOT_WATER_FEATURE_LABELS = {
+  [FEATURE_TYPE]: "ui.panel.lovelace.editor.features.types.water-heater-operation-modes.label",
+  [PRESETS_FEATURE_TYPE]: "ui.panel.lovelace.editor.features.types.climate-preset-modes.preset_modes",
+};
+
+const updateHotWaterFeatureNames = (hass) => {
+  // HA checks support before reading these names in both native and custom tile editors.
+  for (const feature of window.customCardFeatures || []) {
+    const key = HOT_WATER_FEATURE_LABELS[feature.type];
+    if (key) {
+      const label = localize(hass, key, "");
+      // Keep custom OpenTherm controls distinct from HA's built-in features.
+      feature.name = label ? `OpenTherm · ${label}` : "";
+    }
+  }
+};
+
 const presetSettingsDetails = (hass, preset) => {
   // Use locale units and decimal separators; saved preset data stays unchanged.
   const language = hass?.locale?.language || hass?.language || "en";
@@ -1278,6 +1295,7 @@ const MODE_ICONS = {
 };
 
 const supportsWaterHeater = (hass, context) => {
+  updateHotWaterFeatureNames(hass);
   const entityId = context?.entity_id;
   const stateObj = entityId ? hass.states[entityId] : undefined;
   const supportedFeatures = Number(
@@ -2108,7 +2126,7 @@ window.customCardFeatures = window.customCardFeatures || [];
 if (!window.customCardFeatures.some((feature) => feature.type === FEATURE_TYPE)) {
   window.customCardFeatures.push({
     type: FEATURE_TYPE,
-    name: "Hot-water control modes",
+    name: "",
     isSupported: supportsWaterHeater,
   });
 }
@@ -2120,7 +2138,7 @@ if (
 ) {
   window.customCardFeatures.push({
     type: PRESETS_FEATURE_TYPE,
-    name: "Hot-water control presets",
+    name: "",
     isSupported: supportsWaterHeater,
   });
 }

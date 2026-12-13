@@ -8,6 +8,34 @@ const context=vm.createContext({
   customElements:{get:key=>registry.get(key),define:(key,value)=>registry.set(key,value),whenDefined:()=>new Promise(()=>{})},
 });
 vm.runInContext(source+'\nglobalThis.activity=hotWaterActivityForState;globalThis.modeLabel=hotWaterModeLabel;',context);
+
+test('native and Controls feature pickers use HA names in every language and after profile changes',()=>{
+  const {languages}=require('./catalogue-test-helpers.cjs');
+  const types={
+    'opentherm-hot-water-control-modes-feature':'ui.panel.lovelace.editor.features.types.water-heater-operation-modes.label',
+    'opentherm-hot-water-control-presets-feature':'ui.panel.lovelace.editor.features.types.climate-preset-modes.preset_modes',
+  };
+  for(const language of languages){
+    const hass={locale:{language},states:{'water_heater.test':{attributes:{operation_list:['off','manual','auto']}}},
+      localize:key=>Object.values(types).includes(key)?`${language}: ${key}`:undefined,
+    };
+    // HA retains the registration objects and asks isSupported before reading name.
+    for(const feature of context.window.customCardFeatures){
+      if(!types[feature.type])continue;
+      assert.equal(feature.isSupported(hass,{entity_id:'water_heater.test'}),true);
+      assert.equal(feature.name,`OpenTherm · ${language}: ${types[feature.type]}`);
+      assert.notEqual(feature.name,hass.localize(types[feature.type]),'Custom features must be distinguishable from HA built-ins.');
+      assert.equal(feature.isSupported(hass,{entity_id:'climate.test'}),false);
+    }
+  }
+  const feature=context.window.customCardFeatures.find(entry=>types[entry.type]);
+  feature.isSupported({locale:{language:'fr'},states:{},localize:()=>''},{});
+  assert.equal(feature.name,'','A cold context must not retain the preceding language.');
+  feature.isSupported({locale:{language:'fr'},states:{},localize:key=>`FR: ${key}`},{});
+  for(const entry of context.window.customCardFeatures){
+    if(types[entry.type])assert.equal(entry.name,`OpenTherm · FR: ${types[entry.type]}`);
+  }
+});
 const french={
   "state.default.unknown":"Inconnu",
   "ui.common.auto":"Auto",

@@ -290,8 +290,9 @@ class OpenThermHotWaterScheduleTest(unittest.TestCase):
         self.assertIn(
             '"opentherm-hot-water-control-presets-feature"', source
         )
-        self.assertIn('name: "Hot-water control modes"', source)
-        self.assertIn('name: "Hot-water control presets"', source)
+        self.assertIn("updateHotWaterFeatureNames(hass)", source)
+        self.assertNotIn('name: "Hot-water control modes"', source)
+        self.assertNotIn('name: "Hot-water control presets"', source)
 
 
     def test_more_info_exposes_and_styles_heating_state(self):
