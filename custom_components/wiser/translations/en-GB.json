@@ -639,7 +639,14 @@
               "from_override": "Override",
               "from_boost": "Boost",
               "from_away_mode": "Away mode",
-              "boost": "Boost"
+              "boost": "Boost",
+              "from_manual_mode": "Manual control",
+              "from_manual_override": "Override",
+              "from_boost_during_away": "Away boost",
+              "from_manual_override_during_away": "Away override",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Comfort mode",
+              "from_no_control": "No control"
             }
           },
           "temperature_control": {
@@ -715,7 +722,16 @@
               "schedule": "Schedule",
               "boost": "Boost",
               "override": "Override",
-              "away_mode": "Away mode"
+              "away_mode": "Away mode",
+              "from_boost": "Boost",
+              "from_away_mode": "Away mode",
+              "from_manual_mode": "Manual control",
+              "from_manual_override": "Override",
+              "from_boost_during_away": "Away boost",
+              "from_manual_override_during_away": "Away override",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Comfort mode",
+              "from_no_control": "No control"
             }
           },
           "away_mode_supressed": {

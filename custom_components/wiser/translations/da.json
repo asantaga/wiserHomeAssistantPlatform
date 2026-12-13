@@ -639,7 +639,14 @@
               "from_override": "Overstyring",
               "from_boost": "Boost",
               "from_away_mode": "Ude-tilstand",
-              "boost": "Boost"
+              "boost": "Boost",
+              "from_manual_mode": "Manuel styring",
+              "from_manual_override": "Overstyring",
+              "from_boost_during_away": "Boost i fraværstilstand",
+              "from_manual_override_during_away": "Tilsidesættelse i fraværstilstand",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komforttilstand",
+              "from_no_control": "Ingen styring"
             }
           },
           "temperature_control": {
@@ -715,7 +722,16 @@
               "schedule": "Tidsplan",
               "boost": "Boost",
               "override": "Tilsidesættelse",
-              "away_mode": "Udetilstand"
+              "away_mode": "Udetilstand",
+              "from_boost": "Boost",
+              "from_away_mode": "Ude-tilstand",
+              "from_manual_mode": "Manuel styring",
+              "from_manual_override": "Overstyring",
+              "from_boost_during_away": "Boost i fraværstilstand",
+              "from_manual_override_during_away": "Tilsidesættelse i fraværstilstand",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komforttilstand",
+              "from_no_control": "Ingen styring"
             }
           },
           "away_mode_supressed": {

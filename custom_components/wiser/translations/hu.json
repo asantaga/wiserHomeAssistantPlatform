@@ -639,7 +639,14 @@
               "from_override": "Felülbírálás",
               "from_boost": "Turbó",
               "from_away_mode": "Távoli mód",
-              "boost": "Rásegítés"
+              "boost": "Rásegítés",
+              "from_manual_mode": "Kézi vezérlés",
+              "from_manual_override": "Felülbírálás",
+              "from_boost_during_away": "Rásegítés távollét módban",
+              "from_manual_override_during_away": "Felülbírálás távollét módban",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komfort mód",
+              "from_no_control": "Nincs vezérlés"
             }
           },
           "temperature_control": {
@@ -715,7 +722,16 @@
               "schedule": "Ütemezés",
               "boost": "Rásegítés",
               "override": "Felülbírálás",
-              "away_mode": "Távollét mód"
+              "away_mode": "Távollét mód",
+              "from_boost": "Turbó",
+              "from_away_mode": "Távoli mód",
+              "from_manual_mode": "Kézi vezérlés",
+              "from_manual_override": "Felülbírálás",
+              "from_boost_during_away": "Rásegítés távollét módban",
+              "from_manual_override_during_away": "Felülbírálás távollét módban",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komfort mód",
+              "from_no_control": "Nincs vezérlés"
             }
           },
           "away_mode_supressed": {

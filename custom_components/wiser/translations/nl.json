@@ -639,7 +639,14 @@
               "from_override": "Tijdelijke override",
               "from_boost": "Boost",
               "from_away_mode": "Niet thuis mode",
-              "boost": "Boost"
+              "boost": "Boost",
+              "from_manual_mode": "Handmatige bediening",
+              "from_manual_override": "Tijdelijke override",
+              "from_boost_during_away": "Boost in afwezigheidsmodus",
+              "from_manual_override_during_away": "Tijdelijke aanpassing in afwezigheidsmodus",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Comfort-modus",
+              "from_no_control": "Geen aansturing"
             }
           },
           "temperature_control": {
@@ -715,7 +722,16 @@
               "schedule": "Planning",
               "boost": "Boost",
               "override": "Tijdelijke wijziging",
-              "away_mode": "Afwezigheidsmodus"
+              "away_mode": "Afwezigheidsmodus",
+              "from_boost": "Boost",
+              "from_away_mode": "Niet thuis mode",
+              "from_manual_mode": "Handmatige bediening",
+              "from_manual_override": "Tijdelijke override",
+              "from_boost_during_away": "Boost in afwezigheidsmodus",
+              "from_manual_override_during_away": "Tijdelijke aanpassing in afwezigheidsmodus",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Comfort-modus",
+              "from_no_control": "Geen aansturing"
             }
           },
           "away_mode_supressed": {

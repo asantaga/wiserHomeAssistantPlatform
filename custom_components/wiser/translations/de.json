@@ -639,7 +639,14 @@
               "from_override": "Übersteuerung",
               "from_boost": "Boost",
               "from_away_mode": "Abwesendmodus",
-              "boost": "Boost"
+              "boost": "Boost",
+              "from_manual_mode": "Manuelle Steuerung",
+              "from_manual_override": "Übersteuerung",
+              "from_boost_during_away": "Boost im Abwesenheitsmodus",
+              "from_manual_override_during_away": "Übersteuerung im Abwesenheitsmodus",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komfortmodus",
+              "from_no_control": "Keine Steuerung"
             }
           },
           "temperature_control": {
@@ -715,7 +722,16 @@
               "schedule": "Zeitplan",
               "boost": "Boost",
               "override": "Übersteuerung",
-              "away_mode": "Abwesenheitsmodus"
+              "away_mode": "Abwesenheitsmodus",
+              "from_boost": "Boost",
+              "from_away_mode": "Abwesendmodus",
+              "from_manual_mode": "Manuelle Steuerung",
+              "from_manual_override": "Übersteuerung",
+              "from_boost_during_away": "Boost im Abwesenheitsmodus",
+              "from_manual_override_during_away": "Übersteuerung im Abwesenheitsmodus",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komfortmodus",
+              "from_no_control": "Keine Steuerung"
             }
           },
           "away_mode_supressed": {

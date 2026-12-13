@@ -639,7 +639,14 @@
               "from_override": "Dérogation",
               "from_boost": "Marche forcée",
               "from_away_mode": "Mode absent",
-              "boost": "Marche forcée"
+              "boost": "Marche forcée",
+              "from_manual_mode": "Commande manuelle",
+              "from_manual_override": "Dérogation",
+              "from_boost_during_away": "Marche forcée en mode absence",
+              "from_manual_override_during_away": "Dérogation en mode absence",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Mode confort",
+              "from_no_control": "Aucune commande"
             }
           },
           "temperature_control": {
@@ -715,7 +722,16 @@
               "schedule": "Programme",
               "boost": "Marche forcée",
               "override": "Dérogation",
-              "away_mode": "Mode absence"
+              "away_mode": "Mode absence",
+              "from_boost": "Marche forcée",
+              "from_away_mode": "Mode absent",
+              "from_manual_mode": "Commande manuelle",
+              "from_manual_override": "Dérogation",
+              "from_boost_during_away": "Marche forcée en mode absence",
+              "from_manual_override_during_away": "Dérogation en mode absence",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Mode confort",
+              "from_no_control": "Aucune commande"
             }
           },
           "away_mode_supressed": {

@@ -639,7 +639,14 @@
               "from_override": "Substituição",
               "from_boost": "Turbo",
               "from_away_mode": "Modo ausente",
-              "boost": "Reforço"
+              "boost": "Reforço",
+              "from_manual_mode": "Controlo manual",
+              "from_manual_override": "Substituição",
+              "from_boost_during_away": "Reforço no modo ausente",
+              "from_manual_override_during_away": "Substituição no modo ausente",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Modo conforto",
+              "from_no_control": "Sem controlo"
             }
           },
           "temperature_control": {
@@ -715,7 +722,16 @@
               "schedule": "Programa",
               "boost": "Reforço",
               "override": "Substituição",
-              "away_mode": "Modo ausente"
+              "away_mode": "Modo ausente",
+              "from_boost": "Turbo",
+              "from_away_mode": "Modo ausente",
+              "from_manual_mode": "Controlo manual",
+              "from_manual_override": "Substituição",
+              "from_boost_during_away": "Reforço no modo ausente",
+              "from_manual_override_during_away": "Substituição no modo ausente",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Modo conforto",
+              "from_no_control": "Sem controlo"
             }
           },
           "away_mode_supressed": {

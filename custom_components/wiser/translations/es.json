@@ -639,7 +639,14 @@
               "from_override": "Anulación",
               "from_boost": "Refuerzo",
               "from_away_mode": "Modo ausente",
-              "boost": "Refuerzo"
+              "boost": "Refuerzo",
+              "from_manual_mode": "Control manual",
+              "from_manual_override": "Anulación",
+              "from_boost_during_away": "Refuerzo en modo ausente",
+              "from_manual_override_during_away": "Anulación en modo ausente",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Modo Confort",
+              "from_no_control": "Sin control"
             }
           },
           "temperature_control": {
@@ -715,7 +722,16 @@
               "schedule": "Programa",
               "boost": "Refuerzo",
               "override": "Anulación",
-              "away_mode": "Modo ausente"
+              "away_mode": "Modo ausente",
+              "from_boost": "Refuerzo",
+              "from_away_mode": "Modo ausente",
+              "from_manual_mode": "Control manual",
+              "from_manual_override": "Anulación",
+              "from_boost_during_away": "Refuerzo en modo ausente",
+              "from_manual_override_during_away": "Anulación en modo ausente",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Modo Confort",
+              "from_no_control": "Sin control"
             }
           },
           "away_mode_supressed": {

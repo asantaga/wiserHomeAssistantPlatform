@@ -639,7 +639,14 @@
               "from_override": "Ohitus",
               "from_boost": "Tehostus",
               "from_away_mode": "Poissa-tila",
-              "boost": "Tehostus"
+              "boost": "Tehostus",
+              "from_manual_mode": "Manuaalinen ohjaus",
+              "from_manual_override": "Ohitus",
+              "from_boost_during_away": "Tehostus poissaolotilassa",
+              "from_manual_override_during_away": "Ohitus poissaolotilassa",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Mukavuustila",
+              "from_no_control": "Ei ohjausta"
             }
           },
           "temperature_control": {
@@ -715,7 +722,16 @@
               "schedule": "Ajastus",
               "boost": "Tehostus",
               "override": "Ohitus",
-              "away_mode": "Poissaolotila"
+              "away_mode": "Poissaolotila",
+              "from_boost": "Tehostus",
+              "from_away_mode": "Poissa-tila",
+              "from_manual_mode": "Manuaalinen ohjaus",
+              "from_manual_override": "Ohitus",
+              "from_boost_during_away": "Tehostus poissaolotilassa",
+              "from_manual_override_during_away": "Ohitus poissaolotilassa",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Mukavuustila",
+              "from_no_control": "Ei ohjausta"
             }
           },
           "away_mode_supressed": {
