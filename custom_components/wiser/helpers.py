@@ -171,6 +171,7 @@ def normalize_wiser_attributes(attributes):
 
 def get_schedule_change_date(value):
     """Return the calendar date of a schedule change for native HA formatting."""
+    # A date is formatted natively by HA; an English weekday enum is not.
     if value is None:
         return None
     if hasattr(value, "date"):
