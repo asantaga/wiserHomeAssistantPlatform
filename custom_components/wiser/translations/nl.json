@@ -408,6 +408,18 @@
     },
     "schedule_update_failed": {
       "message": "Schema {schedule} kan niet worden bijgewerkt: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "Wiser kon het verzoek niet voltooien."
+    },
+    "schedule_invalid": {
+      "message": "Het Wiser-schema is ongeldig. Controleer de dagen, tijden, temperaturen en voorinstellingen."
+    },
+    "panel_configuration_invalid": {
+      "message": "De configuratie van het Wiser-paneel is ongeldig."
+    },
+    "notification_refresh_failed": {
+      "message": "Wiser heeft de wijziging geaccepteerd, maar de bijgewerkte status kon niet worden gelezen."
     }
   },
   "entity": {

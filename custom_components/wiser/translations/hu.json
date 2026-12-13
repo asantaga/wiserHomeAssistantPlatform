@@ -408,6 +408,18 @@
     },
     "schedule_update_failed": {
       "message": "A(z) {schedule} ütemezés nem frissíthető: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "A Wiser nem tudta végrehajtani a kérést."
+    },
+    "schedule_invalid": {
+      "message": "A Wiser-ütemezés érvénytelen. Ellenőrizze a napokat, időpontokat, hőmérsékleteket és előbeállításokat."
+    },
+    "panel_configuration_invalid": {
+      "message": "A Wiser-panel beállítása érvénytelen."
+    },
+    "notification_refresh_failed": {
+      "message": "A Wiser elfogadta a módosítást, de a frissített állapot nem olvasható."
     }
   },
   "entity": {

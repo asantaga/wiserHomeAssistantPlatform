@@ -18,6 +18,20 @@ const localize = (hass, key, fallback, replacements) => {
   return value && value !== key ? value : fallback;
 };
 
+const presetSettingsDetails = (hass, preset) => {
+  // Use locale units and decimal separators; saved preset data stays unchanged.
+  const language = hass?.locale?.language || hass?.language || "en";
+  const temperature = Number(preset.temperature);
+  const duration = Number(preset.duration_minutes) || 0;
+  const temperatureText = Number.isFinite(temperature)
+    ? new Intl.NumberFormat(language, {style: "unit", unit: "celsius", maximumFractionDigits: 1}).format(temperature)
+    : String(preset.temperature);
+  const durationText = duration
+    ? new Intl.NumberFormat(language, {style: "unit", unit: "minute", unitDisplay: "short"}).format(duration)
+    : "";
+  return [temperatureText, durationText].filter(Boolean).join(" · ");
+};
+
 const presetSettingsName = (hass, preset) => {
   const name = String(preset?.name || "");
   const minutes = Number(preset?.duration_minutes);
@@ -966,11 +980,7 @@ class OpenThermPresetsDialog extends HTMLElement {
       name.textContent = label;
       const detail = document.createElement("div");
       detail.className = "preset-detail";
-      const duration = Number(preset.duration_minutes) || 0;
-      const temperature = Number(preset.temperature);
-      detail.textContent = `${
-        Number.isFinite(temperature) ? temperature : preset.temperature
-      } °C${duration ? ` · ${duration} min` : ""}`;
+      detail.textContent = presetSettingsDetails(this._hass, preset);
       text.append(name, detail);
 
       const edit = this._button(

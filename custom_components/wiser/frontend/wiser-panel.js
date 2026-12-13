@@ -534,6 +534,10 @@ class WiserPanel extends HTMLElement {
     }
     this.shadowRoot.getElementById("panel-tabs").setAttribute("aria-label",
       `Wiser ${this._nativeText("ui.common.subpage_tabs")}`.trim());
+    for (const tab of this._tabs || []) {
+      // A language update must not replace the user's draft tab name.
+      tab.querySelector("input")?.setAttribute("aria-label", this._nativeText("ui.common.rename"));
+    }
   }
 
   _syncTabEditing() {
@@ -608,7 +612,7 @@ class WiserPanel extends HTMLElement {
     input.className = "tab-name-input";
     input.value = panel.title;
     input.maxLength = 64;
-    input.setAttribute("aria-label", `Rename ${panel.title} tab`);
+    input.setAttribute("aria-label", this._nativeText("ui.common.rename"));
     input.addEventListener("click", (event) => event.stopPropagation());
     input.addEventListener("dblclick", (event) => event.stopPropagation());
 

@@ -510,3 +510,15 @@ test("HA 2026.7 uses its native Retry fallback and a safe tabs label in every la
       translations.legacyLocalizer(language)("component.wiser.common.panel_load_error",{panel:"rooms"}));
   }
 });
+
+test("tab renaming accessibility label uses native HA Rename in every language",async()=>{
+  const translations=require("./catalogue-test-helpers.cjs");
+  for(const language of translations.languages){
+    const state=setup();configure(state);await settle();
+    state.shell._hass={...state.shell._hass,language,localize:translations.legacyLocalizer(language)};
+    state.shell._backendLocalize=translations.legacyLocalizer(language);
+    state.shell._startRename("rooms",state.shell._tabs[0]);
+    const input=state.shell._tabs[0].querySelector("input");
+    assert.equal(input.getAttribute("aria-label"),translations.nativeLabel("ui.common.rename"));
+  }
+});

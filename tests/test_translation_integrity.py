@@ -198,7 +198,8 @@ class TranslationIntegrityTest(unittest.TestCase):
             for key in ("device_update_rejected", "power_on_level_integer_required",
                         "temperature_limiter_external_control_required", "card_release_unavailable",
                         "card_install_failed", "hot_water_not_supported", "schedule_save_failed",
-                        "schedule_load_failed", "schedule_update_failed"):
+                        "schedule_load_failed", "schedule_update_failed", "websocket_request_failed",
+                        "schedule_invalid", "panel_configuration_invalid", "notification_refresh_failed"):
                 with self.subTest(language=path.stem, key=key):
                     self.assertNotEqual(messages[key]["message"], source[key]["message"])
 

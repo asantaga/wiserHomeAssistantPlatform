@@ -408,6 +408,18 @@
     },
     "schedule_update_failed": {
       "message": "Unable to update schedule {schedule}: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "Wiser could not complete the request."
+    },
+    "schedule_invalid": {
+      "message": "The Wiser schedule is invalid. Check its days, times, temperatures and presets."
+    },
+    "panel_configuration_invalid": {
+      "message": "The Wiser panel configuration is invalid."
+    },
+    "notification_refresh_failed": {
+      "message": "Wiser accepted the change, but the updated state could not be read."
     }
   },
   "entity": {

@@ -408,6 +408,18 @@
     },
     "schedule_update_failed": {
       "message": "Der Zeitplan {schedule} konnte nicht aktualisiert werden: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "Wiser konnte die Anfrage nicht ausführen."
+    },
+    "schedule_invalid": {
+      "message": "Der Wiser-Zeitplan ist ungültig. Prüfen Sie Tage, Uhrzeiten, Temperaturen und Voreinstellungen."
+    },
+    "panel_configuration_invalid": {
+      "message": "Die Konfiguration des Wiser-Panels ist ungültig."
+    },
+    "notification_refresh_failed": {
+      "message": "Wiser hat die Änderung akzeptiert, aber der aktualisierte Zustand konnte nicht gelesen werden."
     }
   },
   "entity": {

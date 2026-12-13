@@ -408,6 +408,18 @@
     },
     "schedule_update_failed": {
       "message": "Ajastusta {schedule} ei voi päivittää: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "Wiser ei voinut suorittaa pyyntöä."
+    },
+    "schedule_invalid": {
+      "message": "Wiser-aikataulu on virheellinen. Tarkista päivät, ajat, lämpötilat ja esiasetukset."
+    },
+    "panel_configuration_invalid": {
+      "message": "Wiser-paneelin määritys on virheellinen."
+    },
+    "notification_refresh_failed": {
+      "message": "Wiser hyväksyi muutoksen, mutta päivitettyä tilaa ei voitu lukea."
     }
   },
   "entity": {

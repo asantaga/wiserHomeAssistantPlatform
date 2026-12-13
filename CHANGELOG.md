@@ -8,6 +8,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Fixed
 
+- Preserve translated errors through Wiser WebSocket responses and consuming panels. Use native Home Assistant labels for tab renaming and locale-aware formatting for hot-water preset temperatures and durations; keep diagnostic messages in English.
 - Translate remaining climate/hot-water control errors, schedule and card update failures, and hub command rejections in all supported languages. Reuse native Home Assistant select/number validation messages and locale-aware boost countdown units, retaining HA 2026.7 compatibility and preset IDs.
 - Translate boost calculation help, failure notification settings, preset validation and panel import/restore messages in every supported language. Reuse existing Wiser option labels and native Home Assistant UI and validation translations. - related to issue [#816](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/816).
 

@@ -130,3 +130,19 @@ test("hot-water mode failure dispatches translated action text",async()=>{
   assert.equal(event.type,"hass-notification");
   assert.equal(event.detail.message,"HA translated mode failure");
 });
+
+test("preset details format decimal temperatures and minute units in every locale",()=>{
+  const source=readFileSync(resolve(base,"wiser-hot-water-control.js"),"utf8");
+  const start=source.indexOf("const presetSettingsDetails =");
+  const end=source.indexOf("const presetSettingsName =",start);
+  const context=vm.createContext({Intl});
+  vm.runInContext(source.slice(start,end)+"globalThis.details=presetSettingsDetails;",context);
+  const preset={name:"User name",temperature:49.5,duration_minutes:15};
+  for (const language of translations.languages) {
+    const temperature=new Intl.NumberFormat(language,{style:"unit",unit:"celsius",maximumFractionDigits:1}).format(49.5);
+    const duration=new Intl.NumberFormat(language,{style:"unit",unit:"minute",unitDisplay:"short"}).format(15);
+    assert.equal(context.details({locale:{language}},preset),`${temperature} · ${duration}`);
+    assert.equal(context.details({locale:{language}},{...preset,duration_minutes:0}),temperature);
+    assert.deepEqual(preset,{name:"User name",temperature:49.5,duration_minutes:15});
+  }
+});

@@ -408,6 +408,18 @@
     },
     "schedule_update_failed": {
       "message": "No se puede actualizar el programa {schedule}: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "Wiser no ha podido completar la solicitud."
+    },
+    "schedule_invalid": {
+      "message": "El programa Wiser no es válido. Compruebe los días, las horas, las temperaturas y los preajustes."
+    },
+    "panel_configuration_invalid": {
+      "message": "La configuración del panel Wiser no es válida."
+    },
+    "notification_refresh_failed": {
+      "message": "Wiser ha aceptado el cambio, pero no se ha podido leer el estado actualizado."
     }
   },
   "entity": {

@@ -408,6 +408,18 @@
     },
     "schedule_update_failed": {
       "message": "Det gick inte att uppdatera schemat {schedule}: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "Wiser kunde inte slutföra begäran."
+    },
+    "schedule_invalid": {
+      "message": "Wiser-schemat är ogiltigt. Kontrollera dagar, tider, temperaturer och förinställningar."
+    },
+    "panel_configuration_invalid": {
+      "message": "Konfigurationen av Wiser-panelen är ogiltig."
+    },
+    "notification_refresh_failed": {
+      "message": "Wiser accepterade ändringen, men det uppdaterade tillståndet kunde inte läsas."
     }
   },
   "entity": {

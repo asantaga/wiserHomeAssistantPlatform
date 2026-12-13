@@ -408,6 +408,18 @@
     },
     "schedule_update_failed": {
       "message": "Tidsplanen {schedule} kunne ikke opdateres: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "Wiser kunne ikke fuldføre anmodningen."
+    },
+    "schedule_invalid": {
+      "message": "Wiser-tidsplanen er ugyldig. Kontrollér dage, tidspunkter, temperaturer og forudindstillinger."
+    },
+    "panel_configuration_invalid": {
+      "message": "Konfigurationen af Wiser-panelet er ugyldig."
+    },
+    "notification_refresh_failed": {
+      "message": "Wiser accepterede ændringen, men den opdaterede tilstand kunne ikke læses."
     }
   },
   "entity": {

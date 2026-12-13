@@ -43,7 +43,9 @@ def _load_schedule_helpers():
             "_schedule_position",
         }
     ]
+    selected.insert(0, next(node for node in tree.body if isinstance(node, ast.ClassDef) and node.name == "ScheduleValidationError"))
     namespace = {
+        "DOMAIN": "wiser",
         "deepcopy": deepcopy,
         "timedelta": timedelta,
         "strptime": strptime,
