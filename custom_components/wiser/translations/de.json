@@ -2593,5 +2593,35 @@
       "target_temperature_increased": "Die Zieltemperatur von {entity_name} steigt",
       "target_temperature_decreased": "Die Zieltemperatur von {entity_name} sinkt"
     }
+  },
+  "common": {
+    "boost_mode_help": "Wählen Sie eine feste Sollwerterhöhung oder berechnen Sie sie aus der gemessenen Temperaturabweichung.",
+    "boost_fixed_boost_help": "Erhöht den Wiser-Sollwert um diesen Betrag, wenn die Rückkopplung Wärme anfordert.",
+    "boost_proportional_multiplier_help": "Multipliziert die Differenz zwischen dem geplanten Sollwert und der gemessenen Temperatur.",
+    "boost_maximum_boost_help": "Begrenzt die von der proportionalen Regelung berechnete Sollwerterhöhung.",
+    "boost_proportional": "Proportional zur Temperaturabweichung",
+    "failure_notifications": "Fehlerbenachrichtigungen",
+    "mobile_notification": "Mobile Benachrichtigung",
+    "preset_name_duplicate": "Die Namen der Voreinstellungen müssen eindeutig sein.",
+    "preset_name_reserved": "Off, Manual, Auto und Custom sind reservierte Namen. Wählen Sie einen anderen Namen für die Voreinstellung.",
+    "panel_import_title": "Panel-Konfiguration importieren",
+    "panel_restore_layout": "Reihenfolge und Titel der Panels wiederherstellen",
+    "panel_import_selected": "Auswahl importieren",
+    "panel_export_too_large": "Die Wiser-Panel-Konfiguration überschreitet die Importgrenze von 2 MiB und kann nicht exportiert werden.",
+    "panel_file_too_large": "Die Wiser-Panel-Konfigurationsdatei ist zu groß.",
+    "panel_file_invalid": "Diese Wiser-Panel-Konfigurationsdatei wird nicht unterstützt.",
+    "panel_file_read_error": "Die Wiser-Panel-Konfigurationsdatei konnte nicht gelesen werden.",
+    "panel_import_summary": "{available} von {total} gespeicherten Panels können importiert werden.",
+    "panel_saved_invalid": "Die gespeicherte Konfiguration des Panels {panel} ist ungültig.",
+    "panel_hubs_skipped": "Einstellungen für nicht verfügbare Hubs wurden übersprungen: {hubs}.",
+    "panel_nothing_restorable": "Keine ausgewählten Panel-Einstellungen und kein Layout können wiederhergestellt werden.",
+    "panel_select_restore": "Wählen Sie mindestens ein Panel aus oder stellen Sie das Panel-Layout wieder her.",
+    "panel_imported": "Importierte Wiser-Panel-Konfigurationen: {count}.",
+    "panel_layout_restored": "Das Wiser-Panel-Layout wurde wiederhergestellt.",
+    "panel_import_error": "Die Panel-Konfiguration konnte nicht importiert werden.",
+    "panel_tabs_save_error": "Die Anordnung der Wiser-Panel-Tabs konnte nicht gespeichert werden.",
+    "panel_empty": "Es sind keine Wiser-Panels verfügbar.",
+    "panel_load_error": "{panel} konnte nicht geladen werden.",
+    "climate_inline_layout_description": "Nutzt die verfügbare Breite dynamisch und bricht bei Bedarf um"
   }
 }

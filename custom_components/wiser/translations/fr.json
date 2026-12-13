@@ -2593,5 +2593,35 @@
       "target_temperature_increased": "La température cible de {entity_name} augmente",
       "target_temperature_decreased": "La température cible de {entity_name} diminue"
     }
+  },
+  "common": {
+    "boost_mode_help": "Choisissez une augmentation fixe de la consigne ou calculez-la à partir de l’écart de température mesuré.",
+    "boost_fixed_boost_help": "Augmente la consigne Wiser de cette valeur lorsque la régulation demande du chauffage.",
+    "boost_proportional_multiplier_help": "Multiplie l’écart entre la consigne programmée et la température mesurée.",
+    "boost_maximum_boost_help": "Limite l’augmentation de la consigne calculée par la régulation proportionnelle.",
+    "boost_proportional": "Proportionnelle à l’écart de température",
+    "failure_notifications": "Notifications d’échec",
+    "mobile_notification": "Notification mobile",
+    "preset_name_duplicate": "Les noms des préréglages doivent être uniques.",
+    "preset_name_reserved": "Off, Manual, Auto et Custom sont des noms réservés. Choisissez un autre nom de préréglage.",
+    "panel_import_title": "Importer la configuration des panneaux",
+    "panel_restore_layout": "Restaurer l’ordre et les titres des panneaux",
+    "panel_import_selected": "Importer la sélection",
+    "panel_export_too_large": "La configuration des panneaux Wiser dépasse la limite d’importation de 2 Mio et ne peut pas être exportée.",
+    "panel_file_too_large": "Le fichier de configuration des panneaux Wiser est trop volumineux.",
+    "panel_file_invalid": "Ce fichier de configuration des panneaux Wiser n’est pas pris en charge.",
+    "panel_file_read_error": "Impossible de lire le fichier de configuration des panneaux Wiser.",
+    "panel_import_summary": "{available} panneaux enregistrés sur {total} peuvent être importés.",
+    "panel_saved_invalid": "La configuration enregistrée du panneau {panel} est invalide.",
+    "panel_hubs_skipped": "Les paramètres des hubs indisponibles ont été ignorés : {hubs}.",
+    "panel_nothing_restorable": "Aucun paramètre ni agencement de panneau sélectionné ne peut être restauré.",
+    "panel_select_restore": "Sélectionnez au moins un panneau ou restaurez l’agencement des panneaux.",
+    "panel_imported": "Configurations de panneaux Wiser importées : {count}.",
+    "panel_layout_restored": "L’agencement des panneaux Wiser a été restauré.",
+    "panel_import_error": "Impossible d’importer la configuration des panneaux.",
+    "panel_tabs_save_error": "Impossible d’enregistrer l’agencement des onglets des panneaux Wiser.",
+    "panel_empty": "Aucun panneau Wiser n’est disponible.",
+    "panel_load_error": "Impossible de charger {panel}.",
+    "climate_inline_layout_description": "Utilise dynamiquement la largeur disponible et passe à la ligne si nécessaire"
   }
 }

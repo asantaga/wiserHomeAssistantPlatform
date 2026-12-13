@@ -2593,5 +2593,35 @@
       "target_temperature_increased": "A temperatura alvo de {entity_name} aumentou",
       "target_temperature_decreased": "A temperatura alvo de {entity_name} diminuiu"
     }
+  },
+  "common": {
+    "boost_mode_help": "Escolha um aumento fixo do valor definido ou calcule-o a partir da diferença de temperatura medida.",
+    "boost_fixed_boost_help": "Aumenta o valor definido do Wiser nesta quantidade quando o controlo solicita aquecimento.",
+    "boost_proportional_multiplier_help": "Multiplica a diferença entre o valor programado e a temperatura medida.",
+    "boost_maximum_boost_help": "Limita o aumento do valor definido calculado pelo controlo proporcional.",
+    "boost_proportional": "Proporcional à diferença de temperatura",
+    "failure_notifications": "Notificações de falhas",
+    "mobile_notification": "Notificação móvel",
+    "preset_name_duplicate": "Os nomes das predefinições têm de ser únicos.",
+    "preset_name_reserved": "Off, Manual, Auto e Custom são nomes reservados. Escolha outro nome para a predefinição.",
+    "panel_import_title": "Importar configuração dos painéis",
+    "panel_restore_layout": "Restaurar a ordem e os títulos dos painéis",
+    "panel_import_selected": "Importar seleção",
+    "panel_export_too_large": "A configuração dos painéis Wiser excede o limite de importação de 2 MiB e não pode ser exportada.",
+    "panel_file_too_large": "O ficheiro de configuração dos painéis Wiser é demasiado grande.",
+    "panel_file_invalid": "Este ficheiro de configuração dos painéis Wiser não é suportado.",
+    "panel_file_read_error": "Não foi possível ler o ficheiro de configuração dos painéis Wiser.",
+    "panel_import_summary": "Podem ser importados {available} de {total} painéis guardados.",
+    "panel_saved_invalid": "A configuração guardada do painel {panel} é inválida.",
+    "panel_hubs_skipped": "As definições dos hubs indisponíveis foram ignoradas: {hubs}.",
+    "panel_nothing_restorable": "Não é possível restaurar as definições nem a disposição dos painéis selecionados.",
+    "panel_select_restore": "Selecione pelo menos um painel ou restaure a disposição dos painéis.",
+    "panel_imported": "Configurações de painéis Wiser importadas: {count}.",
+    "panel_layout_restored": "A disposição dos painéis Wiser foi restaurada.",
+    "panel_import_error": "Não foi possível importar a configuração dos painéis.",
+    "panel_tabs_save_error": "Não foi possível guardar a disposição dos separadores dos painéis Wiser.",
+    "panel_empty": "Não há painéis Wiser disponíveis.",
+    "panel_load_error": "Não foi possível carregar {panel}.",
+    "climate_inline_layout_description": "Utiliza dinamicamente a largura disponível e muda de linha quando necessário"
   }
 }

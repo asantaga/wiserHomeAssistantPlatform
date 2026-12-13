@@ -107,6 +107,19 @@ class TranslationIntegrityTest(unittest.TestCase):
                 with self.subTest(path=path.name, key=".".join(key)):
                     self.assertNotEqual(translated[key], source[key])
 
+    def test_frontend_common_messages_are_translated_and_used(self):
+        source = json.loads(CATALOGUES[0].read_text())["common"]
+        frontend = "\n".join(path.read_text() for path in (COMPONENT_PATH / "frontend").glob("*.js"))
+        for key in source:
+            self.assertTrue(f'"{key}"' in frontend or f'.{key}"' in frontend, f"Unused frontend message: {key}")
+        for path in CATALOGUES[1:]:
+            if path.stem in {"en", "en-GB"}:
+                continue
+            translated = json.loads(path.read_text())["common"]
+            for key, value in source.items():
+                with self.subTest(language=path.stem, key=key):
+                    self.assertNotEqual(translated[key], value)
+
     def test_static_entity_translation_keys_exist(self):
         entities = json.loads(CATALOGUES[0].read_text())["entity"]
         for path in COMPONENT_PATH.glob("*.py"):

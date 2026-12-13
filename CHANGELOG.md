@@ -4,6 +4,16 @@ All notable changes to the Wiser Home Assistant integration, newest release firs
 
 For releases before v3.3.5, see the [Full Change Log](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki/Full-Change-Log) on our wiki.
 
+## v4.2.0b4
+
+### Fixed
+
+- Translate boost calculation help, failure notification settings, preset validation and panel import/restore messages in every supported language. Reuse existing Wiser option labels and native Home Assistant UI and validation translations. - related to issue [#816](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/816).
+
+## v4.2.0b3
+
+- Restore schedules for device-free Wiser rooms - issue [#863](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/863).
+
 ## v4.2.0b2
 
 ### Fixed

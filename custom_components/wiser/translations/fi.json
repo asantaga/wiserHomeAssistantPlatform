@@ -2593,5 +2593,35 @@
       "target_temperature_increased": "Entiteetin {entity_name} tavoitelämpötilaa nostettiin",
       "target_temperature_decreased": "Entiteetin {entity_name} tavoitelämpötilaa laskettiin"
     }
+  },
+  "common": {
+    "boost_mode_help": "Valitse kiinteä tavoitelämpötilan korotus tai laske se mitatun lämpötilavajeen perusteella.",
+    "boost_fixed_boost_help": "Nostaa Wiserin tavoitelämpötilaa tällä määrällä, kun säätö pyytää lämmitystä.",
+    "boost_proportional_multiplier_help": "Kertoo ajastetun tavoitelämpötilan ja mitatun lämpötilan erotuksen.",
+    "boost_maximum_boost_help": "Rajoittaa suhteellisen säädön laskemaa tavoitelämpötilan korotusta.",
+    "boost_proportional": "Suhteessa lämpötilavajeeseen",
+    "failure_notifications": "Virheilmoitukset",
+    "mobile_notification": "Mobiili-ilmoitus",
+    "preset_name_duplicate": "Esiasetusten nimien on oltava yksilöllisiä.",
+    "preset_name_reserved": "Off, Manual, Auto ja Custom ovat varattuja nimiä. Valitse esiasetukselle toinen nimi.",
+    "panel_import_title": "Tuo paneeliasetukset",
+    "panel_restore_layout": "Palauta paneelien järjestys ja otsikot",
+    "panel_import_selected": "Tuo valitut",
+    "panel_export_too_large": "Wiser-paneeliasetukset ylittävät 2 MiB:n tuontirajan, eikä niitä voi viedä.",
+    "panel_file_too_large": "Wiser-paneeliasetusten tiedosto on liian suuri.",
+    "panel_file_invalid": "Tätä Wiser-paneeliasetusten tiedostoa ei tueta.",
+    "panel_file_read_error": "Wiser-paneeliasetusten tiedostoa ei voi lukea.",
+    "panel_import_summary": "Tallennetuista paneeleista voidaan tuoda {available}/{total}.",
+    "panel_saved_invalid": "Paneelin {panel} tallennetut asetukset ovat virheelliset.",
+    "panel_hubs_skipped": "Saavuttamattomien keskittimien asetukset ohitettiin: {hubs}.",
+    "panel_nothing_restorable": "Valittuja paneeliasetuksia tai asettelua ei voi palauttaa.",
+    "panel_select_restore": "Valitse vähintään yksi paneeli tai palauta paneelien asettelu.",
+    "panel_imported": "Tuodut Wiser-paneeliasetukset: {count}.",
+    "panel_layout_restored": "Wiser-paneelien asettelu on palautettu.",
+    "panel_import_error": "Paneeliasetuksia ei voi tuoda.",
+    "panel_tabs_save_error": "Wiser-paneelien välilehtien asettelua ei voi tallentaa.",
+    "panel_empty": "Wiser-paneeleja ei ole saatavilla.",
+    "panel_load_error": "Paneelia {panel} ei voi ladata.",
+    "climate_inline_layout_description": "Käyttää käytettävissä olevaa leveyttä dynaamisesti ja rivittää tarvittaessa"
   }
 }

@@ -2593,5 +2593,35 @@
       "target_temperature_increased": "{entity_name} target temperature increased",
       "target_temperature_decreased": "{entity_name} target temperature decreased"
     }
+  },
+  "common": {
+    "boost_mode_help": "Choose a fixed target increase or calculate it from the measured temperature shortfall.",
+    "boost_fixed_boost_help": "Raises the Wiser target by this amount whenever feedback calls for heat.",
+    "boost_proportional_multiplier_help": "Multiplies the difference between the scheduled target and measured temperature.",
+    "boost_maximum_boost_help": "Caps the target increase calculated by proportional control.",
+    "boost_proportional": "Proportional to temperature shortfall",
+    "failure_notifications": "Failure notifications",
+    "mobile_notification": "Mobile notification",
+    "preset_name_duplicate": "Preset names must be unique.",
+    "preset_name_reserved": "Off, Manual, Auto and Custom are reserved names. Choose another preset name.",
+    "panel_import_title": "Import panel configuration",
+    "panel_restore_layout": "Restore panel order and titles",
+    "panel_import_selected": "Import selected",
+    "panel_export_too_large": "The Wiser panel configuration exceeds the 2 MiB import limit and cannot be exported.",
+    "panel_file_too_large": "The Wiser panel configuration file is too large.",
+    "panel_file_invalid": "This is not a supported Wiser panel configuration file.",
+    "panel_file_read_error": "Unable to read the Wiser panel configuration file.",
+    "panel_import_summary": "{available} of {total} saved panels are available to import.",
+    "panel_saved_invalid": "The saved {panel} panel configuration is invalid.",
+    "panel_hubs_skipped": "Settings for unavailable hubs were skipped: {hubs}.",
+    "panel_nothing_restorable": "No selected panel settings or layout can be restored.",
+    "panel_select_restore": "Select at least one panel or restore the panel layout.",
+    "panel_imported": "Wiser panel configurations imported: {count}.",
+    "panel_layout_restored": "Restored the Wiser panel layout.",
+    "panel_import_error": "Unable to import panel configuration.",
+    "panel_tabs_save_error": "Unable to save the Wiser panel tab layout.",
+    "panel_empty": "No Wiser panels are available.",
+    "panel_load_error": "Unable to load {panel}.",
+    "climate_inline_layout_description": "Uses available width dynamically and wraps when needed"
   }
 }

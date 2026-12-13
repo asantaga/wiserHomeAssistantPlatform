@@ -2593,5 +2593,35 @@
       "target_temperature_increased": "Ha aumentado la temperatura objetivo de {entity_name}",
       "target_temperature_decreased": "Ha disminuido la temperatura objetivo de {entity_name}"
     }
+  },
+  "common": {
+    "boost_mode_help": "Elija un aumento fijo de la consigna o calcúlelo a partir de la diferencia de temperatura medida.",
+    "boost_fixed_boost_help": "Aumenta la consigna Wiser en esta cantidad cuando el control solicita calefacción.",
+    "boost_proportional_multiplier_help": "Multiplica la diferencia entre la consigna programada y la temperatura medida.",
+    "boost_maximum_boost_help": "Limita el aumento de consigna calculado por el control proporcional.",
+    "boost_proportional": "Proporcional a la diferencia de temperatura",
+    "failure_notifications": "Notificaciones de fallos",
+    "mobile_notification": "Notificación móvil",
+    "preset_name_duplicate": "Los nombres de los preajustes deben ser únicos.",
+    "preset_name_reserved": "Off, Manual, Auto y Custom son nombres reservados. Elija otro nombre para el preajuste.",
+    "panel_import_title": "Importar configuración de paneles",
+    "panel_restore_layout": "Restaurar el orden y los títulos de los paneles",
+    "panel_import_selected": "Importar selección",
+    "panel_export_too_large": "La configuración de paneles Wiser supera el límite de importación de 2 MiB y no se puede exportar.",
+    "panel_file_too_large": "El archivo de configuración de paneles Wiser es demasiado grande.",
+    "panel_file_invalid": "Este archivo de configuración de paneles Wiser no es compatible.",
+    "panel_file_read_error": "No se puede leer el archivo de configuración de paneles Wiser.",
+    "panel_import_summary": "Se pueden importar {available} de los {total} paneles guardados.",
+    "panel_saved_invalid": "La configuración guardada del panel {panel} no es válida.",
+    "panel_hubs_skipped": "Se han omitido los ajustes de los hubs no disponibles: {hubs}.",
+    "panel_nothing_restorable": "No se pueden restaurar los ajustes ni la distribución de los paneles seleccionados.",
+    "panel_select_restore": "Seleccione al menos un panel o restaure la distribución de los paneles.",
+    "panel_imported": "Configuraciones de paneles Wiser importadas: {count}.",
+    "panel_layout_restored": "Se ha restaurado la distribución de los paneles Wiser.",
+    "panel_import_error": "No se puede importar la configuración de paneles.",
+    "panel_tabs_save_error": "No se puede guardar la distribución de las pestañas de los paneles Wiser.",
+    "panel_empty": "No hay paneles Wiser disponibles.",
+    "panel_load_error": "No se puede cargar {panel}.",
+    "climate_inline_layout_description": "Utiliza dinámicamente el ancho disponible y pasa a otra línea cuando es necesario"
   }
 }

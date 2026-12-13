@@ -2593,5 +2593,35 @@
       "target_temperature_increased": "Måltemperaturen för {entity_name} höjdes",
       "target_temperature_decreased": "Måltemperaturen för {entity_name} sänktes"
     }
+  },
+  "common": {
+    "boost_mode_help": "Välj en fast höjning av börvärdet eller beräkna den utifrån det uppmätta temperaturunderskottet.",
+    "boost_fixed_boost_help": "Höjer Wisers börvärde med detta värde när regleringen begär värme.",
+    "boost_proportional_multiplier_help": "Multiplicerar skillnaden mellan det schemalagda börvärdet och den uppmätta temperaturen.",
+    "boost_maximum_boost_help": "Begränsar börvärdeshöjningen som beräknas av den proportionella regleringen.",
+    "boost_proportional": "Proportionell mot temperaturunderskottet",
+    "failure_notifications": "Felmeddelanden",
+    "mobile_notification": "Mobilavisering",
+    "preset_name_duplicate": "Namn på förinställningar måste vara unika.",
+    "preset_name_reserved": "Off, Manual, Auto och Custom är reserverade namn. Välj ett annat namn på förinställningen.",
+    "panel_import_title": "Importera panelkonfiguration",
+    "panel_restore_layout": "Återställ panelernas ordning och titlar",
+    "panel_import_selected": "Importera valda",
+    "panel_export_too_large": "Wiser-panelkonfigurationen överskrider importgränsen på 2 MiB och kan inte exporteras.",
+    "panel_file_too_large": "Wiser-panelkonfigurationsfilen är för stor.",
+    "panel_file_invalid": "Den här Wiser-panelkonfigurationsfilen stöds inte.",
+    "panel_file_read_error": "Det gick inte att läsa Wiser-panelkonfigurationsfilen.",
+    "panel_import_summary": "{available} av {total} sparade paneler kan importeras.",
+    "panel_saved_invalid": "Den sparade konfigurationen för panelen {panel} är ogiltig.",
+    "panel_hubs_skipped": "Inställningar för otillgängliga hubbar hoppades över: {hubs}.",
+    "panel_nothing_restorable": "Inga valda panelinställningar eller någon layout kan återställas.",
+    "panel_select_restore": "Välj minst en panel eller återställ panellayouten.",
+    "panel_imported": "Importerade Wiser-panelkonfigurationer: {count}.",
+    "panel_layout_restored": "Wiser-panellayouten har återställts.",
+    "panel_import_error": "Det gick inte att importera panelkonfigurationen.",
+    "panel_tabs_save_error": "Det gick inte att spara Wiser-panelflikarnas layout.",
+    "panel_empty": "Inga Wiser-paneler är tillgängliga.",
+    "panel_load_error": "Det gick inte att läsa in {panel}.",
+    "climate_inline_layout_description": "Använder tillgänglig bredd dynamiskt och radbryter vid behov"
   }
 }

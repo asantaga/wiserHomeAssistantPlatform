@@ -1,4 +1,4 @@
-/*! WISER-CARD-VERSION wiser-climate-controls 1.7.2 */
+/*! WISER-CARD-VERSION wiser-climate-controls 1.7.3-dev.1 */
 
 // The structure and behaviour in this control deliberately follow Home
 // Assistant's native MoreInfoClimate and HaStateControlClimateTemperature:
@@ -1082,6 +1082,27 @@ const installThermostatCardEnhancements = async () => {
   );
 };
 
+const featureEditorHass = (editor) => {
+  const hass = editor.hass;
+  const language = hass.locale?.language || hass.language;
+  if (typeof hass.loadBackendTranslation === "function"
+      && (editor.__wiserTranslationLanguage !== language || !editor.__wiserTranslationPromise)) {
+    editor.__wiserTranslationLanguage = language;
+    editor.__wiserLocalize = undefined;
+    editor.__wiserTranslationPromise = Promise.resolve().then(async () => {
+      const loaded = await hass.loadBackendTranslation("common", ["wiser"]);
+      if (editor.__wiserTranslationLanguage !== language) return;
+      if (typeof loaded === "function") editor.__wiserLocalize = loaded;
+      renderThermostatFeaturePositionEditor(editor);
+    }).catch(() => {
+      if (editor.__wiserTranslationLanguage === language) editor.__wiserTranslationPromise = undefined;
+    });
+  }
+  return editor.__wiserLocalize
+    ? {...hass, localize:(key, values) => editor.__wiserLocalize(key, values) || hass.localize(key, values)}
+    : hass;
+};
+
 const createFeaturePositionSchema = (hass) => ({
   name: "features_position",
   required: true,
@@ -1096,12 +1117,9 @@ const createFeaturePositionSchema = (hass) => ({
           hass.localize(
             `ui.panel.lovelace.editor.card.tile.features_position_options.${value}`
           ) || titleCase(value),
-        description:
-          value === "inline"
-            ? "Uses available width dynamically and wraps when needed"
-            : hass.localize(
-                `ui.panel.lovelace.editor.card.tile.features_position_options.${value}_description`
-              ),
+        description: hass.localize(value === "inline"
+          ? "component.wiser.common.climate_inline_layout_description"
+          : "ui.panel.lovelace.editor.card.tile.features_position_options.bottom_description"),
         value,
         image: {
           src: `/static/images/form/tile_features_position_${value}.svg`,
@@ -1163,7 +1181,7 @@ const renderThermostatFeaturePositionEditor = (editor) => {
   form.data = {
     features_position: editor._config.features_position || "bottom",
   };
-  form.schema = [createFeaturePositionSchema(editor.hass)];
+  form.schema = [createFeaturePositionSchema(featureEditorHass(editor))];
 };
 
 const installThermostatEditorEnhancements = async () => {

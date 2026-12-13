@@ -2593,5 +2593,35 @@
       "target_temperature_increased": "{entity_name} célhőmérséklete emelkedett",
       "target_temperature_decreased": "{entity_name} célhőmérséklete csökkent"
     }
+  },
+  "common": {
+    "boost_mode_help": "Válasszon rögzített célérték-emelést, vagy számítsa ki a mért hőmérséklethiány alapján.",
+    "boost_fixed_boost_help": "Ennyivel emeli a Wiser célértékét, amikor a szabályozás fűtést kér.",
+    "boost_proportional_multiplier_help": "Megszorozza az ütemezett célérték és a mért hőmérséklet különbségét.",
+    "boost_maximum_boost_help": "Korlátozza az arányos szabályozás által kiszámított célérték-emelést.",
+    "boost_proportional": "A hőmérséklethiánnyal arányos",
+    "failure_notifications": "Hibaértesítések",
+    "mobile_notification": "Mobilértesítés",
+    "preset_name_duplicate": "Az előbeállítások nevének egyedinek kell lennie.",
+    "preset_name_reserved": "Az Off, Manual, Auto és Custom fenntartott nevek. Válasszon más nevet az előbeállításnak.",
+    "panel_import_title": "Panelbeállítások importálása",
+    "panel_restore_layout": "A panelek sorrendjének és címeinek visszaállítása",
+    "panel_import_selected": "Kijelöltek importálása",
+    "panel_export_too_large": "A Wiser panelbeállításai meghaladják a 2 MiB-os importálási korlátot, ezért nem exportálhatók.",
+    "panel_file_too_large": "A Wiser panelbeállításainak fájlja túl nagy.",
+    "panel_file_invalid": "Ez a Wiser-panelbeállításfájl nem támogatott.",
+    "panel_file_read_error": "A Wiser panelbeállításainak fájlja nem olvasható.",
+    "panel_import_summary": "A(z) {total} mentett panelből {available} importálható.",
+    "panel_saved_invalid": "A(z) {panel} panel mentett beállításai érvénytelenek.",
+    "panel_hubs_skipped": "A nem elérhető központok beállításai kimaradtak: {hubs}.",
+    "panel_nothing_restorable": "A kijelölt panelbeállítások és elrendezés nem állíthatók vissza.",
+    "panel_select_restore": "Jelöljön ki legalább egy panelt, vagy állítsa vissza a panelek elrendezését.",
+    "panel_imported": "Importált Wiser-panelbeállítások: {count}.",
+    "panel_layout_restored": "A Wiser panelek elrendezése visszaállítva.",
+    "panel_import_error": "A panelbeállítások nem importálhatók.",
+    "panel_tabs_save_error": "A Wiser panellapok elrendezése nem menthető.",
+    "panel_empty": "Nincsenek elérhető Wiser panelek.",
+    "panel_load_error": "A(z) {panel} nem tölthető be.",
+    "climate_inline_layout_description": "Dinamikusan használja a rendelkezésre álló szélességet, és szükség esetén új sorba törik"
   }
 }

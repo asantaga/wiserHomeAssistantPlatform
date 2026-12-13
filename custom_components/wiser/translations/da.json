@@ -2593,5 +2593,35 @@
       "target_temperature_increased": "Måltemperaturen for {entity_name} er hævet",
       "target_temperature_decreased": "Måltemperaturen for {entity_name} er sænket"
     }
+  },
+  "common": {
+    "boost_mode_help": "Vælg en fast stigning i måltemperaturen, eller beregn den ud fra det målte temperaturunderskud.",
+    "boost_fixed_boost_help": "Hæver Wisers måltemperatur med denne værdi, når reguleringen anmoder om varme.",
+    "boost_proportional_multiplier_help": "Ganger forskellen mellem den planlagte måltemperatur og den målte temperatur.",
+    "boost_maximum_boost_help": "Begrænser stigningen i måltemperaturen beregnet af den proportionale regulering.",
+    "boost_proportional": "Proportional med temperaturunderskuddet",
+    "failure_notifications": "Fejlmeddelelser",
+    "mobile_notification": "Mobilmeddelelse",
+    "preset_name_duplicate": "Navne på forudindstillinger skal være entydige.",
+    "preset_name_reserved": "Off, Manual, Auto og Custom er reserverede navne. Vælg et andet navn til forudindstillingen.",
+    "panel_import_title": "Importér panelkonfiguration",
+    "panel_restore_layout": "Gendan panelernes rækkefølge og titler",
+    "panel_import_selected": "Importér valgte",
+    "panel_export_too_large": "Wiser-panelkonfigurationen overskrider importgrænsen på 2 MiB og kan ikke eksporteres.",
+    "panel_file_too_large": "Wiser-panelkonfigurationsfilen er for stor.",
+    "panel_file_invalid": "Denne Wiser-panelkonfigurationsfil understøttes ikke.",
+    "panel_file_read_error": "Wiser-panelkonfigurationsfilen kunne ikke læses.",
+    "panel_import_summary": "{available} af {total} gemte paneler kan importeres.",
+    "panel_saved_invalid": "Den gemte konfiguration for panelet {panel} er ugyldig.",
+    "panel_hubs_skipped": "Indstillinger for utilgængelige hubs blev sprunget over: {hubs}.",
+    "panel_nothing_restorable": "Ingen valgte panelindstillinger eller noget layout kan gendannes.",
+    "panel_select_restore": "Vælg mindst ét panel, eller gendan panellayoutet.",
+    "panel_imported": "Importerede Wiser-panelkonfigurationer: {count}.",
+    "panel_layout_restored": "Wiser-panellayoutet er gendannet.",
+    "panel_import_error": "Panelkonfigurationen kunne ikke importeres.",
+    "panel_tabs_save_error": "Wiser-panelfanernes layout kunne ikke gemmes.",
+    "panel_empty": "Ingen Wiser-paneler er tilgængelige.",
+    "panel_load_error": "{panel} kunne ikke indlæses.",
+    "climate_inline_layout_description": "Bruger den tilgængelige bredde dynamisk og ombryder efter behov"
   }
 }
