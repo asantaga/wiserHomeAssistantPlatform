@@ -2,6 +2,7 @@
 
 import ast
 from attribute_test_helpers import load_attribute_helpers
+from exception_test_helpers import HomeAssistantError
 from datetime import UTC, datetime
 import importlib.util
 import inspect
@@ -677,10 +678,6 @@ class OpenThermWriteTest(unittest.IsolatedAsyncioTestCase):
                 with self.assertRaises(ValueError):
                     await HELPER.async_set_parameter(system, endpoint, parameter, value)
                 system.opentherm._wiser_rest_controller._do_hub_action.assert_not_awaited()
-
-
-class HomeAssistantError(Exception):
-    pass
 
 
 class ServiceValidationError(HomeAssistantError):

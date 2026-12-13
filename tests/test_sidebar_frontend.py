@@ -15,7 +15,8 @@ class SidebarFrontendTest(unittest.TestCase):
         result = subprocess.run(
             [NODE, "--test", str(ROOT / "tests/frontend/wiser-panel.test.cjs"),
              str(ROOT / "tests/frontend/wiser-climate-controls.test.cjs"),
-             str(ROOT / "tests/frontend/wiser-hot-water-control.test.cjs")],
+             str(ROOT / "tests/frontend/wiser-hot-water-control.test.cjs"),
+             str(ROOT / "tests/frontend/wiser-action-errors.test.cjs")],
             cwd=ROOT,
             capture_output=True,
             text=True,

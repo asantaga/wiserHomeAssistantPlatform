@@ -126,7 +126,15 @@ class TranslationIntegrityTest(unittest.TestCase):
             domain = {"opentherm_hot_water": "water_heater"}.get(path.stem, path.stem)
             if domain not in entities:
                 continue
-            for node in ast.walk(ast.parse(path.read_text())):
+            tree = ast.parse(path.read_text())
+            exception_keywords = {id(keyword) for call in ast.walk(tree)
+                                  if isinstance(call, ast.Call)
+                                  and isinstance(call.func, ast.Name)
+                                  and call.func.id in {"HomeAssistantError", "ServiceValidationError"}
+                                  for keyword in call.keywords}
+            for node in ast.walk(tree):
+                if id(node) in exception_keywords:
+                    continue
                 keys = []
                 if isinstance(node, ast.keyword) and node.arg == "translation_key":
                     if isinstance(node.value, ast.Constant):
@@ -153,6 +161,46 @@ class TranslationIntegrityTest(unittest.TestCase):
                     if isinstance(key, str):
                         with self.subTest(path=path.name, line=node.lineno, key=key):
                             self.assertIn(key, entities[domain])
+
+    def test_action_exception_keys_and_placeholder_contracts(self):
+        """Native HA owns standard errors; Wiser owns only integration failures."""
+        source = json.loads(CATALOGUES[0].read_text())["exceptions"]
+        native = json.loads((Path(__file__).parent / "fixtures/native_exception_keys.json").read_text())["exceptions"]
+        formatter = Formatter()
+        for path in COMPONENT_PATH.glob("*.py"):
+            for node in ast.walk(ast.parse(path.read_text())):
+                if not isinstance(node, ast.Call) or not isinstance(node.func, ast.Name):
+                    continue
+                if node.func.id not in {"HomeAssistantError", "ServiceValidationError"}:
+                    continue
+                args = {kw.arg: kw.value for kw in node.keywords}
+                key = args.get("translation_key")
+                if not isinstance(key, ast.Constant):
+                    continue
+                domain_node = args["translation_domain"]
+                domain = domain_node.value if isinstance(domain_node, ast.Constant) else "wiser"
+                with self.subTest(file=path.name, key=key.value, domain=domain):
+                    # HA generates English diagnostics from these keys while the
+                    # frontend renders the same metadata in the user's language.
+                    self.assertFalse(node.args, "Let HA generate the English diagnostic from its translation cache")
+                    if domain == "wiser":
+                        expected = {field for _, field, _, _ in formatter.parse(source[key.value]["message"]) if field}
+                    else:
+                        expected = set(native[domain][key.value])
+                        self.assertNotIn(key.value, source)
+                    values = args.get("translation_placeholders")
+                    actual = {item.value for item in values.keys} if isinstance(values, ast.Dict) else set()
+                    self.assertEqual(actual, expected)
+        for path in CATALOGUES[1:]:
+            if path.stem in {"en", "en-GB"}:
+                continue
+            messages = json.loads(path.read_text())["exceptions"]
+            for key in ("device_update_rejected", "power_on_level_integer_required",
+                        "temperature_limiter_external_control_required", "card_release_unavailable",
+                        "card_install_failed", "hot_water_not_supported", "schedule_save_failed",
+                        "schedule_load_failed", "schedule_update_failed"):
+                with self.subTest(language=path.stem, key=key):
+                    self.assertNotEqual(messages[key]["message"], source[key]["message"])
 
     def test_flow_errors_and_aborts_use_the_correct_translation_section(self):
         source = json.loads(CATALOGUES[0].read_text())

@@ -10,6 +10,8 @@ from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock
 
+from exception_test_helpers import HomeAssistantError
+
 
 SOURCE_PATH = (
     Path(__file__).parents[1] / "custom_components/wiser/select.py"
@@ -31,7 +33,7 @@ def _load_select_module() -> ModuleType:
 
     _module("homeassistant.components.select", SelectEntity=SelectEntity)
     _module("homeassistant.helpers", entity_registry=SimpleNamespace(async_get=lambda hass: None))
-    _module("homeassistant.exceptions", HomeAssistantError=type("HomeAssistantError", (Exception,), {}))
+    _module("homeassistant.exceptions", HomeAssistantError=HomeAssistantError)
     _module("homeassistant.core", HomeAssistant=object, callback=lambda func: func)
     _module("homeassistant.const", EntityCategory=SimpleNamespace(CONFIG="config"))
 

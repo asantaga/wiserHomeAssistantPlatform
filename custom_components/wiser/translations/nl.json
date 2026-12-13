@@ -381,6 +381,33 @@
     },
     "opentherm_notification_title": {
       "message": "Wiser OpenTherm-opdracht"
+    },
+    "device_update_rejected": {
+      "message": "De Wiser-hub heeft de wijziging geweigerd."
+    },
+    "power_on_level_integer_required": {
+      "message": "De helderheid bij inschakelen moet een geheel getal tussen 0 en 100 zijn."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Periodes met temperatuurbegrenzing vereisen externe kamerregeling voor elke toegewezen kamer."
+    },
+    "card_release_unavailable": {
+      "message": "Er is geen geverifieerde versie van de Wiser-kaart beschikbaar."
+    },
+    "card_install_failed": {
+      "message": "De update van de Wiser-kaart kan niet worden geïnstalleerd: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Deze Wiser-hub ondersteunt geen warm water."
+    },
+    "schedule_save_failed": {
+      "message": "Schema {schedule} kan niet worden opgeslagen in {filename}: {error}"
+    },
+    "schedule_load_failed": {
+      "message": "Schema {schedule} kan niet worden geladen uit {filename}: {error}"
+    },
+    "schedule_update_failed": {
+      "message": "Schema {schedule} kan niet worden bijgewerkt: {error}"
     }
   },
   "entity": {
@@ -2622,6 +2649,8 @@
     "panel_tabs_save_error": "De indeling van de Wiser-paneeltabbladen kan niet worden opgeslagen.",
     "panel_empty": "Er zijn geen Wiser-panelen beschikbaar.",
     "panel_load_error": "{panel} kan niet worden geladen.",
-    "climate_inline_layout_description": "Gebruikt de beschikbare breedte dynamisch en loopt zo nodig door op een nieuwe regel"
+    "climate_inline_layout_description": "Gebruikt de beschikbare breedte dynamisch en loopt zo nodig door op een nieuwe regel",
+    "climate_target_temperature_missing": "Deze Wiser-kamer biedt geen doeltemperatuur.",
+    "climate_control_load_failed": "De Wiser-klimaatregeling kan niet worden geladen."
   }
 }

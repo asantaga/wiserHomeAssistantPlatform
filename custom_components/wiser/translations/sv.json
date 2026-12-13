@@ -381,6 +381,33 @@
     },
     "opentherm_notification_title": {
       "message": "Wiser OpenTherm-kommando"
+    },
+    "device_update_rejected": {
+      "message": "Wiser-hubben avvisade ändringen."
+    },
+    "power_on_level_integer_required": {
+      "message": "Ljusstyrkan vid påslagning måste vara ett heltal mellan 0 och 100."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Perioder med temperaturbegränsning kräver extern rumsstyrning för alla tilldelade rum."
+    },
+    "card_release_unavailable": {
+      "message": "Ingen verifierad version av Wiser-kortet är tillgänglig."
+    },
+    "card_install_failed": {
+      "message": "Det gick inte att installera uppdateringen av Wiser-kortet: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Den här Wiser-hubben stöder inte varmvatten."
+    },
+    "schedule_save_failed": {
+      "message": "Det gick inte att spara schemat {schedule} i {filename}: {error}"
+    },
+    "schedule_load_failed": {
+      "message": "Det gick inte att läsa in schemat {schedule} från {filename}: {error}"
+    },
+    "schedule_update_failed": {
+      "message": "Det gick inte att uppdatera schemat {schedule}: {error}"
     }
   },
   "entity": {
@@ -2622,6 +2649,8 @@
     "panel_tabs_save_error": "Det gick inte att spara Wiser-panelflikarnas layout.",
     "panel_empty": "Inga Wiser-paneler är tillgängliga.",
     "panel_load_error": "Det gick inte att läsa in {panel}.",
-    "climate_inline_layout_description": "Använder tillgänglig bredd dynamiskt och radbryter vid behov"
+    "climate_inline_layout_description": "Använder tillgänglig bredd dynamiskt och radbryter vid behov",
+    "climate_target_temperature_missing": "Det här Wiser-rummet tillhandahåller ingen måltemperatur.",
+    "climate_control_load_failed": "Det gick inte att läsa in Wiser-klimatstyrningen."
   }
 }

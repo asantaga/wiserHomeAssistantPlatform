@@ -13,6 +13,8 @@ from uuid import uuid4
 import unittest
 from unittest.mock import AsyncMock, Mock
 
+from exception_test_helpers import HomeAssistantError
+
 
 COMPONENT = Path(__file__).parents[1] / "custom_components/wiser"
 WEEKDAYS = (
@@ -95,7 +97,7 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
             "timedelta": timedelta,
             "async_call_later": self.timer,
             "callback": lambda method: method,
-            "HomeAssistantError": RuntimeError,
+            "HomeAssistantError": HomeAssistantError,
             "_LOGGER": logging.getLogger(__name__),
             "isfinite": isfinite,
             "uuid4": uuid4,
@@ -131,6 +133,29 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
         self.entity._async_set_target = AsyncMock()
         self.entity._async_apply_schedule = AsyncMock()
         self.entity.async_write_ha_state = Mock()
+
+    async def test_invalid_mode_uses_native_water_heater_error(self):
+        self.entity.entity_id = "water_heater.opentherm"
+        with self.assertRaises(HomeAssistantError) as caught:
+            await self.entity.async_set_operation_mode("Invalid")
+        self.assertEqual(caught.exception.translation_domain, "water_heater")
+        self.assertEqual(caught.exception.translation_key, "not_valid_operation_mode")
+        self.assertEqual(caught.exception.translation_placeholders, {
+            "operation_mode": "Invalid", "entity_id": self.entity.entity_id,
+            "operation_list": ", ".join(self.entity.operation_list),
+        })
+        self.entity._async_set_target.assert_not_awaited()
+
+    async def test_invalid_temperature_uses_native_ha_range_error(self):
+        del self.entity._async_set_target
+        self.entity.max_temp = 55
+        with self.assertRaises(HomeAssistantError) as caught:
+            await self.entity._async_set_target(60)
+        self.assertEqual(caught.exception.translation_domain, "climate")
+        self.assertEqual(caught.exception.translation_key, "temp_out_of_range")
+        self.assertEqual(caught.exception.translation_placeholders, {
+            "check_temp": "60", "min_temp": "35", "max_temp": "55",
+        })
 
     async def test_legacy_mode_service_inputs_publish_canonical_states(self):
         await self.entity.async_set_operation_mode("Manual")
@@ -187,7 +212,7 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
 
     async def test_expired_boost_retries_after_hub_recovers(self):
         await self.entity.async_set_operation_mode("Guests")
-        self.entity._async_set_target.side_effect = RuntimeError("Hub unavailable")
+        self.entity._async_set_target.side_effect = HomeAssistantError("Hub unavailable")
         self.timer.call_args.args[2](None)
         with self.assertLogs(__name__, level="WARNING"):
             await self.tasks.pop()

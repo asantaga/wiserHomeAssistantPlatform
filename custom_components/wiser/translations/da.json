@@ -381,6 +381,33 @@
     },
     "opentherm_notification_title": {
       "message": "Wiser OpenTherm-kommando"
+    },
+    "device_update_rejected": {
+      "message": "Wiser-hubben afviste ændringen."
+    },
+    "power_on_level_integer_required": {
+      "message": "Lysstyrken ved tænding skal være et helt tal mellem 0 og 100."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Perioder med temperaturbegrænsning kræver ekstern rumstyring for alle tildelte rum."
+    },
+    "card_release_unavailable": {
+      "message": "Ingen verificeret version af Wiser-kortet er tilgængelig."
+    },
+    "card_install_failed": {
+      "message": "Opdateringen af Wiser-kortet kunne ikke installeres: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Denne Wiser-hub understøtter ikke varmt vand."
+    },
+    "schedule_save_failed": {
+      "message": "Tidsplanen {schedule} kunne ikke gemmes i {filename}: {error}"
+    },
+    "schedule_load_failed": {
+      "message": "Tidsplanen {schedule} kunne ikke indlæses fra {filename}: {error}"
+    },
+    "schedule_update_failed": {
+      "message": "Tidsplanen {schedule} kunne ikke opdateres: {error}"
     }
   },
   "entity": {
@@ -2622,6 +2649,8 @@
     "panel_tabs_save_error": "Wiser-panelfanernes layout kunne ikke gemmes.",
     "panel_empty": "Ingen Wiser-paneler er tilgængelige.",
     "panel_load_error": "{panel} kunne ikke indlæses.",
-    "climate_inline_layout_description": "Bruger den tilgængelige bredde dynamisk og ombryder efter behov"
+    "climate_inline_layout_description": "Bruger den tilgængelige bredde dynamisk og ombryder efter behov",
+    "climate_target_temperature_missing": "Dette Wiser-rum stiller ikke en måltemperatur til rådighed.",
+    "climate_control_load_failed": "Wiser-klimastyringen kunne ikke indlæses."
   }
 }

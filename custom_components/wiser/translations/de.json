@@ -381,6 +381,33 @@
     },
     "opentherm_notification_title": {
       "message": "Wiser-OpenTherm-Befehl"
+    },
+    "device_update_rejected": {
+      "message": "Der Wiser-Hub hat die Änderung abgelehnt."
+    },
+    "power_on_level_integer_required": {
+      "message": "Die Einschalthelligkeit muss eine ganze Zahl zwischen 0 und 100 sein."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Zeiträume mit Temperaturbegrenzung erfordern die externe Raumsteuerung für jeden zugewiesenen Raum."
+    },
+    "card_release_unavailable": {
+      "message": "Es ist keine verifizierte Version der Wiser-Karte verfügbar."
+    },
+    "card_install_failed": {
+      "message": "Das Update der Wiser-Karte konnte nicht installiert werden: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Dieser Wiser-Hub unterstützt kein Warmwasser."
+    },
+    "schedule_save_failed": {
+      "message": "Der Zeitplan {schedule} konnte nicht in {filename} gespeichert werden: {error}"
+    },
+    "schedule_load_failed": {
+      "message": "Der Zeitplan {schedule} konnte nicht aus {filename} geladen werden: {error}"
+    },
+    "schedule_update_failed": {
+      "message": "Der Zeitplan {schedule} konnte nicht aktualisiert werden: {error}"
     }
   },
   "entity": {
@@ -2622,6 +2649,8 @@
     "panel_tabs_save_error": "Die Anordnung der Wiser-Panel-Tabs konnte nicht gespeichert werden.",
     "panel_empty": "Es sind keine Wiser-Panels verfügbar.",
     "panel_load_error": "{panel} konnte nicht geladen werden.",
-    "climate_inline_layout_description": "Nutzt die verfügbare Breite dynamisch und bricht bei Bedarf um"
+    "climate_inline_layout_description": "Nutzt die verfügbare Breite dynamisch und bricht bei Bedarf um",
+    "climate_target_temperature_missing": "Dieser Wiser-Raum stellt keine Solltemperatur bereit.",
+    "climate_control_load_failed": "Die Wiser-Klimasteuerung konnte nicht geladen werden."
   }
 }

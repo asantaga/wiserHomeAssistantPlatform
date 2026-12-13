@@ -381,6 +381,33 @@
     },
     "opentherm_notification_title": {
       "message": "Commande OpenTherm Wiser"
+    },
+    "device_update_rejected": {
+      "message": "Le hub Wiser a refusé la modification."
+    },
+    "power_on_level_integer_required": {
+      "message": "Le niveau à l’allumage doit être un nombre entier compris entre 0 et 100."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Les périodes de limitation de température nécessitent le contrôle externe pour chaque pièce associée."
+    },
+    "card_release_unavailable": {
+      "message": "Aucune version vérifiée de la carte Wiser n’est disponible."
+    },
+    "card_install_failed": {
+      "message": "Impossible d’installer la mise à jour de la carte Wiser : {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Ce hub Wiser ne prend pas en charge l’eau chaude."
+    },
+    "schedule_save_failed": {
+      "message": "Impossible d’enregistrer le programme {schedule} dans {filename} : {error}"
+    },
+    "schedule_load_failed": {
+      "message": "Impossible de charger le programme {schedule} depuis {filename} : {error}"
+    },
+    "schedule_update_failed": {
+      "message": "Impossible de mettre à jour le programme {schedule} : {error}"
     }
   },
   "entity": {
@@ -2622,6 +2649,8 @@
     "panel_tabs_save_error": "Impossible d’enregistrer l’agencement des onglets des panneaux Wiser.",
     "panel_empty": "Aucun panneau Wiser n’est disponible.",
     "panel_load_error": "Impossible de charger {panel}.",
-    "climate_inline_layout_description": "Utilise dynamiquement la largeur disponible et passe à la ligne si nécessaire"
+    "climate_inline_layout_description": "Utilise dynamiquement la largeur disponible et passe à la ligne si nécessaire",
+    "climate_target_temperature_missing": "Cette pièce Wiser ne fournit pas de température de consigne.",
+    "climate_control_load_failed": "Impossible de charger la commande de chauffage Wiser."
   }
 }

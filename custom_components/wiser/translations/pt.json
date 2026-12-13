@@ -381,6 +381,33 @@
     },
     "opentherm_notification_title": {
       "message": "Comando OpenTherm do Wiser"
+    },
+    "device_update_rejected": {
+      "message": "O hub Wiser rejeitou a alteração."
+    },
+    "power_on_level_integer_required": {
+      "message": "O nível ao ligar tem de ser um número inteiro entre 0 e 100."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Os períodos de limitação de temperatura requerem controlo externo em todas as divisões atribuídas."
+    },
+    "card_release_unavailable": {
+      "message": "Não há nenhuma versão verificada do cartão Wiser disponível."
+    },
+    "card_install_failed": {
+      "message": "Não foi possível instalar a atualização do cartão Wiser: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Este hub Wiser não suporta água quente."
+    },
+    "schedule_save_failed": {
+      "message": "Não foi possível guardar o programa {schedule} em {filename}: {error}"
+    },
+    "schedule_load_failed": {
+      "message": "Não foi possível carregar o programa {schedule} a partir de {filename}: {error}"
+    },
+    "schedule_update_failed": {
+      "message": "Não foi possível atualizar o programa {schedule}: {error}"
     }
   },
   "entity": {
@@ -2622,6 +2649,8 @@
     "panel_tabs_save_error": "Não foi possível guardar a disposição dos separadores dos painéis Wiser.",
     "panel_empty": "Não há painéis Wiser disponíveis.",
     "panel_load_error": "Não foi possível carregar {panel}.",
-    "climate_inline_layout_description": "Utiliza dinamicamente a largura disponível e muda de linha quando necessário"
+    "climate_inline_layout_description": "Utiliza dinamicamente a largura disponível e muda de linha quando necessário",
+    "climate_target_temperature_missing": "Esta divisão Wiser não disponibiliza uma temperatura alvo.",
+    "climate_control_load_failed": "Não foi possível carregar o controlo de climatização Wiser."
   }
 }

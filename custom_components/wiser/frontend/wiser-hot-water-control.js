@@ -196,11 +196,26 @@ const applyOpenThermHotWaterStyle = async (control, stateObj, hass = control?.ha
   `;
 };
 
-const showTemperatureError = (element, error) => {
+// HA exception keys select the user-language message; retain raw diagnostics as a fallback.
+const actionErrorMessage = async (hass, error, service) => {
+  if (error?.translation_domain && error?.translation_key) {
+    const key = `component.${error.translation_domain}.exceptions.${error.translation_key}.message`;
+    try {
+      const loaded = await hass?.loadBackendTranslation?.("exceptions", [error.translation_domain]);
+      const translated = (typeof loaded === "function" ? loaded : hass?.localize)?.(key, error.translation_placeholders || {});
+      if (translated && translated !== key) return translated;
+    } catch (_error) {
+      // Preserve the server's message if its translation cannot be loaded.
+    }
+  }
+  return error?.message || localize(hass, "ui.notification_toast.action_failed", "", {service});
+};
+
+const showActionError = async (element, error, service) => {
   element.dispatchEvent(new CustomEvent("hass-notification", {
     bubbles: true,
     composed: true,
-    detail: { message: error?.message || "Unable to change hot-water temperature.", duration: 10000 },
+    detail: { message: await actionErrorMessage(element._hass, error, service), duration: 10000 },
   }));
 };
 
@@ -1400,7 +1415,8 @@ class OpenThermHotWaterControlModesCardFeature extends HTMLElement {
         operation_mode: value,
       });
     } catch (error) {
-      showTemperatureError(this, error);
+      await showActionError(this, error, value === "off"
+        ? "water_heater.turn_off" : "water_heater.set_operation_mode");
       this._renderSignature = undefined;
       this._render();
     }
@@ -1674,7 +1690,7 @@ class OpenThermHotWaterControlPresetsCardFeature extends HTMLElement {
         operation_mode: value,
       });
     } catch (error) {
-      showTemperatureError(this, error);
+      await showActionError(this, error, "water_heater.set_operation_mode");
       this._renderSignature = undefined;
       this._render();
     }

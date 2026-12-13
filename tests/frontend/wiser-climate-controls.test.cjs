@@ -154,7 +154,7 @@ test("feature-position help uses HA for the standard layout and Wiser wording fo
 });
 
 test("feature editor loads Wiser help before refreshing and tracks language changes", async () => {
-  const start = source.indexOf("const featureEditorHass =");
+  const start = source.indexOf("function frontendTranslationHass");
   const end = source.indexOf("const renderThermostatFeaturePositionEditor =", start);
   let updates = 0;
   const context = vm.createContext({renderThermostatFeaturePositionEditor:()=>updates++});

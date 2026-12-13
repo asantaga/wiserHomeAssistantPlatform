@@ -381,6 +381,33 @@
     },
     "opentherm_notification_title": {
       "message": "Wiser OpenTherm parancs"
+    },
+    "device_update_rejected": {
+      "message": "A Wiser központ elutasította a módosítást."
+    },
+    "power_on_level_integer_required": {
+      "message": "A bekapcsolási fényerőnek 0 és 100 közötti egész számnak kell lennie."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "A hőmérséklet-korlátozási időszakokhoz minden hozzárendelt helyiségben külső helyiségszabályozás szükséges."
+    },
+    "card_release_unavailable": {
+      "message": "Nem érhető el ellenőrzött Wiser-kártyakiadás."
+    },
+    "card_install_failed": {
+      "message": "A Wiser-kártya frissítése nem telepíthető: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Ez a Wiser központ nem támogatja a melegvíz-kezelést."
+    },
+    "schedule_save_failed": {
+      "message": "A(z) {schedule} ütemezés nem menthető a(z) {filename} fájlba: {error}"
+    },
+    "schedule_load_failed": {
+      "message": "A(z) {schedule} ütemezés nem tölthető be a(z) {filename} fájlból: {error}"
+    },
+    "schedule_update_failed": {
+      "message": "A(z) {schedule} ütemezés nem frissíthető: {error}"
     }
   },
   "entity": {
@@ -2622,6 +2649,8 @@
     "panel_tabs_save_error": "A Wiser panellapok elrendezése nem menthető.",
     "panel_empty": "Nincsenek elérhető Wiser panelek.",
     "panel_load_error": "A(z) {panel} nem tölthető be.",
-    "climate_inline_layout_description": "Dinamikusan használja a rendelkezésre álló szélességet, és szükség esetén új sorba törik"
+    "climate_inline_layout_description": "Dinamikusan használja a rendelkezésre álló szélességet, és szükség esetén új sorba törik",
+    "climate_target_temperature_missing": "Ez a Wiser-helyiség nem biztosít célhőmérsékletet.",
+    "climate_control_load_failed": "A Wiser fűtésszabályozója nem tölthető be."
   }
 }

@@ -31,6 +31,7 @@
     "ui.dialogs.entity_registry.settings",
     "ui.dialogs.more_info_control.climate.temperature",
     "ui.notification_drawer.title",
+    "ui.notification_toast.action_failed",
     "ui.panel.config.apps.state.not_installed",
     "ui.panel.config.areas.editor.name_required",
     "ui.panel.config.areas.picker.reorder",

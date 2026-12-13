@@ -381,6 +381,33 @@
     },
     "opentherm_notification_title": {
       "message": "Wiser OpenTherm command"
+    },
+    "device_update_rejected": {
+      "message": "The Wiser hub rejected the update."
+    },
+    "power_on_level_integer_required": {
+      "message": "Power-on level must be a whole number between 0 and 100."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Temperature limiter periods require External Room Control for every assigned room."
+    },
+    "card_release_unavailable": {
+      "message": "No verified Wiser card release is available."
+    },
+    "card_install_failed": {
+      "message": "Unable to install the Wiser card update: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "This Wiser hub does not support hot water."
+    },
+    "schedule_save_failed": {
+      "message": "Unable to save schedule {schedule} to {filename}: {error}"
+    },
+    "schedule_load_failed": {
+      "message": "Unable to load schedule {schedule} from {filename}: {error}"
+    },
+    "schedule_update_failed": {
+      "message": "Unable to update schedule {schedule}: {error}"
     }
   },
   "entity": {
@@ -2622,6 +2649,8 @@
     "panel_tabs_save_error": "Unable to save the Wiser panel tab layout.",
     "panel_empty": "No Wiser panels are available.",
     "panel_load_error": "Unable to load {panel}.",
-    "climate_inline_layout_description": "Uses available width dynamically and wraps when needed"
+    "climate_inline_layout_description": "Uses available width dynamically and wraps when needed",
+    "climate_target_temperature_missing": "This Wiser room does not expose a target temperature.",
+    "climate_control_load_failed": "Unable to load the Wiser climate control."
   }
 }

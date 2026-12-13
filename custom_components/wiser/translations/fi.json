@@ -381,6 +381,33 @@
     },
     "opentherm_notification_title": {
       "message": "Wiser OpenTherm -komento"
+    },
+    "device_update_rejected": {
+      "message": "Wiser-keskitin hylkäsi muutoksen."
+    },
+    "power_on_level_integer_required": {
+      "message": "Kirkkauden käynnistettäessä on oltava kokonaisluku väliltä 0–100."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Lämpötilan rajoitusjaksot edellyttävät ulkoista huoneohjausta jokaisessa liitetyssä huoneessa."
+    },
+    "card_release_unavailable": {
+      "message": "Wiser-kortista ei ole saatavilla varmennettua versiota."
+    },
+    "card_install_failed": {
+      "message": "Wiser-kortin päivitystä ei voi asentaa: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Tämä Wiser-keskitin ei tue käyttövettä."
+    },
+    "schedule_save_failed": {
+      "message": "Ajastusta {schedule} ei voi tallentaa tiedostoon {filename}: {error}"
+    },
+    "schedule_load_failed": {
+      "message": "Ajastusta {schedule} ei voi ladata tiedostosta {filename}: {error}"
+    },
+    "schedule_update_failed": {
+      "message": "Ajastusta {schedule} ei voi päivittää: {error}"
     }
   },
   "entity": {
@@ -2622,6 +2649,8 @@
     "panel_tabs_save_error": "Wiser-paneelien välilehtien asettelua ei voi tallentaa.",
     "panel_empty": "Wiser-paneeleja ei ole saatavilla.",
     "panel_load_error": "Paneelia {panel} ei voi ladata.",
-    "climate_inline_layout_description": "Käyttää käytettävissä olevaa leveyttä dynaamisesti ja rivittää tarvittaessa"
+    "climate_inline_layout_description": "Käyttää käytettävissä olevaa leveyttä dynaamisesti ja rivittää tarvittaessa",
+    "climate_target_temperature_missing": "Tämä Wiser-huone ei tarjoa tavoitelämpötilaa.",
+    "climate_control_load_failed": "Wiserin lämmityksen ohjausta ei voi ladata."
   }
 }
