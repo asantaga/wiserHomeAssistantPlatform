@@ -280,6 +280,10 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("/releases/latest", self.session.get.call_args.args[0])
 
     def test_rejects_bad_checksum_and_wrong_version_or_panel(self):
+        metadata = self.metadata()
+        metadata["assets"][0].pop("digest")
+        with self.assertRaisesRegex(ValueError, "SHA-256 digest"):
+            self.updates._validate_release(self.coordinator.cards["zigbee"], metadata)
         release = self.updates._validate_release(self.coordinator.cards["zigbee"], self.metadata())
         with self.assertRaises(ValueError):
             self.updates._validate_download(self.coordinator.cards["zigbee"], release, self.payload().replace(b"2.0.0", b"9.0.0"))
@@ -288,7 +292,7 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
             self.payload().replace(b"wiser-zigbee-card", b"other-widget-name"),
             self.payload().replace(b"wiser-zigbee-panel", b"other-panel-name"),
         ):
-            release["asset"]["digest"] = None
+            release["asset"]["digest"] = "sha256:" + sha256(contents).hexdigest()
             release["asset"]["size"] = len(contents)
             with self.assertRaises(ValueError):
                 self.updates._validate_download(self.coordinator.cards["zigbee"], release, contents)
