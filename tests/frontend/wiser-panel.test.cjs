@@ -164,6 +164,23 @@ test("a denied sidebar request clears shared panels after an account change", as
   assert.deepEqual(Array.from(shell._views), []);
 });
 
+test("the schedule sidebar requires admin access to edit on every hub", async () => {
+  const state = setup("schedule");
+  const {shell, panels} = state;
+  const schedule = panels.find(panel => panel.id === "schedule");
+  schedule.config.hubs.push("Second hub");
+  schedule.config.card_configs.House.admin_only = false;
+  shell.hass = {user:{is_admin:false}, states:{}};
+  configure(state);
+  await settle();
+  const config = shell._views[2].configurations.at(-1);
+  assert.equal(config.card_configs.House.admin_only, true);
+  assert.equal(config.card_configs.House.columns, 2);
+  assert.equal(config.card_configs["Second hub"].admin_only, true);
+  assert.equal(schedule.config.card_configs.House.admin_only, false);
+  assert.equal(schedule.config.card_configs["Second hub"], undefined);
+});
+
 test("opening the sidebar imports and creates only the selected panel", async () => {
   const state = setup();
   configure(state);

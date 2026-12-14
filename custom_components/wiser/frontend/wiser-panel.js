@@ -826,6 +826,19 @@ class WiserPanel extends HTMLElement {
 
   _configureView(view, panel) {
     view.hass = this._hass;
+    if (panel.id === "schedule") {
+      // Match the integration's write permissions without changing saved settings.
+      const {hubs = [], card_configs = {}} = panel.config;
+      panel = {
+        ...panel,
+        config: {
+          ...panel.config,
+          card_configs: Object.fromEntries(hubs.map(hub => [
+            hub, {...card_configs[hub], admin_only:true},
+          ])),
+        },
+      };
+    }
     const previous = this._viewDefinitions.get(view);
     if (!previous || JSON.stringify(previous.config) !== JSON.stringify(panel.config)) {
       view.panel = { config: panel.config };
