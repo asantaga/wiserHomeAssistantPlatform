@@ -773,7 +773,14 @@ class OpenThermActionTest(unittest.IsolatedAsyncioTestCase):
                        if isinstance(node, ast.AsyncFunctionDef)
                        and node.name == "async_set_opentherm_parameter")
         self.assertEqual(handler.decorator_list, [])
-        exec(compile(ast.Module(body=[handler], type_ignores=[]), "services.py", "exec"), self.env)
+        writer_functions = [
+            node
+            for node in source.body
+            if getattr(node, "name", "") in (
+                "_opentherm_validation_error", "async_write_opentherm_parameter"
+            )
+        ]
+        exec(compile(ast.Module(body=[*writer_functions, handler], type_ignores=[]), "services.py", "exec"), self.env)
         self.handler = self.env[handler.name]
         self.assertTrue(inspect.iscoroutinefunction(self.handler))
 

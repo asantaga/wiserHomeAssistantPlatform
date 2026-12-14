@@ -16,6 +16,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Fixed
 
+- Keep OpenTherm hot-water temperature and mode controls available to users with permission to control the water-heater entity.
 - Redact Wiser labels and registry identifiers from downloaded diagnostics without modifying live hub data.
 - Verify a published SHA-256 digest before installing or packaging downloaded Wiser cards.
 - Use native Home Assistant translations for hot-water operation-mode and preset feature names in native tile and Controls editors, with an OpenTherm prefix to distinguish them from built-in features.

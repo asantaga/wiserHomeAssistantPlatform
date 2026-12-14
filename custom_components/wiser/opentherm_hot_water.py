@@ -33,11 +33,6 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util.unit_conversion import TemperatureConverter
 
 from .const import (
-    ATTR_HUB,
-    ATTR_OPENTHERM_ENDPOINT,
-    ATTR_OPENTHERM_PARAM,
-    ATTR_OPENTHERM_REQUEST_ID,
-    ATTR_OPENTHERM_TEMPERATURE,
     CONF_OPENTHERM_HOT_WATER_CONTROL,
     CONF_OPENTHERM_HOT_WATER_MANUAL_TEMP,
     CONF_OPENTHERM_HOT_WATER_PRESETS,
@@ -47,7 +42,6 @@ from .const import (
     DOMAIN,
     EVENT_OPENTHERM_COMMAND_FAILED,
     OPENTHERM_HOT_WATER_SCHEDULE,
-    WISER_SERVICES,
 )
 from .entity import WiserEntityMixin
 from .helpers import (
@@ -62,6 +56,7 @@ from .opentherm_detection import (
     opentherm_hot_water_limits,
     opentherm_is_detected,
 )
+from .services import async_write_opentherm_parameter
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -182,7 +177,6 @@ class WiserOpenThermHotWater(
         """Initialize the entity."""
         super().__init__(data)
         self._data = data
-        self._entry_id = config_entry.entry_id
         self._schedule = schedule
         self._minimum, self._maximum = opentherm_hot_water_limits(
             data.wiserhub.system.opentherm
@@ -681,22 +675,18 @@ class WiserOpenThermHotWater(
             if previous_boost_seconds is None
             else previous_boost_seconds
         )
-        # The service refreshes the coordinator before returning. Suppress
+        # The writer refreshes the coordinator before returning. Suppress
         # Auto reconciliation during that refresh so it cannot race this
         # foreground write and send the schedule target prematurely.
         self._target_write_in_progress = True
         try:
-            await self.hass.services.async_call(
-                DOMAIN,
-                WISER_SERVICES["SERVICE_SEND_OPENTHERM_COMMAND"],
-                {
-                    ATTR_HUB: self._entry_id,
-                    ATTR_OPENTHERM_ENDPOINT: "preDefinedRemoteBoilerParameters",
-                    ATTR_OPENTHERM_PARAM: "dhwSetpoint",
-                    ATTR_OPENTHERM_TEMPERATURE: temperature,
-                    ATTR_OPENTHERM_REQUEST_ID: request_id,
-                },
-                blocking=True,
+            await async_write_opentherm_parameter(
+                self.hass,
+                self._data,
+                "preDefinedRemoteBoilerParameters",
+                "dhwSetpoint",
+                round(temperature * 10),
+                request_id=request_id,
                 context=self._context,
             )
         except HomeAssistantError:
@@ -718,7 +708,7 @@ class WiserOpenThermHotWater(
         previous_schedule_request = self._last_schedule_request
         if auto_override:
             # Mark the current block before writing because the OpenTherm
-            # service refreshes the coordinator while the call is in flight.
+            # writer refreshes the coordinator while the call is in flight.
             self._last_schedule_request = (
                 MODE_AUTO,
                 self._scheduled_temperature(),
