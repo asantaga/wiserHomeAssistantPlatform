@@ -141,7 +141,8 @@ def _shared_service_owner(hass: HomeAssistant):
 async def _async_refresh_shared_services(hass: HomeAssistant) -> None:
     """Remove stale handlers and bind shared services to a loaded hub."""
     for service in WISER_SERVICES.values():
-        hass.services.async_remove(DOMAIN, service)
+        if hass.services.has_service(DOMAIN, service):
+            hass.services.async_remove(DOMAIN, service)
 
     if coordinator := _shared_service_owner(hass):
         await async_setup_services(hass, coordinator)
