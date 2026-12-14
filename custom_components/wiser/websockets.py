@@ -726,6 +726,7 @@ async def async_register_websockets(hass, data):
             vol.Optional("remove"): bool,
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def websocket_assign_schedule(
         hass, connection: ActiveConnection, msg: dict
@@ -777,6 +778,7 @@ async def async_register_websockets(hass, data):
             vol.Required("name"): str,
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def websocket_create_schedule(
         hass, connection: ActiveConnection, msg: dict
@@ -806,6 +808,7 @@ async def async_register_websockets(hass, data):
             vol.Required("schedule_name"): str,
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def websocket_rename_schedule(
         hass, connection: ActiveConnection, msg: dict
@@ -848,6 +851,7 @@ async def async_register_websockets(hass, data):
             vol.Required("schedule_id"): int,
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def websocket_delete_schedule(
         hass, connection: ActiveConnection, msg: dict
@@ -915,6 +919,7 @@ async def async_register_websockets(hass, data):
             vol.Required("schedule"): dict,
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def websocket_save_schedule(
         hass, connection: ActiveConnection, msg: dict
@@ -1085,6 +1090,7 @@ async def async_register_websockets(hass, data):
             vol.Required("to_schedule_id"): int,
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def websocket_copy_schedule(
         hass, connection: ActiveConnection, msg: dict

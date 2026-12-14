@@ -3,7 +3,9 @@
 import ast
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 import unittest
+from unittest.mock import AsyncMock, Mock
 
 
 SERVICES_PATH = (
@@ -32,8 +34,7 @@ class ScheduleFileAccessTest(unittest.TestCase):
                 with self.subTest(filename=filename), self.assertRaises(ValueError):
                     resolve(temp, filename)
 
-
-    def test_file_actions_use_admin_registration(self):
+    def test_hub_wide_actions_use_admin_registration(self):
         tree = ast.parse(SERVICES_PATH.read_text())
         handlers = {
             node.args[3].id
@@ -42,7 +43,58 @@ class ScheduleFileAccessTest(unittest.TestCase):
             and isinstance(node.func, ast.Name)
             and node.func.id == "async_register_admin_service"
         }
-        self.assertTrue({"get_schedule", "set_schedule"}.issubset(handlers))
+        self.assertTrue(
+            {
+                "get_schedule",
+                "set_schedule",
+                "set_schedule_from_data",
+                "copy_schedule",
+                "assign_schedule",
+                "async_boost_hotwater",
+                "async_set_opentherm_parameter",
+            }.issubset(handlers)
+        )
+
+    def test_schedule_websocket_writes_require_an_admin(self):
+        tree = ast.parse(SERVICES_PATH.with_name("websockets.py").read_text())
+        handlers = {
+            node.name
+            for node in ast.walk(tree)
+            if isinstance(node, ast.AsyncFunctionDef)
+            and any(ast.unparse(decorator) == "websocket_api.require_admin" for decorator in node.decorator_list)
+        }
+        for action in ("assign", "create", "rename", "delete", "save", "copy"):
+            self.assertIn(f"websocket_{action}_schedule", handlers)
+
+
+class DeviceModePermissionTest(unittest.IsolatedAsyncioTestCase):
+    async def test_checks_every_target_before_changing_any_device(self):
+        tree = ast.parse(SERVICES_PATH.read_text())
+        handler = next(
+            node for node in ast.walk(tree)
+            if isinstance(node, ast.AsyncFunctionDef) and node.name == "set_device_mode"
+        )
+        denied = "select.denied"
+        permissions = Mock(check_entity=lambda entity, _: entity != denied)
+        user = SimpleNamespace(is_admin=False, permissions=permissions)
+        lookup = Mock()
+        scope = {
+            "callback": lambda func: func,
+            "hass": SimpleNamespace(auth=SimpleNamespace(async_get_user=AsyncMock(return_value=user))),
+            "get_entity_from_entity_id": lookup,
+            "ATTR_ENTITY_ID": "entity_id",
+            "ATTR_MODE": "mode",
+            "POLICY_CONTROL": "control",
+            "Unauthorized": Mock(return_value=PermissionError()),
+        }
+        exec(compile(ast.Module(body=[handler], type_ignores=[]), "services.py", "exec"), scope)
+        call = SimpleNamespace(
+            data={"entity_id": ["select.allowed", denied], "mode": "auto"},
+            context=SimpleNamespace(user_id="user"),
+        )
+        with self.assertRaises(PermissionError):
+            await scope["set_device_mode"](call)
+        lookup.assert_not_called()
 
 
 class ScheduleExportDirectoryTest(unittest.TestCase):

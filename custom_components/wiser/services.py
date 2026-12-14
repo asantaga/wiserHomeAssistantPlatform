@@ -39,12 +39,18 @@ from .opentherm import (
     opentherm_parameter_matches,
     parse_parameter_value,
 )
+from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     ATTR_MODE,
 )
 from homeassistant.core import HomeAssistant, callback, ServiceCall
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import (
+    HomeAssistantError,
+    ServiceValidationError,
+    Unauthorized,
+    UnknownUser,
+)
 from homeassistant.helpers import config_validation as cv
 from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.translation import async_get_translations
@@ -328,6 +334,18 @@ async def async_setup_services(hass: HomeAssistant, data):
         """Handle the service call."""
         entity_ids = service_call.data[ATTR_ENTITY_ID]
         mode = service_call.data[ATTR_MODE]
+        if user_id := service_call.context.user_id:
+            user = await hass.auth.async_get_user(user_id)
+            if user is None:
+                raise UnknownUser(context=service_call.context)
+            if not user.is_admin:
+                for entity_id in entity_ids:
+                    if not user.permissions.check_entity(entity_id, POLICY_CONTROL):
+                        raise Unauthorized(
+                            context=service_call.context,
+                            entity_id=entity_id,
+                            permission=POLICY_CONTROL,
+                        )
         for entity_id in entity_ids:
             entity = get_entity_from_entity_id(entity_id)
             if entity:
@@ -708,21 +726,25 @@ async def async_setup_services(hass: HomeAssistant, data):
         schema=SET_SCHEDULE_SCHEMA,
     )
 
-    hass.services.async_register(
+    # A shared schedule can change devices beyond the requested entity.
+    async_register_admin_service(
+        hass,
         DOMAIN,
         WISER_SERVICES["SERVICE_SET_SCHEDULE_FROM_DATA"],
         set_schedule_from_data,
         schema=SET_SCHEDULE_FROM_DATA_SCHEMA,
     )
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         WISER_SERVICES["SERVICE_COPY_SCHEDULE"],
         copy_schedule,
         schema=COPY_SCHEDULE_SCHEMA,
     )
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         WISER_SERVICES["SERVICE_ASSIGN_SCHEDULE"],
         assign_schedule,
@@ -737,14 +759,16 @@ async def async_setup_services(hass: HomeAssistant, data):
     )
 
     if data.wiserhub.hotwater:
-        hass.services.async_register(
+        async_register_admin_service(
+            hass,
             DOMAIN,
             WISER_SERVICES["SERVICE_BOOST_HOTWATER"],
             async_boost_hotwater,
             schema=BOOST_HOTWATER_SCHEMA,
         )
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         WISER_SERVICES["SERVICE_SEND_OPENTHERM_COMMAND"],
         async_set_opentherm_parameter,
