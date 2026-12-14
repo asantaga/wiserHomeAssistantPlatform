@@ -4,6 +4,11 @@
   "after_dependencies": [
     "history_stats"
   ],
+  "categories": [
+    "climate",
+    "hubs_protocols.smart_home_hubs",
+    "energy"
+  ],
   "codeowners": [
     "@asantaga",
     "@msp1974",
