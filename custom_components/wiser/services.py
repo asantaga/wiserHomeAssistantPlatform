@@ -31,7 +31,12 @@ from .const import (
     WISER_SERVICES,
 )
 from .coordinator import WiserHubRESTError
-from .helpers import get_config_entry_id_by_name, get_instance_count, is_wiser_config_id
+from .helpers import (
+    get_config_entry_id_by_name,
+    get_identifier,
+    get_instance_count,
+    is_wiser_config_id,
+)
 from .opentherm import (
     async_set_parameter,
     opentherm_api_parameter,
@@ -52,6 +57,7 @@ from homeassistant.exceptions import (
     UnknownUser,
 )
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr, entity_registry as er
 from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.translation import async_get_translations
 
@@ -76,6 +82,31 @@ def _resolve_schedule_path(config_dir: str, filename: str) -> str:
             "Schedule files must be inside the Home Assistant wiser/schedules directory."
         )
     return str(path)
+
+
+async def _async_require_hotwater_control(hass, context, instance) -> None:
+    """Apply control permissions to the hot-water device on the selected hub."""
+    if not context.user_id:
+        return
+    user = await hass.auth.async_get_user(context.user_id)
+    if user is None:
+        raise UnknownUser(context=context)
+    if user.is_admin:
+        return
+
+    hotwater = instance.wiserhub.hotwater
+    device = dr.async_get(hass).async_get_device(
+        identifiers={(DOMAIN, get_identifier(instance, hotwater.id, "hot_water"))}
+    )
+    if device is not None and any(
+        entry.platform == DOMAIN
+        and entry.config_entry_id == instance.config_entry.entry_id
+        and entry.domain in {"climate", "select", "switch"}
+        and user.permissions.check_entity(entry.entity_id, POLICY_CONTROL)
+        for entry in er.async_entries_for_device(er.async_get(hass), device.id)
+    ):
+        return
+    raise Unauthorized(context=context, permission=POLICY_CONTROL)
 
 
 async def async_setup_services(hass: HomeAssistant, data):
@@ -393,6 +424,7 @@ async def async_setup_services(hass: HomeAssistant, data):
 
         # If hub has hotwater functionality, call boost
         if instance.wiserhub.hotwater:
+            await _async_require_hotwater_control(hass, service_call.context, instance)
             if time_period > 0:
                 _LOGGER.info(f"Boosting Hot Water for {time_period}m")
                 await instance.wiserhub.hotwater.boost(time_period)
@@ -759,8 +791,7 @@ async def async_setup_services(hass: HomeAssistant, data):
     )
 
     if data.wiserhub.hotwater:
-        async_register_admin_service(
-            hass,
+        hass.services.async_register(
             DOMAIN,
             WISER_SERVICES["SERVICE_BOOST_HOTWATER"],
             async_boost_hotwater,

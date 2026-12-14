@@ -51,7 +51,6 @@ class ScheduleFileAccessTest(unittest.TestCase):
                 "set_schedule_from_data",
                 "copy_schedule",
                 "assign_schedule",
-                "async_boost_hotwater",
                 "async_set_opentherm_parameter",
             }.issubset(handlers)
         )
@@ -98,7 +97,76 @@ class DeviceModePermissionTest(unittest.IsolatedAsyncioTestCase):
         lookup.assert_not_called()
 
 
+class HotWaterBoostPermissionTest(unittest.IsolatedAsyncioTestCase):
+    async def test_requires_control_of_the_selected_hubs_hot_water_device(self):
+        tree = ast.parse(SERVICES_PATH.read_text())
+        guard = next(
+            node for node in tree.body
+            if getattr(node, "name", "") == "_async_require_hotwater_control"
+        )
+        registry = Mock()
+        entries = [
+            SimpleNamespace(
+                domain="switch", entity_id="switch.other_hub", platform="wiser",
+                config_entry_id="other",
+            ),
+            SimpleNamespace(
+                domain="sensor", entity_id="sensor.hot_water", platform="wiser",
+                config_entry_id="selected",
+            ),
+        ]
+        scope = {
+            "dr": SimpleNamespace(async_get=Mock(return_value=registry)),
+            "er": SimpleNamespace(async_get=Mock(), async_entries_for_device=Mock(return_value=entries)),
+            "get_identifier": Mock(return_value="stored-hot-water-device"),
+            "DOMAIN": "wiser",
+            "POLICY_CONTROL": "control",
+            "Unauthorized": Mock(return_value=PermissionError()),
+        }
+        exec(compile(ast.Module(body=[guard], type_ignores=[]), "services.py", "exec"), scope)
+        check = scope["_async_require_hotwater_control"]
+        user = SimpleNamespace(is_admin=False, permissions=Mock())
+        user.permissions.check_entity.side_effect = lambda entity, _: entity != "switch.hot_water"
+        hass = SimpleNamespace(auth=SimpleNamespace(async_get_user=AsyncMock(return_value=user)))
+        instance = SimpleNamespace(
+            config_entry=SimpleNamespace(entry_id="selected"),
+            wiserhub=SimpleNamespace(hotwater=SimpleNamespace(id=1)),
+        )
+        context = SimpleNamespace(user_id="normal")
+        with self.assertRaises(PermissionError):
+            await check(hass, context, instance)
+        user.permissions.check_entity.assert_not_called()
+
+        entries.append(
+            SimpleNamespace(
+                domain="switch", entity_id="switch.hot_water", platform="wiser",
+                config_entry_id="selected",
+            )
+        )
+        with self.assertRaises(PermissionError):
+            await check(hass, context, instance)
+        user.permissions.check_entity.side_effect = None
+        user.permissions.check_entity.return_value = True
+        await check(hass, context, instance)
+        registry.async_get_device.assert_called_with(
+            identifiers={("wiser", "stored-hot-water-device")}
+        )
+
+
 class HubReadPermissionTest(unittest.TestCase):
+    def test_sidebar_and_topology_use_read_permissions(self):
+        tree = ast.parse(SERVICES_PATH.with_name("websockets.py").read_text())
+        handlers = {
+            node.name: [ast.unparse(decorator) for decorator in node.decorator_list]
+            for node in ast.walk(tree)
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef))
+            and node.name.startswith("websocket_get_")
+        }
+        for name in ("wiser_panel_config", "zigbee_data", "power_notifications", "notifications"):
+            decorators = handlers[f"websocket_get_{name}"]
+            self.assertIn("_require_hub_read", decorators)
+            self.assertNotIn("websocket_api.require_admin", decorators)
+
     def test_requires_unrestricted_read_access(self):
         tree = ast.parse(SERVICES_PATH.with_name("websockets.py").read_text())
         guard = next(node for node in tree.body if getattr(node, "name", "") == "_require_hub_read")

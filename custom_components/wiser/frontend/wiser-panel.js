@@ -168,6 +168,7 @@ class WiserPanel extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    void this._loadSharedConfiguration();
     this._refreshTabTitles();
     if (typeof hass?.loadBackendTranslation === "function"
       && (this._translationLanguage !== (hass.locale?.language || hass.language) || !this._translationPromise)) {
@@ -188,6 +189,40 @@ class WiserPanel extends HTMLElement {
   }
 
   set panel(panel) {
+    this._panelConfigId = panel.config.config_id;
+    if (this._panelConfigId) {
+      void this._loadSharedConfiguration();
+      return;
+    }
+    this._configRequest = undefined;
+    this._applyPanelConfiguration(panel);
+  }
+
+  async _loadSharedConfiguration() {
+    const hass = this._hass;
+    const id = this._panelConfigId;
+    if (!id || !hass?.callWS) return;
+    const userId = hass.user?.id;
+    const connection = hass.connection;
+    const previous = this._configRequest;
+    if (previous?.id === id && previous.userId === userId && previous.connection === connection) return;
+    const request = {id, userId, connection};
+    this._configRequest = request;
+    if (previous && (previous.userId !== userId || previous.connection !== connection)) {
+      this._applyPanelConfiguration({config:{panels:[]}});
+    }
+    try {
+      const config = await hass.callWS({type:"wiser/panel/config"});
+      if (this._configRequest === request) this._applyPanelConfiguration({config});
+    } catch (error) {
+      if (this._configRequest !== request) return;
+      this._applyPanelConfiguration({config:{panels:[]}});
+      this._showPanelMessage("", undefined, {key:"panel_load_error", values:{panel:"Wiser"}});
+      console.error("Unable to load Wiser panel configuration", error);
+    }
+  }
+
+  _applyPanelConfiguration(panel) {
     const tabs = panel.config.panels.map(({ id, title }) => ({ id, title }));
     if (JSON.stringify(tabs) !== JSON.stringify(this._registeredTabs)) {
       this._registeredTabs = tabs;

@@ -22,6 +22,7 @@ from .local_schedule import (
     LOCAL_HOT_WATER_SCHEDULE_TYPE,
 )
 from .frontend.wiser_sidebar import (
+    PANEL_STATE,
     import_panel_config_bundle,
     save_panel_config,
     save_wiser_panel_tabs,
@@ -473,6 +474,13 @@ async def async_register_websockets(hass, data):
             send_wiser_error(connection, msg["id"], "invalid_config", err)
             return
         connection.send_result(msg["id"], result)
+
+    @websocket_api.websocket_command({vol.Required("type"): "wiser/panel/config"})
+    @_require_hub_read
+    @callback
+    def websocket_get_wiser_panel_config(hass, connection, msg):
+        """Return the shared panel configuration to users with hub read access."""
+        connection.send_result(msg["id"], hass.data.get(PANEL_STATE, {"panels": []}))
 
     # Get Hubs
     @websocket_api.websocket_command(
@@ -1173,7 +1181,7 @@ async def async_register_websockets(hass, data):
             vol.Optional("hub"): str,
         }
     )
-    @websocket_api.require_admin
+    @_require_hub_read
     @websocket_api.async_response
     async def websocket_get_zigbee_data(
         hass, connection: ActiveConnection, msg: dict
@@ -1196,7 +1204,7 @@ async def async_register_websockets(hass, data):
             vol.Optional("hub"): str,
         }
     )
-    @websocket_api.require_admin
+    @_require_hub_read
     @websocket_api.async_response
     async def websocket_get_power_notifications(
         hass, connection: ActiveConnection, msg: dict
@@ -1219,7 +1227,7 @@ async def async_register_websockets(hass, data):
             vol.Optional("hub"): str,
         }
     )
-    @websocket_api.require_admin
+    @_require_hub_read
     @websocket_api.async_response
     async def websocket_get_notifications(
         hass, connection: ActiveConnection, msg: dict
@@ -1496,6 +1504,7 @@ async def async_register_websockets(hass, data):
     async_register_command(hass, websocket_configure_panel)
     async_register_command(hass, websocket_configure_wiser_panel_tabs)
     async_register_command(hass, websocket_import_wiser_panel_config)
+    async_register_command(hass, websocket_get_wiser_panel_config)
     async_register_command(hass, websocket_get_hubs)
     async_register_command(hass, websocket_get_suntimes)
     async_register_command(hass, websocket_get_schedules)
