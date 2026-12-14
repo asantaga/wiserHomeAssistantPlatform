@@ -183,6 +183,7 @@ async def async_update_wiser_panel(hass):
             sidebar_title="Wiser",
             sidebar_icon="wiser:wiser",
             config=config,
+            require_admin=True,
             update=True,
         )
     else:
@@ -194,6 +195,7 @@ async def async_update_wiser_panel(hass):
             sidebar_icon="wiser:wiser",
             module_url=panel_url,
             config=state,
+            require_admin=True,
         )
     hass.data[PANEL_STATE] = state
 

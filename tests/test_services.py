@@ -1,6 +1,7 @@
 """Regression tests for Wiser services."""
 
 import ast
+from functools import wraps
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
@@ -95,6 +96,34 @@ class DeviceModePermissionTest(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(PermissionError):
             await scope["set_device_mode"](call)
         lookup.assert_not_called()
+
+
+class HubReadPermissionTest(unittest.TestCase):
+    def test_requires_unrestricted_read_access(self):
+        tree = ast.parse(SERVICES_PATH.with_name("websockets.py").read_text())
+        guard = next(node for node in tree.body if getattr(node, "name", "") == "_require_hub_read")
+        scope = {
+            "callback": lambda func: func,
+            "wraps": wraps,
+            "POLICY_READ": "read",
+            "Unauthorized": PermissionError,
+        }
+        exec(compile(ast.Module(body=[guard], type_ignores=[]), "websockets.py", "exec"), scope)
+        handler = Mock()
+        checked = scope["_require_hub_read"](handler)
+        for allowed in (False, True):
+            permissions = Mock(access_all_entities=Mock(return_value=allowed))
+            connection = SimpleNamespace(
+                user=SimpleNamespace(is_admin=False, permissions=permissions)
+            )
+            if allowed:
+                checked(None, connection, {})
+                handler.assert_called_once_with(None, connection, {})
+            else:
+                with self.assertRaises(PermissionError):
+                    checked(None, connection, {})
+                handler.assert_not_called()
+            permissions.access_all_entities.assert_called_once_with("read")
 
 
 class ScheduleExportDirectoryTest(unittest.TestCase):
