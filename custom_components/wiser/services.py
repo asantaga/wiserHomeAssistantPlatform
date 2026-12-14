@@ -166,12 +166,15 @@ async def async_setup_services(hass: HomeAssistant, data):
                     filename = await hass.async_add_executor_job(
                         _resolve_schedule_path, hass.config.config_dir, filename
                     )
-                    # Create the parent directory outside the event loop.
                     file_dir = os.path.dirname(filename)
-                    if file_dir:
+                    try:
                         await hass.async_add_executor_job(
                             partial(os.makedirs, file_dir, exist_ok=True)
                         )
+                    except OSError:
+                        raise HomeAssistantError(
+                            "Unable to create the Wiser schedule directory."
+                        ) from None
                     fn = getattr(entity, "get_schedule")
                     await fn(filename)
                 else:

@@ -401,10 +401,10 @@
       "message": "Denne Wiser-huben støtter ikke varmtvann."
     },
     "schedule_save_failed": {
-      "message": "Kunne ikke lagre tidsplanen {schedule} i {filename}: {error}"
+      "message": "Kunne ikke lagre tidsplanen {schedule} i {filename}."
     },
     "schedule_load_failed": {
-      "message": "Kunne ikke laste tidsplanen {schedule} fra {filename}: {error}"
+      "message": "Kunne ikke laste tidsplanen {schedule} fra {filename}."
     },
     "schedule_update_failed": {
       "message": "Kunne ikke oppdatere tidsplanen {schedule}: {error}"

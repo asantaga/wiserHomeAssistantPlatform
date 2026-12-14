@@ -1,4 +1,4 @@
-"""Verify translated schedule service failures retain their diagnostic context."""
+"""Verify translated schedule service failures protect file contents."""
 
 import ast
 import logging
@@ -27,10 +27,9 @@ class ScheduleActionErrorsTest(unittest.IsolatedAsyncioTestCase):
         self.entity._data = SimpleNamespace(external_room_control=SimpleNamespace(async_write_schedule=self.writer),
                                             async_refresh=AsyncMock())
 
-    async def test_failures_keep_schedule_filename_and_cause(self):
+    async def test_file_failures_keep_filename_and_hide_raw_error(self):
         for method, key, argument in [("get_schedule", "schedule_save_failed", "schedule.yaml"),
-                                      ("set_schedule", "schedule_load_failed", "schedule.yaml"),
-                                      ("set_schedule_from_data", "schedule_update_failed", "ScheduleData: []")]:
+                                      ("set_schedule", "schedule_load_failed", "schedule.yaml")]:
             with self.subTest(method=method):
                 with self.assertRaises(HomeAssistantError) as caught:
                     await getattr(self.entity, method)(argument)
@@ -38,11 +37,19 @@ class ScheduleActionErrorsTest(unittest.IsolatedAsyncioTestCase):
                 self.assertEqual(error.translation_domain, "wiser")
                 self.assertEqual(error.translation_key, key)
                 self.assertEqual(error.translation_placeholders["schedule"], "User schedule")
-                self.assertEqual(error.translation_placeholders["error"], "disk full")
-                if method != "set_schedule_from_data":
-                    self.assertEqual(error.translation_placeholders["filename"], argument)
-                self.assertIs(error.__cause__, self.error)
+                self.assertEqual(error.translation_placeholders["filename"], argument)
+                self.assertNotIn("error", error.translation_placeholders)
+                self.assertIsNone(error.__cause__)
+                self.assertTrue(error.__suppress_context__)
                 self.entity.data.async_refresh.assert_not_awaited()
+
+    async def test_string_import_failure_preserves_diagnostic_context(self):
+        with self.assertRaises(HomeAssistantError) as caught:
+            await self.entity.set_schedule_from_data("ScheduleData: []")
+        error = caught.exception
+        self.assertEqual(error.translation_key, "schedule_update_failed")
+        self.assertEqual(error.translation_placeholders["error"], "disk full")
+        self.assertIs(error.__cause__, self.error)
 
     async def test_existing_localized_validation_is_preserved(self):
         error = HomeAssistantError(translation_domain="wiser", translation_key="temperature_limiter_external_control_required")

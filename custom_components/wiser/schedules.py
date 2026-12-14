@@ -60,16 +60,15 @@ class WiserScheduleEntity:
         except HomeAssistantError:
             # Preserve an existing HA error and its translation metadata.
             raise
-        except Exception as ex:
+        except Exception:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="schedule_save_failed",  # Could not save the schedule to a file.
                 translation_placeholders={
                     "schedule": self.schedule.name,
                     "filename": filename,
-                    "error": str(ex),
                 },
-            ) from ex
+            ) from None
 
     @callback
     async def set_schedule(self, filename: str) -> None:
@@ -85,16 +84,15 @@ class WiserScheduleEntity:
         except HomeAssistantError:
             # Preserve an existing HA error and its translation metadata.
             raise
-        except Exception as ex:
+        except Exception:
             raise HomeAssistantError(
                 translation_domain=DOMAIN,
                 translation_key="schedule_load_failed",  # Could not load the schedule from a file.
                 translation_placeholders={
                     "schedule": self.schedule.name,
                     "filename": filename,
-                    "error": str(ex),
                 },
-            ) from ex
+            ) from None
 
     @callback
     async def set_schedule_from_data(self, schedule: str) -> None:

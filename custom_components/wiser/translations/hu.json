@@ -401,10 +401,10 @@
       "message": "Ez a Wiser központ nem támogatja a melegvíz-kezelést."
     },
     "schedule_save_failed": {
-      "message": "A(z) {schedule} ütemezés nem menthető a(z) {filename} fájlba: {error}"
+      "message": "A(z) {schedule} ütemezés nem menthető a(z) {filename} fájlba."
     },
     "schedule_load_failed": {
-      "message": "A(z) {schedule} ütemezés nem tölthető be a(z) {filename} fájlból: {error}"
+      "message": "A(z) {schedule} ütemezés nem tölthető be a(z) {filename} fájlból."
     },
     "schedule_update_failed": {
       "message": "A(z) {schedule} ütemezés nem frissíthető: {error}"

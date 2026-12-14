@@ -401,10 +401,10 @@
       "message": "Tämä Wiser-keskitin ei tue käyttövettä."
     },
     "schedule_save_failed": {
-      "message": "Ajastusta {schedule} ei voi tallentaa tiedostoon {filename}: {error}"
+      "message": "Ajastusta {schedule} ei voi tallentaa tiedostoon {filename}."
     },
     "schedule_load_failed": {
-      "message": "Ajastusta {schedule} ei voi ladata tiedostosta {filename}: {error}"
+      "message": "Ajastusta {schedule} ei voi ladata tiedostosta {filename}."
     },
     "schedule_update_failed": {
       "message": "Ajastusta {schedule} ei voi päivittää: {error}"

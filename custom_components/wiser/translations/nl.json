@@ -401,10 +401,10 @@
       "message": "Deze Wiser-hub ondersteunt geen warm water."
     },
     "schedule_save_failed": {
-      "message": "Schema {schedule} kan niet worden opgeslagen in {filename}: {error}"
+      "message": "Schema {schedule} kan niet worden opgeslagen in {filename}."
     },
     "schedule_load_failed": {
-      "message": "Schema {schedule} kan niet worden geladen uit {filename}: {error}"
+      "message": "Schema {schedule} kan niet worden geladen uit {filename}."
     },
     "schedule_update_failed": {
       "message": "Schema {schedule} kan niet worden bijgewerkt: {error}"
