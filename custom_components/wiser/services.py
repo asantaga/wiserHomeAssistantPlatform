@@ -3,6 +3,7 @@ import asyncio
 from functools import partial
 import logging
 import os
+from pathlib import Path
 
 import voluptuous as vol
 from aioWiserHeatAPI.exceptions import (
@@ -45,11 +46,30 @@ from homeassistant.const import (
 from homeassistant.core import HomeAssistant, callback, ServiceCall
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.translation import async_get_translations
 
 _LOGGER = logging.getLogger(__name__)
 
 OPENTHERM_CONFIRMATION_WINDOW = 90
+
+
+def _resolve_schedule_path(config_dir: str, filename: str) -> str:
+    """Resolve a schedule filename within Wiser's private schedule directory."""
+    if not filename:
+        raise ServiceValidationError("Specify a Wiser schedule filename.")
+
+    try:
+        schedule_dir = Path(config_dir).resolve() / "wiser" / "schedules"
+        path = (schedule_dir / filename).resolve()
+    except (OSError, RuntimeError, ValueError):
+        raise ServiceValidationError("Invalid Wiser schedule filename.") from None
+
+    if schedule_dir not in path.parents:
+        raise ServiceValidationError(
+            "Schedule files must be inside the Home Assistant wiser/schedules directory."
+        )
+    return str(path)
 
 
 async def async_setup_services(hass: HomeAssistant, data):
@@ -133,26 +153,19 @@ async def async_setup_services(hass: HomeAssistant, data):
             return entity_comp.get_entity(entity)
         return None
 
-    @callback
     async def get_schedule(service_call):
         """Handle the service call."""
         entity_ids = service_call.data[ATTR_ENTITY_ID]
         for entity_id in entity_ids:
-            filename = (
-                service_call.data[ATTR_FILENAME]
-                if service_call.data[ATTR_FILENAME] != ""
-                else (
-                    hass.config.config_dir
-                    + "/schedules/schedule_"
-                    + entity_id.split(".", 1)[1]
-                    + ".yaml"
-                )
+            filename = service_call.data[ATTR_FILENAME] or (
+                f"schedule_{entity_id.split('.', 1)[1]}.yaml"
             )
             entity = get_entity_from_entity_id(entity_id)
             if entity:
                 if hasattr(entity, "get_schedule"):
-                    # Remove leading slash on config if exists
-                    filename = str(filename).replace("/config", "config")
+                    filename = await hass.async_add_executor_job(
+                        _resolve_schedule_path, hass.config.config_dir, filename
+                    )
                     # Create the parent directory outside the event loop.
                     file_dir = os.path.dirname(filename)
                     if file_dir:
@@ -170,12 +183,15 @@ async def async_setup_services(hass: HomeAssistant, data):
                     f"Invalid entity. {entity_id} does not exist in this integration"
                 )
 
-    @callback
     async def set_schedule(service_call):
         """Handle the service call."""
         entity_ids = service_call.data[ATTR_ENTITY_ID]
+        filename = await hass.async_add_executor_job(
+            _resolve_schedule_path,
+            hass.config.config_dir,
+            service_call.data[ATTR_FILENAME],
+        )
         for entity_id in entity_ids:
-            filename = service_call.data[ATTR_FILENAME]
             entity = get_entity_from_entity_id(entity_id)
             if entity:
                 if hasattr(entity, "set_schedule"):
@@ -673,14 +689,16 @@ async def async_setup_services(hass: HomeAssistant, data):
                     f"Wiser OpenTherm confirmation: {param}",
                 )
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         WISER_SERVICES["SERVICE_GET_SCHEDULE"],
         get_schedule,
         schema=GET_SCHEDULE_SCHEMA,
     )
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         WISER_SERVICES["SERVICE_SET_SCHEDULE"],
         set_schedule,
