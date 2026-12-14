@@ -16,6 +16,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Fixed
 
+- Redact Wiser labels and registry identifiers from downloaded diagnostics without modifying live hub data.
 - Use native Home Assistant translations for hot-water operation-mode and preset feature names in native tile and Controls editors, with an OpenTherm prefix to distinguish them from built-in features.
 - Translate every supported heating and stored-hot-water control source in native entity details across all supported languages, retaining existing raw values and older hub aliases.
 - Let native Home Assistant cards translate finite climate preset states, keeping only Wiser-specific status translations in the integration. Restore schedule resume controls with normalized preset actions while retaining compatibility with older integration versions and HA 2026.7.
