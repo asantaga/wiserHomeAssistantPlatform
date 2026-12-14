@@ -35,13 +35,15 @@ class WiserCapabilityTracker:
         group: str,
         detect: Callable[[], set[str]],
         on_change: Callable[[], None],
-        legacy_aliases: dict[str, str],
+        legacy_aliases: dict[str, str | None],
     ) -> None:
         """Register a detector and synchronize its consumers before entity setup."""
         self._groups[group] = (detect, on_change)
         for legacy, capability in legacy_aliases.items():
             if legacy in self._legacy:
-                self._known.add(capability)
+                # A missing target retires legacy evidence that requires rediscovery.
+                if capability is not None:
+                    self._known.add(capability)
                 self._legacy.remove(legacy)
         if getattr(self._coordinator, "last_update_success", True):
             self._known.update(detect())

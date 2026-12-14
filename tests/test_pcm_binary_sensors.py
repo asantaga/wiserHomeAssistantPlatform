@@ -86,7 +86,10 @@ class SystemFeatureBinarySensorTest(unittest.TestCase):
     def test_reported_false_is_supported_but_missing_default_false_is_not(self):
         data = SimpleNamespace(hub_version=2, wiserhub=SimpleNamespace(
             raw_hub_data={"Domain": {"System": {}}},
-            system=SimpleNamespace(pcm_online=False, can_activate_pcm=False, rmb_follow_smart=False),
+            system=SimpleNamespace(
+                pcm_version="1.2.3", pcm_online=False,
+                can_activate_pcm=False, rmb_follow_smart=False,
+            ),
         ))
         for key, raw_key in (
             ("pcm_online", "PCMOnline"),
@@ -111,7 +114,12 @@ class SystemFeatureBinarySensorTest(unittest.TestCase):
             (2, {}), (2, {"Domain": None}), (2, {"Domain": {"System": None}}),
         ):
             with self.subTest(generation=generation, raw=raw):
-                data = SimpleNamespace(hub_version=generation, wiserhub=SimpleNamespace(raw_hub_data=raw))
+                data = SimpleNamespace(
+                    hub_version=generation,
+                    wiserhub=SimpleNamespace(
+                        raw_hub_data=raw, system=SimpleNamespace(pcm_version="1.2.3")
+                    ),
+                )
                 self.assertFalse(self.supports_energy(data, "pcm_online"))
 
     def test_translation_catalogues_have_no_duplicate_keys(self) -> None:
@@ -162,7 +170,7 @@ class EnergyManagementDisablementTest(unittest.TestCase):
             hub_version=2, last_update_success=True,
             wiserhub=SimpleNamespace(
                 raw_hub_data={"Domain": {"System": self.raw}},
-                system=SimpleNamespace(name="WiserHeat123456", pcm_online=False,
+                system=SimpleNamespace(name="WiserHeat123456", pcm_version="1.2.3", pcm_online=False,
                     pcm_device_limit_reached=False, can_activate_pcm=False, rmb_follow_smart=False),
             ),
         )
@@ -202,6 +210,40 @@ class EnergyManagementDisablementTest(unittest.TestCase):
         self.assertTrue(all(entry.disabled_by == "integration" for entry in self.entries.values()))
         self.registry.async_remove.assert_not_called()
 
+    def test_pcm_flags_without_a_version_disable_previously_enabled_sensors(self):
+        pcm_sensors = ("pcm_device_limit_reached", "pcm_online", "can_activate_pcm")
+        self.entry.data = {
+            "known_capabilities": [
+                "pcm.device_limit_reached", "pcm.online", "pcm.can_activate",
+            ],
+            "optional_entity_support": [f"binary_sensor:{key}" for key in pcm_sensors],
+        }
+        self.raw.update(
+            PCMDeviceLimitReached=False, PCMOnline=False, CanActivatePCM=False,
+            RMBFollowSmart=False,
+        )
+        self.data.wiserhub.system.pcm_version = "Unknown"
+        entities = {
+            entity._attr_translation_key: entity for entity in self.setup_entities()
+        }
+
+        for key in pcm_sensors:
+            with self.subTest(sensor=key):
+                self.assertFalse(entities[key]._attr_entity_registry_enabled_default)
+                self.assertFalse(entities[key].available)
+                self.assertEqual(self.entries[f"binary_sensor.{key}"].disabled_by, "integration")
+        self.assertTrue(entities["rmb_follow_smart"].available)
+        self.assertIsNone(self.entries["binary_sensor.rmb_follow_smart"].disabled_by)
+
+        self.data.wiserhub.system.pcm_version = "1.2.3"
+        self.listeners[0]()
+        for key in pcm_sensors:
+            with self.subTest(sensor=key):
+                self.assertTrue(entities[key]._attr_entity_registry_enabled_default)
+                self.assertTrue(entities[key].available)
+                self.assertFalse(entities[key].is_on)
+                self.assertIsNone(self.entries[f"binary_sensor.{key}"].disabled_by)
+
     def test_reported_false_enables_only_its_entity_and_outage_preserves_support(self):
         entities = self.setup_entities()
         self.raw["PCMOnline"] = False
@@ -236,6 +278,7 @@ class EnergyManagementDisablementTest(unittest.TestCase):
         self.listeners.clear()
         del self.data.optional_capabilities
         self.raw.clear()
+        self.data.wiserhub.system.pcm_version = "Unknown"
         self.registry.reset_mock()
         self.hass.config_entries.async_update_entry.reset_mock()
         entities = self.setup_entities()
@@ -248,6 +291,7 @@ class EnergyManagementDisablementTest(unittest.TestCase):
         self.registry.async_update_entity.assert_not_called()
         self.hass.config_entries.async_update_entry.assert_not_called()
 
+        self.data.wiserhub.system.pcm_version = "1.2.3"
         self.raw.update(PCMOnline=False, RMBFollowSmart=False)
         self.listeners[0]()
         for entity in entities:
