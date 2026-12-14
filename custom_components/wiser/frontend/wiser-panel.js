@@ -1,5 +1,3 @@
-/*! WISER-CARD-VERSION wiser-panel 1.2.1-dev.3 */
-
 const WISER_ACTIVE_PANEL_KEY = "wiser-active-panel";
 const WISER_PANEL_CONFIG_MAX_BYTES = 2 * 1024 * 1024;
 
