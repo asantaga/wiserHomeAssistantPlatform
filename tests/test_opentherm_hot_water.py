@@ -80,7 +80,7 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
             "_remaining_boost_seconds", "_start_boost", "_async_boost_finished",
             "_async_finish_boost_safely", "async_set_operation_mode",
             "_handle_coordinator_update", "_queue_boost_finish",
-            "_async_set_target", "_async_command_failed",
+            "_async_set_target", "_async_command_failed", "async_set_temperature",
         }
         entity.bases = []
         entity.body = [node for node in entity.body if getattr(node, "name", "") in methods]
@@ -89,6 +89,7 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
         )
         self.timer = Mock(side_effect=lambda *_: Mock())
         self.tasks = []
+        self.writer = AsyncMock()
         namespace = {
             "MODE_MANUAL": "manual",
             "MODE_AUTO": "auto",
@@ -104,14 +105,8 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
             "isfinite": isfinite,
             "uuid4": uuid4,
             "DOMAIN": "wiser",
-            "WISER_SERVICES": {
-                "SERVICE_SEND_OPENTHERM_COMMAND": "set_opentherm_parameter",
-            },
-            "ATTR_HUB": "hub",
-            "ATTR_OPENTHERM_ENDPOINT": "endpoint",
-            "ATTR_OPENTHERM_PARAM": "parameter",
-            "ATTR_OPENTHERM_TEMPERATURE": "temperature",
-            "ATTR_OPENTHERM_REQUEST_ID": "request_id",
+            "ATTR_TEMPERATURE": "temperature",
+            "async_write_opentherm_parameter": self.writer,
         }
         exec(
             compile(ast.Module(body=[finite_float, next(n for n in tree.body if getattr(n, "name", "") == "_preset_operation"), entity], type_ignores=[]),
@@ -120,9 +115,12 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
         )
         self.entity = namespace["WiserOpenThermHotWater"]()
         self.entity.hass = SimpleNamespace(async_create_task=self.tasks.append)
+        self.entity._data = Mock()
+        self.entity._context = None
         self.entity._manual_temperature = 45
         self.entity.min_temp = 35
         self.entity._operation = "off"
+        self.entity._last_schedule_request = None
         self.entity._presets = [
             {"name": "Guests", "temperature": 52, "duration_minutes": 23}
         ]
@@ -135,6 +133,24 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
         self.entity._async_set_target = AsyncMock()
         self.entity._async_apply_schedule = AsyncMock()
         self.entity.async_write_ha_state = Mock()
+
+    async def test_temperature_action_writes_using_the_entity_context(self):
+        del self.entity._async_set_target
+        self.entity.max_temp = 55
+        self.entity._context = SimpleNamespace(user_id="standard-user")
+
+        await self.entity.async_set_temperature(temperature=47.5)
+
+        self.writer.assert_awaited_once_with(
+            self.entity.hass,
+            self.entity._data,
+            "preDefinedRemoteBoilerParameters",
+            "dhwSetpoint",
+            475,
+            request_id=self.entity._pending_request_id,
+            context=self.entity._context,
+        )
+        self.assertEqual(self.entity.current_operation, "manual")
 
     async def test_invalid_mode_uses_native_water_heater_error(self):
         self.entity.entity_id = "water_heater.opentherm"
@@ -245,19 +261,15 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
     async def test_rejected_boost_return_retries_without_restoring_expired_preset(self):
         del self.entity._async_set_target
         self.entity.max_temp = 55
-        self.entity._entry_id = "test-hub"
-        self.entity._context = None
-        call = AsyncMock()
-        self.entity.hass.services = SimpleNamespace(async_call=call)
         await self.entity.async_set_operation_mode("Guests")
         self.timer.call_args.args[2](None)
         await self.tasks.pop()
 
         def reject_last_write():
-            request = call.call_args.args[2]
-            self.assertEqual(request["temperature"], 45)
+            self.assertEqual(self.writer.call_args.args[4], 450)
+            request_id = self.writer.call_args.kwargs["request_id"]
             self.entity._async_command_failed(
-                SimpleNamespace(data={"request_id": request["request_id"], "requested": 45})
+                SimpleNamespace(data={"request_id": request_id, "requested": 45})
             )
             self.assertEqual(self.entity._operation, "manual")
             self.assertIsNone(self.entity._boost_end)
@@ -268,7 +280,7 @@ class OpenThermHotWaterBoostTest(unittest.IsolatedAsyncioTestCase):
         reject_last_write()
         self.entity._handle_coordinator_update()
         self.assertEqual(self.tasks, [])
-        self.assertEqual(call.await_count, 3)
+        self.assertEqual(self.writer.await_count, 3)
 
 
 class OpenThermHotWaterScheduleTest(unittest.TestCase):
@@ -341,7 +353,7 @@ class OpenThermHotWaterScheduleTest(unittest.TestCase):
 
     def test_confirmed_command_failure_restores_previous_ui_operation(self):
         source = (COMPONENT / "opentherm_hot_water.py").read_text()
-        self.assertIn("ATTR_OPENTHERM_REQUEST_ID: request_id", source)
+        self.assertIn("request_id=request_id", source)
         self.assertIn("EVENT_OPENTHERM_COMMAND_FAILED", source)
         self.assertIn("self._operation = previous_operation", source)
         self.assertIn("self._cancel_active_boost()", source)

@@ -136,6 +136,51 @@ function setup(savedTab) {
 
 const configure = ({shell, panels}) => {shell.panel = {config:{panels}};};
 
+test("a standard user can load the Zigbee sidebar through the guarded config command", async () => {
+  const {shell, panels, imports} = setup("zigbee");
+  const messages = [];
+  const hass = {
+    user:{id:"normal", is_admin:false},
+    callWS:async message => {messages.push(message.type); return {panels};},
+  };
+  shell.panel = {config:{config_id:"initial"}};
+  shell.hass = hass;
+  shell.hass = hass;
+  await settle();
+  assert.deepEqual(imports, ["/wiser/zigbee.js"]);
+  assert.equal(shell._tabs.length, 3);
+  assert.deepEqual(messages, ["wiser/panel/config"]);
+});
+
+test("a denied sidebar request clears shared panels after an account change", async () => {
+  const {shell, panels} = setup();
+  shell.hass = {user:{id:"normal"}, callWS:async () => ({panels})};
+  shell.panel = {config:{config_id:"initial"}};
+  await settle();
+  assert.equal(shell._tabs.length, 3);
+  shell.hass = {user:{id:"restricted"}, callWS:async () => {throw Error("Unauthorized");}};
+  await settle();
+  assert.equal(shell._tabs.length, 0);
+  assert.deepEqual(Array.from(shell._views), []);
+});
+
+test("the schedule sidebar requires admin access to edit on every hub", async () => {
+  const state = setup("schedule");
+  const {shell, panels} = state;
+  const schedule = panels.find(panel => panel.id === "schedule");
+  schedule.config.hubs.push("Second hub");
+  schedule.config.card_configs.House.admin_only = false;
+  shell.hass = {user:{is_admin:false}, states:{}};
+  configure(state);
+  await settle();
+  const config = shell._views[2].configurations.at(-1);
+  assert.equal(config.card_configs.House.admin_only, true);
+  assert.equal(config.card_configs.House.columns, 2);
+  assert.equal(config.card_configs["Second hub"].admin_only, true);
+  assert.equal(schedule.config.card_configs.House.admin_only, false);
+  assert.equal(schedule.config.card_configs["Second hub"], undefined);
+});
+
 test("opening the sidebar imports and creates only the selected panel", async () => {
   const state = setup();
   configure(state);

@@ -3,6 +3,7 @@ import asyncio
 from functools import partial
 import logging
 import os
+from pathlib import Path
 
 import voluptuous as vol
 from aioWiserHeatAPI.exceptions import (
@@ -30,7 +31,12 @@ from .const import (
     WISER_SERVICES,
 )
 from .coordinator import WiserHubRESTError
-from .helpers import get_config_entry_id_by_name, get_instance_count, is_wiser_config_id
+from .helpers import (
+    get_config_entry_id_by_name,
+    get_identifier,
+    get_instance_count,
+    is_wiser_config_id,
+)
 from .opentherm import (
     async_set_parameter,
     opentherm_api_parameter,
@@ -38,18 +44,69 @@ from .opentherm import (
     opentherm_parameter_matches,
     parse_parameter_value,
 )
+from homeassistant.auth.permissions.const import POLICY_CONTROL
 from homeassistant.const import (
     ATTR_ENTITY_ID,
     ATTR_MODE,
 )
 from homeassistant.core import HomeAssistant, callback, ServiceCall
-from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
+from homeassistant.exceptions import (
+    HomeAssistantError,
+    ServiceValidationError,
+    Unauthorized,
+    UnknownUser,
+)
 from homeassistant.helpers import config_validation as cv
+from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.translation import async_get_translations
 
 _LOGGER = logging.getLogger(__name__)
 
 OPENTHERM_CONFIRMATION_WINDOW = 90
+
+
+def _resolve_schedule_path(config_dir: str, filename: str) -> str:
+    """Resolve a schedule filename within Wiser's private schedule directory."""
+    if not filename:
+        raise ServiceValidationError("Specify a Wiser schedule filename.")
+
+    try:
+        schedule_dir = Path(config_dir).resolve() / "wiser" / "schedules"
+        path = (schedule_dir / filename).resolve()
+    except (OSError, RuntimeError, ValueError):
+        raise ServiceValidationError("Invalid Wiser schedule filename.") from None
+
+    if schedule_dir not in path.parents:
+        raise ServiceValidationError(
+            "Schedule files must be inside the Home Assistant wiser/schedules directory."
+        )
+    return str(path)
+
+
+async def _async_require_hotwater_control(hass, context, instance) -> None:
+    """Apply control permissions to the hot-water device on the selected hub."""
+    if not context.user_id:
+        return
+    user = await hass.auth.async_get_user(context.user_id)
+    if user is None:
+        raise UnknownUser(context=context)
+    if user.is_admin:
+        return
+
+    hotwater = instance.wiserhub.hotwater
+    device = dr.async_get(hass).async_get_device(
+        identifiers={(DOMAIN, get_identifier(instance, hotwater.id, "hot_water"))}
+    )
+    if device is not None and any(
+        entry.platform == DOMAIN
+        and entry.config_entry_id == instance.config_entry.entry_id
+        and entry.domain in {"climate", "select", "switch"}
+        and user.permissions.check_entity(entry.entity_id, POLICY_CONTROL)
+        for entry in er.async_entries_for_device(er.async_get(hass), device.id)
+    ):
+        return
+    raise Unauthorized(context=context, permission=POLICY_CONTROL)
 
 
 async def async_setup_services(hass: HomeAssistant, data):
@@ -133,32 +190,28 @@ async def async_setup_services(hass: HomeAssistant, data):
             return entity_comp.get_entity(entity)
         return None
 
-    @callback
     async def get_schedule(service_call):
         """Handle the service call."""
         entity_ids = service_call.data[ATTR_ENTITY_ID]
         for entity_id in entity_ids:
-            filename = (
-                service_call.data[ATTR_FILENAME]
-                if service_call.data[ATTR_FILENAME] != ""
-                else (
-                    hass.config.config_dir
-                    + "/schedules/schedule_"
-                    + entity_id.split(".", 1)[1]
-                    + ".yaml"
-                )
+            filename = service_call.data[ATTR_FILENAME] or (
+                f"schedule_{entity_id.split('.', 1)[1]}.yaml"
             )
             entity = get_entity_from_entity_id(entity_id)
             if entity:
                 if hasattr(entity, "get_schedule"):
-                    # Remove leading slash on config if exists
-                    filename = str(filename).replace("/config", "config")
-                    # Create the parent directory outside the event loop.
+                    filename = await hass.async_add_executor_job(
+                        _resolve_schedule_path, hass.config.config_dir, filename
+                    )
                     file_dir = os.path.dirname(filename)
-                    if file_dir:
+                    try:
                         await hass.async_add_executor_job(
                             partial(os.makedirs, file_dir, exist_ok=True)
                         )
+                    except OSError:
+                        raise HomeAssistantError(
+                            "Unable to create the Wiser schedule directory."
+                        ) from None
                     fn = getattr(entity, "get_schedule")
                     await fn(filename)
                 else:
@@ -170,12 +223,15 @@ async def async_setup_services(hass: HomeAssistant, data):
                     f"Invalid entity. {entity_id} does not exist in this integration"
                 )
 
-    @callback
     async def set_schedule(service_call):
         """Handle the service call."""
         entity_ids = service_call.data[ATTR_ENTITY_ID]
+        filename = await hass.async_add_executor_job(
+            _resolve_schedule_path,
+            hass.config.config_dir,
+            service_call.data[ATTR_FILENAME],
+        )
         for entity_id in entity_ids:
-            filename = service_call.data[ATTR_FILENAME]
             entity = get_entity_from_entity_id(entity_id)
             if entity:
                 if hasattr(entity, "set_schedule"):
@@ -309,6 +365,18 @@ async def async_setup_services(hass: HomeAssistant, data):
         """Handle the service call."""
         entity_ids = service_call.data[ATTR_ENTITY_ID]
         mode = service_call.data[ATTR_MODE]
+        if user_id := service_call.context.user_id:
+            user = await hass.auth.async_get_user(user_id)
+            if user is None:
+                raise UnknownUser(context=service_call.context)
+            if not user.is_admin:
+                for entity_id in entity_ids:
+                    if not user.permissions.check_entity(entity_id, POLICY_CONTROL):
+                        raise Unauthorized(
+                            context=service_call.context,
+                            entity_id=entity_id,
+                            permission=POLICY_CONTROL,
+                        )
         for entity_id in entity_ids:
             entity = get_entity_from_entity_id(entity_id)
             if entity:
@@ -356,6 +424,7 @@ async def async_setup_services(hass: HomeAssistant, data):
 
         # If hub has hotwater functionality, call boost
         if instance.wiserhub.hotwater:
+            await _async_require_hotwater_control(hass, service_call.context, instance)
             if time_period > 0:
                 _LOGGER.info(f"Boosting Hot Water for {time_period}m")
                 await instance.wiserhub.hotwater.boost(time_period)
@@ -370,32 +439,7 @@ async def async_setup_services(hass: HomeAssistant, data):
             )
 
     async def async_set_opentherm_parameter(service_call):
-        def validation_error(key, **placeholders):
-            """Use HA metadata for translated UI errors and English diagnostics."""
-            return ServiceValidationError(
-                translation_domain=DOMAIN,
-                translation_key=key,
-                translation_placeholders={
-                    name: str(value) for name, value in placeholders.items()
-                },
-            )
-
-        async def localized_message(key, fallback, **placeholders):
-            """Render an integration exception string in the HA language."""
-            try:
-                translations = await async_get_translations(
-                    hass,
-                    hass.config.language,
-                    "exceptions",
-                    integrations={DOMAIN},
-                )
-                template = translations.get(
-                    f"component.{DOMAIN}.exceptions.{key}.message", fallback
-                )
-                return template.format(**placeholders)
-            except (KeyError, ValueError):
-                return fallback.format(**placeholders)
-
+        """Handle an administrator's low-level OpenTherm write."""
         endpoint = service_call.data[ATTR_OPENTHERM_ENDPOINT]
         param = opentherm_api_parameter(
             service_call.data[ATTR_OPENTHERM_PARAM]
@@ -406,7 +450,7 @@ async def async_setup_services(hass: HomeAssistant, data):
         elif ATTR_OPENTHERM_PARAM_VALUE in service_call.data:
             value = service_call.data[ATTR_OPENTHERM_PARAM_VALUE]
         else:
-            raise validation_error("opentherm_temperature_required")
+            raise _opentherm_validation_error("opentherm_temperature_required")
         request_id = service_call.data.get(ATTR_OPENTHERM_REQUEST_ID)
         hub = service_call.data[ATTR_HUB]
         instance = data
@@ -418,290 +462,58 @@ async def async_setup_services(hass: HomeAssistant, data):
                 else get_config_entry_id_by_name(hass, hub)
             )
             if not config_entry_id:
-                raise validation_error("opentherm_hub_not_found")
+                raise _opentherm_validation_error("opentherm_hub_not_found")
             instance = hass.data[DOMAIN].get(config_entry_id, {}).get(DATA)
             if instance is None:
-                raise validation_error("opentherm_hub_not_loaded")
+                raise _opentherm_validation_error("opentherm_hub_not_loaded")
         elif get_instance_count(hass) > 1:
-            raise validation_error("opentherm_hub_required")
+            raise _opentherm_validation_error("opentherm_hub_required")
 
-        if not instance.wiserhub.system.opentherm:
-            raise validation_error("opentherm_not_supported")
-        lock = getattr(instance, "_opentherm_write_lock", None)
-        if lock is None:
-            lock = instance._opentherm_write_lock = asyncio.Lock()
-
-        revision = getattr(instance, "_opentherm_write_revision", 0) + 1
-        instance._opentherm_write_revision = revision
-        previous_verification = getattr(
-            instance, "_opentherm_verification_task", None
+        await async_write_opentherm_parameter(
+            hass,
+            instance,
+            endpoint,
+            param,
+            value,
+            request_id=request_id,
+            context=service_call.context,
         )
-        if previous_verification is not None:
-            previous_verification.cancel()
-            instance._opentherm_verification_task = None
 
-        async def write_parameter():
-            try:
-                await async_set_parameter(
-                    instance.wiserhub.system, endpoint, param, value
-                )
-            except ValueError as err:
-                raise validation_error(
-                    "opentherm_invalid_parameter", error=err
-                ) from err
-            except (
-                WiserHubRESTError,
-                WiserHubConnectionError,
-                WiserHubResponseError,
-                WiserHubAuthenticationError,
-            ) as err:
-                raise validation_error(
-                    "opentherm_write_failed", parameter=param, error=err
-                ) from err
-
-        async def verify_on_next_update():
-            update_received = asyncio.Event()
-            remove_listener = instance.async_add_listener(update_received.set)
-            retry_sent = False
-            retry_error = None
-            notification_id = (
-                f"wiser_opentherm_"
-                f"{getattr(instance.wiserhub.system, 'name', 'hub')}_{param}"
-            )
-            deadline = (
-                asyncio.get_running_loop().time() + OPENTHERM_CONFIRMATION_WINDOW
-            )
-
-            async def dismiss_previous_failure():
-                """Remove a stale warning after a later confirmed command."""
-                await hass.services.async_call(
-                    "persistent_notification",
-                    "dismiss",
-                    {
-                        "notification_id": notification_id
-                    },
-                    blocking=False,
-                )
-
-            async def report_failure_if_still_mismatched():
-                """Report only a mismatch that survives the full window."""
-                if (
-                    instance._opentherm_write_revision != revision
-                    or instance.last_update_status != "Success"
-                    or opentherm_parameter_matches(
-                        instance.wiserhub.system, endpoint, param, value
-                    )
-                    is not False
-                ):
-                    return
-
-                reported = opentherm_parameter_feedback(
-                    instance.wiserhub.system, endpoint, param
-                )
-                requested = parse_parameter_value(value) / 10
-                if retry_error is None:
-                    _LOGGER.warning(
-                        "OpenTherm parameter %s still does not match after "
-                        "retry and confirmation window: requested=%s reported=%s",
-                        param,
-                        requested,
-                        reported,
-                    )
-                    message = await localized_message(
-                        "opentherm_confirmation_failed",
-                        "OpenTherm parameter {parameter} did not remain at "
-                        "{requested} °C after one retry and the "
-                        "{window}-second confirmation window. Wiser reports "
-                        "{reported} °C. No further retry will be sent.",
-                        parameter=param,
-                        requested=f"{requested:g}",
-                        window=OPENTHERM_CONFIRMATION_WINDOW,
-                        reported=f"{reported:g}",
-                    )
-                else:
-                    _LOGGER.warning(
-                        "Unable to retry OpenTherm parameter %s: %s; "
-                        "requested=%s reported=%s",
-                        param,
-                        retry_error,
-                        requested,
-                        reported,
-                    )
-                    message = await localized_message(
-                        "opentherm_retry_failed",
-                        "OpenTherm parameter {parameter} did not remain at "
-                        "{requested} °C, and its retry could not be sent: "
-                        "{error}. Wiser reports {reported} °C. No further "
-                        "retry will be sent.",
-                        parameter=param,
-                        requested=f"{requested:g}",
-                        error=retry_error,
-                        reported=f"{reported:g}",
-                    )
-                title = await localized_message(
-                    "opentherm_notification_title", "Wiser OpenTherm command"
-                )
-                event_data = {
-                    "request_id": request_id,
-                    "endpoint": endpoint,
-                    "parameter": param,
-                    "requested": requested,
-                    "reported": reported,
-                }
-                if retry_error is not None:
-                    event_data["error"] = str(retry_error)
-                hass.bus.async_fire(
-                    EVENT_OPENTHERM_COMMAND_FAILED,
-                    event_data,
-                    context=service_call.context,
-                )
-                await hass.services.async_call(
-                    "persistent_notification",
-                    "create",
-                    {
-                        "title": title,
-                        "message": message,
-                        "notification_id": notification_id,
-                    },
-                    blocking=False,
-                )
-
-            try:
-                while True:
-                    remaining = deadline - asyncio.get_running_loop().time()
-                    timed_out = remaining <= 0
-                    if remaining <= 0:
-                        _LOGGER.debug(
-                            "OpenTherm confirmation window expired for parameter %s",
-                            param,
-                        )
-                    else:
-                        try:
-                            await asyncio.wait_for(update_received.wait(), remaining)
-                        except asyncio.TimeoutError:
-                            timed_out = True
-                            _LOGGER.debug(
-                                "OpenTherm confirmation window expired for parameter %s",
-                                param,
-                            )
-
-                    if not timed_out:
-                        update_received.clear()
-                    if instance._opentherm_write_revision != revision:
-                        return
-                    if instance.last_update_status != "Success":
-                        if timed_out:
-                            return
-                        continue
-
-                    matches = opentherm_parameter_matches(
-                        instance.wiserhub.system, endpoint, param, value
-                    )
-                    if matches is None:
-                        return
-                    if matches:
-                        if retry_sent or timed_out:
-                            await dismiss_previous_failure()
-                            return
-                        continue
-
-                    if retry_sent:
-                        # A slow hub may still apply the retry. Keep observing
-                        # until the deadline instead of warning on this update.
-                        if timed_out:
-                            await report_failure_if_still_mismatched()
-                            return
-                        continue
-
-                    async with lock:
-                        if instance._opentherm_write_revision != revision:
-                            return
-                        _LOGGER.warning(
-                            "OpenTherm parameter %s did not match after writing; "
-                            "retrying once",
-                            param,
-                        )
-                        retry_sent = True
-                        try:
-                            await write_parameter()
-                        except HomeAssistantError as err:
-                            # This verifier runs after the service call has
-                            # returned, so surface a failed retry through the
-                            # same event and notification as a rejected value.
-                            # Keep watching until the original deadline in case
-                            # the first write was merely slow to settle.
-                            # Keep the transport detail machine-readable in the
-                            # event and notification. The translated wrapper is
-                            # intended for the original foreground action only.
-                            retry_error = err.__cause__ or err
-                            continue
-                        # Give the retry its own complete confirmation window.
-                        # Time spent confirming the original write must not
-                        # shorten the period in which the retry may settle.
-                        deadline = (
-                            asyncio.get_running_loop().time()
-                            + OPENTHERM_CONFIRMATION_WINDOW
-                        )
-                        # Do not let the refresh initiated by the retry count as
-                        # independent confirmation that the boiler rejected it.
-                        remove_listener()
-                        await instance.async_refresh()
-                        update_received = asyncio.Event()
-                        remove_listener = instance.async_add_listener(
-                            update_received.set
-                        )
-            finally:
-                remove_listener()
-                if (
-                    getattr(instance, "_opentherm_verification_task", None)
-                    is asyncio.current_task()
-                ):
-                    instance._opentherm_verification_task = None
-
-        # Keep each initial write atomic per hub. A later command increments
-        # the revision and cancels this command's pending confirmation.
-        async with lock:
-            await write_parameter()
-            await instance.async_refresh()
-
-            matches = opentherm_parameter_matches(
-                instance.wiserhub.system, endpoint, param, value
-            )
-            if matches is not None:
-                instance._opentherm_verification_task = hass.async_create_task(
-                    verify_on_next_update(),
-                    f"Wiser OpenTherm confirmation: {param}",
-                )
-
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         WISER_SERVICES["SERVICE_GET_SCHEDULE"],
         get_schedule,
         schema=GET_SCHEDULE_SCHEMA,
     )
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         WISER_SERVICES["SERVICE_SET_SCHEDULE"],
         set_schedule,
         schema=SET_SCHEDULE_SCHEMA,
     )
 
-    hass.services.async_register(
+    # A shared schedule can change devices beyond the requested entity.
+    async_register_admin_service(
+        hass,
         DOMAIN,
         WISER_SERVICES["SERVICE_SET_SCHEDULE_FROM_DATA"],
         set_schedule_from_data,
         schema=SET_SCHEDULE_FROM_DATA_SCHEMA,
     )
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         WISER_SERVICES["SERVICE_COPY_SCHEDULE"],
         copy_schedule,
         schema=COPY_SCHEDULE_SCHEMA,
     )
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         WISER_SERVICES["SERVICE_ASSIGN_SCHEDULE"],
         assign_schedule,
@@ -723,9 +535,291 @@ async def async_setup_services(hass: HomeAssistant, data):
             schema=BOOST_HOTWATER_SCHEMA,
         )
 
-    hass.services.async_register(
+    async_register_admin_service(
+        hass,
         DOMAIN,
         WISER_SERVICES["SERVICE_SEND_OPENTHERM_COMMAND"],
         async_set_opentherm_parameter,
         schema=SEND_OPENTHERM_COMMAND_SCHEMA,
     )
+
+
+def _opentherm_validation_error(key, **placeholders):
+    """Use HA metadata for translated UI errors and English diagnostics."""
+    return ServiceValidationError(
+        translation_domain=DOMAIN,
+        translation_key=key,
+        translation_placeholders={
+            name: str(value) for name, value in placeholders.items()
+        },
+    )
+
+
+async def async_write_opentherm_parameter(
+    hass, instance, endpoint, param, value, *, request_id, context
+) -> None:
+    """Write an authorized OpenTherm command and verify the hub response."""
+
+    async def localized_message(key, fallback, **placeholders):
+        """Render an integration exception string in the HA language."""
+        try:
+            translations = await async_get_translations(
+                hass,
+                hass.config.language,
+                "exceptions",
+                integrations={DOMAIN},
+            )
+            template = translations.get(
+                f"component.{DOMAIN}.exceptions.{key}.message", fallback
+            )
+            return template.format(**placeholders)
+        except (KeyError, ValueError):
+            return fallback.format(**placeholders)
+
+    if not instance.wiserhub.system.opentherm:
+        raise _opentherm_validation_error("opentherm_not_supported")
+    lock = getattr(instance, "_opentherm_write_lock", None)
+    if lock is None:
+        lock = instance._opentherm_write_lock = asyncio.Lock()
+
+    revision = getattr(instance, "_opentherm_write_revision", 0) + 1
+    instance._opentherm_write_revision = revision
+    previous_verification = getattr(
+        instance, "_opentherm_verification_task", None
+    )
+    if previous_verification is not None:
+        previous_verification.cancel()
+        instance._opentherm_verification_task = None
+
+    async def write_parameter():
+        try:
+            await async_set_parameter(
+                instance.wiserhub.system, endpoint, param, value
+            )
+        except ValueError as err:
+            raise _opentherm_validation_error(
+                "opentherm_invalid_parameter", error=err
+            ) from err
+        except (
+            WiserHubRESTError,
+            WiserHubConnectionError,
+            WiserHubResponseError,
+            WiserHubAuthenticationError,
+        ) as err:
+            raise _opentherm_validation_error(
+                "opentherm_write_failed", parameter=param, error=err
+            ) from err
+
+    async def verify_on_next_update():
+        update_received = asyncio.Event()
+        remove_listener = instance.async_add_listener(update_received.set)
+        retry_sent = False
+        retry_error = None
+        notification_id = (
+            f"wiser_opentherm_"
+            f"{getattr(instance.wiserhub.system, 'name', 'hub')}_{param}"
+        )
+        deadline = (
+            asyncio.get_running_loop().time() + OPENTHERM_CONFIRMATION_WINDOW
+        )
+
+        async def dismiss_previous_failure():
+            """Remove a stale warning after a later confirmed command."""
+            await hass.services.async_call(
+                "persistent_notification",
+                "dismiss",
+                {
+                    "notification_id": notification_id
+                },
+                blocking=False,
+            )
+
+        async def report_failure_if_still_mismatched():
+            """Report only a mismatch that survives the full window."""
+            if (
+                instance._opentherm_write_revision != revision
+                or instance.last_update_status != "Success"
+                or opentherm_parameter_matches(
+                    instance.wiserhub.system, endpoint, param, value
+                )
+                is not False
+            ):
+                return
+
+            reported = opentherm_parameter_feedback(
+                instance.wiserhub.system, endpoint, param
+            )
+            requested = parse_parameter_value(value) / 10
+            if retry_error is None:
+                _LOGGER.warning(
+                    "OpenTherm parameter %s still does not match after "
+                    "retry and confirmation window: requested=%s reported=%s",
+                    param,
+                    requested,
+                    reported,
+                )
+                message = await localized_message(
+                    "opentherm_confirmation_failed",
+                    "OpenTherm parameter {parameter} did not remain at "
+                    "{requested} °C after one retry and the "
+                    "{window}-second confirmation window. Wiser reports "
+                    "{reported} °C. No further retry will be sent.",
+                    parameter=param,
+                    requested=f"{requested:g}",
+                    window=OPENTHERM_CONFIRMATION_WINDOW,
+                    reported=f"{reported:g}",
+                )
+            else:
+                _LOGGER.warning(
+                    "Unable to retry OpenTherm parameter %s: %s; "
+                    "requested=%s reported=%s",
+                    param,
+                    retry_error,
+                    requested,
+                    reported,
+                )
+                message = await localized_message(
+                    "opentherm_retry_failed",
+                    "OpenTherm parameter {parameter} did not remain at "
+                    "{requested} °C, and its retry could not be sent: "
+                    "{error}. Wiser reports {reported} °C. No further "
+                    "retry will be sent.",
+                    parameter=param,
+                    requested=f"{requested:g}",
+                    error=retry_error,
+                    reported=f"{reported:g}",
+                )
+            title = await localized_message(
+                "opentherm_notification_title", "Wiser OpenTherm command"
+            )
+            event_data = {
+                "request_id": request_id,
+                "endpoint": endpoint,
+                "parameter": param,
+                "requested": requested,
+                "reported": reported,
+            }
+            if retry_error is not None:
+                event_data["error"] = str(retry_error)
+            hass.bus.async_fire(
+                EVENT_OPENTHERM_COMMAND_FAILED,
+                event_data,
+                context=context,
+            )
+            await hass.services.async_call(
+                "persistent_notification",
+                "create",
+                {
+                    "title": title,
+                    "message": message,
+                    "notification_id": notification_id,
+                },
+                blocking=False,
+            )
+
+        try:
+            while True:
+                remaining = deadline - asyncio.get_running_loop().time()
+                timed_out = remaining <= 0
+                if remaining <= 0:
+                    _LOGGER.debug(
+                        "OpenTherm confirmation window expired for parameter %s",
+                        param,
+                    )
+                else:
+                    try:
+                        await asyncio.wait_for(update_received.wait(), remaining)
+                    except asyncio.TimeoutError:
+                        timed_out = True
+                        _LOGGER.debug(
+                            "OpenTherm confirmation window expired for parameter %s",
+                            param,
+                        )
+
+                if not timed_out:
+                    update_received.clear()
+                if instance._opentherm_write_revision != revision:
+                    return
+                if instance.last_update_status != "Success":
+                    if timed_out:
+                        return
+                    continue
+
+                matches = opentherm_parameter_matches(
+                    instance.wiserhub.system, endpoint, param, value
+                )
+                if matches is None:
+                    return
+                if matches:
+                    if retry_sent or timed_out:
+                        await dismiss_previous_failure()
+                        return
+                    continue
+
+                if retry_sent:
+                    # A slow hub may still apply the retry. Keep observing
+                    # until the deadline instead of warning on this update.
+                    if timed_out:
+                        await report_failure_if_still_mismatched()
+                        return
+                    continue
+
+                async with lock:
+                    if instance._opentherm_write_revision != revision:
+                        return
+                    _LOGGER.warning(
+                        "OpenTherm parameter %s did not match after writing; "
+                        "retrying once",
+                        param,
+                    )
+                    retry_sent = True
+                    try:
+                        await write_parameter()
+                    except HomeAssistantError as err:
+                        # This verifier runs after the service call has
+                        # returned, so surface a failed retry through the
+                        # same event and notification as a rejected value.
+                        # Keep watching until the original deadline in case
+                        # the first write was merely slow to settle.
+                        # Keep the transport detail machine-readable in the
+                        # event and notification. The translated wrapper is
+                        # intended for the original foreground action only.
+                        retry_error = err.__cause__ or err
+                        continue
+                    # Give the retry its own complete confirmation window.
+                    # Time spent confirming the original write must not
+                    # shorten the period in which the retry may settle.
+                    deadline = (
+                        asyncio.get_running_loop().time()
+                        + OPENTHERM_CONFIRMATION_WINDOW
+                    )
+                    # Do not let the refresh initiated by the retry count as
+                    # independent confirmation that the boiler rejected it.
+                    remove_listener()
+                    await instance.async_refresh()
+                    update_received = asyncio.Event()
+                    remove_listener = instance.async_add_listener(
+                        update_received.set
+                    )
+        finally:
+            remove_listener()
+            if (
+                getattr(instance, "_opentherm_verification_task", None)
+                is asyncio.current_task()
+            ):
+                instance._opentherm_verification_task = None
+
+    # Keep each initial write atomic per hub. A later command increments
+    # the revision and cancels this command's pending confirmation.
+    async with lock:
+        await write_parameter()
+        await instance.async_refresh()
+
+        matches = opentherm_parameter_matches(
+            instance.wiserhub.system, endpoint, param, value
+        )
+        if matches is not None:
+            instance._opentherm_verification_task = hass.async_create_task(
+                verify_on_next_update(),
+                f"Wiser OpenTherm confirmation: {param}",
+            )

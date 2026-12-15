@@ -1,5 +1,3 @@
-/*! WISER-CARD-VERSION wiser-panel 1.2.1-dev.3 */
-
 const WISER_ACTIVE_PANEL_KEY = "wiser-active-panel";
 const WISER_PANEL_CONFIG_MAX_BYTES = 2 * 1024 * 1024;
 
@@ -168,6 +166,7 @@ class WiserPanel extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    void this._loadSharedConfiguration();
     this._refreshTabTitles();
     if (typeof hass?.loadBackendTranslation === "function"
       && (this._translationLanguage !== (hass.locale?.language || hass.language) || !this._translationPromise)) {
@@ -188,6 +187,40 @@ class WiserPanel extends HTMLElement {
   }
 
   set panel(panel) {
+    this._panelConfigId = panel.config.config_id;
+    if (this._panelConfigId) {
+      void this._loadSharedConfiguration();
+      return;
+    }
+    this._configRequest = undefined;
+    this._applyPanelConfiguration(panel);
+  }
+
+  async _loadSharedConfiguration() {
+    const hass = this._hass;
+    const id = this._panelConfigId;
+    if (!id || !hass?.callWS) return;
+    const userId = hass.user?.id;
+    const connection = hass.connection;
+    const previous = this._configRequest;
+    if (previous?.id === id && previous.userId === userId && previous.connection === connection) return;
+    const request = {id, userId, connection};
+    this._configRequest = request;
+    if (previous && (previous.userId !== userId || previous.connection !== connection)) {
+      this._applyPanelConfiguration({config:{panels:[]}});
+    }
+    try {
+      const config = await hass.callWS({type:"wiser/panel/config"});
+      if (this._configRequest === request) this._applyPanelConfiguration({config});
+    } catch (error) {
+      if (this._configRequest !== request) return;
+      this._applyPanelConfiguration({config:{panels:[]}});
+      this._showPanelMessage("", undefined, {key:"panel_load_error", values:{panel:"Wiser"}});
+      console.error("Unable to load Wiser panel configuration", error);
+    }
+  }
+
+  _applyPanelConfiguration(panel) {
     const tabs = panel.config.panels.map(({ id, title }) => ({ id, title }));
     if (JSON.stringify(tabs) !== JSON.stringify(this._registeredTabs)) {
       this._registeredTabs = tabs;
@@ -793,6 +826,19 @@ class WiserPanel extends HTMLElement {
 
   _configureView(view, panel) {
     view.hass = this._hass;
+    if (panel.id === "schedule") {
+      // Match the integration's write permissions without changing saved settings.
+      const {hubs = [], card_configs = {}} = panel.config;
+      panel = {
+        ...panel,
+        config: {
+          ...panel.config,
+          card_configs: Object.fromEntries(hubs.map(hub => [
+            hub, {...card_configs[hub], admin_only:true},
+          ])),
+        },
+      };
+    }
     const previous = this._viewDefinitions.get(view);
     if (!previous || JSON.stringify(previous.config) !== JSON.stringify(panel.config)) {
       view.panel = { config: panel.config };

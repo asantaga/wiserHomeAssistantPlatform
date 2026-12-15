@@ -76,6 +76,13 @@ class CardReleaseTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "must have one"):
             FETCH.select_asset(release("missing", "2026", asset=False), "wiser-zigbee-card.js")
 
+    def test_download_requires_a_release_digest(self):
+        asset = self.stable["assets"][0]
+        with patch.object(FETCH, "urlopen") as request:
+            with self.assertRaisesRegex(ValueError, "SHA-256 digest"):
+                FETCH.download_asset(CARD_REPOSITORIES["zigbee"], asset)
+        request.assert_not_called()
+
     def test_registry_accepts_panel_only_bundle_definition(self):
         definition = {
             "id": "hub",

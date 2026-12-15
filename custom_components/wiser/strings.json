@@ -401,10 +401,10 @@
       "message": "This Wiser hub does not support hot water."
     },
     "schedule_save_failed": {
-      "message": "Unable to save schedule {schedule} to {filename}: {error}"
+      "message": "Unable to save schedule {schedule} to {filename}."
     },
     "schedule_load_failed": {
-      "message": "Unable to load schedule {schedule} from {filename}: {error}"
+      "message": "Unable to load schedule {schedule} from {filename}."
     },
     "schedule_update_failed": {
       "message": "Unable to update schedule {schedule}: {error}"

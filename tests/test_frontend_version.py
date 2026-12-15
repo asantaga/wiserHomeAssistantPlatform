@@ -52,6 +52,11 @@ class CardVersionTest(unittest.TestCase):
         self.assertEqual(first, self.version('const library="3.3.3"'))
         self.assertNotEqual(first, self.version('const library="4.0.0"'))
 
+    def test_built_in_panel_shell_is_content_versioned(self):
+        panel_path = SOURCE.with_name("wiser-panel.js")
+        expected = f"sha256-{sha256(panel_path.read_bytes()).hexdigest()[:16]}"
+        self.assertEqual(card_version(panel_path), expected)
+
     def test_missing_file_returns_missing(self):
         with TemporaryDirectory() as directory:
             self.assertEqual(card_version(Path(directory) / "missing.js"), "missing")

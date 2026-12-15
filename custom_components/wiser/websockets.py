@@ -1,12 +1,14 @@
 from asyncio import Lock
 from copy import deepcopy
+from functools import wraps
 import logging
 from time import monotonic
 
 import voluptuous as vol
+from homeassistant.auth.permissions.const import POLICY_READ
 from homeassistant.components import websocket_api
 from homeassistant.core import callback
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, Unauthorized
 from homeassistant.components.websocket_api import (
     async_register_command,
     ActiveConnection,
@@ -20,6 +22,7 @@ from .local_schedule import (
     LOCAL_HOT_WATER_SCHEDULE_TYPE,
 )
 from .frontend.wiser_sidebar import (
+    PANEL_STATE,
     import_panel_config_bundle,
     save_panel_config,
     save_wiser_panel_tabs,
@@ -29,6 +32,21 @@ from .tariffs import tariff_schedule_data
 from .zigbee import build_zigbee_network_data
 
 _LOGGER = logging.getLogger(__name__)
+
+
+def _require_hub_read(handler):
+    """Require unrestricted read access for data addressed by hub IDs."""
+    @callback
+    @wraps(handler)
+    def checked(hass, connection, msg):
+        user = connection.user
+        if user is None or (
+            not user.is_admin and not user.permissions.access_all_entities(POLICY_READ)
+        ):
+            raise Unauthorized
+        return handler(hass, connection, msg)
+
+    return checked
 
 POWER_NOTIFICATION_TYPES = {
     "under": "under_power_notification",
@@ -333,6 +351,7 @@ async def async_send_notification_write_result(
         vol.Required("type"): "wiser_updated",
     }
 )
+@_require_hub_read
 @websocket_api.async_response
 async def handle_subscribe_updates(hass, connection, msg):
     """subscribe listeners when frontend connection is opened"""
@@ -456,12 +475,20 @@ async def async_register_websockets(hass, data):
             return
         connection.send_result(msg["id"], result)
 
+    @websocket_api.websocket_command({vol.Required("type"): "wiser/panel/config"})
+    @_require_hub_read
+    @callback
+    def websocket_get_wiser_panel_config(hass, connection, msg):
+        """Return the shared panel configuration to users with hub read access."""
+        connection.send_result(msg["id"], hass.data.get(PANEL_STATE, {"panels": []}))
+
     # Get Hubs
     @websocket_api.websocket_command(
         {
             vol.Required("type"): "{}/hubs".format(DOMAIN),
         }
     )
+    @_require_hub_read
     @websocket_api.async_response
     async def websocket_get_hubs(hass, connection: ActiveConnection, msg: dict) -> None:
         """Publish schedules list data."""
@@ -479,6 +506,7 @@ async def async_register_websockets(hass, data):
             vol.Optional("hub"): str,
         }
     )
+    @_require_hub_read
     @websocket_api.async_response
     async def websocket_get_suntimes(
         hass, connection: ActiveConnection, msg: dict
@@ -506,6 +534,7 @@ async def async_register_websockets(hass, data):
         vol.Required("type"): "wiser/tariffs",
         vol.Optional("hub"): str,
     })
+    @_require_hub_read
     @websocket_api.async_response
     async def websocket_get_tariffs(hass, connection: ActiveConnection, msg: dict):
         """Publish normalized tariff intervals for one hub without writing to it."""
@@ -526,6 +555,7 @@ async def async_register_websockets(hass, data):
             vol.Optional("schedule_type"): str,
         }
     )
+    @_require_hub_read
     @websocket_api.async_response
     async def websocket_get_schedules(
         hass, connection: ActiveConnection, msg: dict
@@ -576,6 +606,7 @@ async def async_register_websockets(hass, data):
             vol.Optional("hub"): str,
         }
     )
+    @_require_hub_read
     @websocket_api.async_response
     async def websocket_get_schedule_types(
         hass, connection: ActiveConnection, msg: dict
@@ -608,6 +639,7 @@ async def async_register_websockets(hass, data):
             vol.Required("schedule_id"): vol.Coerce(int),
         }
     )
+    @_require_hub_read
     @websocket_api.async_response
     async def websocket_get_schedule_by_id(
         hass, connection: ActiveConnection, msg: dict
@@ -652,6 +684,7 @@ async def async_register_websockets(hass, data):
             vol.Optional("hub"): str,
         }
     )
+    @_require_hub_read
     @websocket_api.async_response
     async def websocket_get_rooms(
         hass, connection: ActiveConnection, msg: dict
@@ -683,6 +716,7 @@ async def async_register_websockets(hass, data):
             vol.Optional("hub"): str,
         }
     )
+    @_require_hub_read
     @websocket_api.async_response
     async def websocket_get_devices(
         hass, connection: ActiveConnection, msg: dict
@@ -726,6 +760,7 @@ async def async_register_websockets(hass, data):
             vol.Optional("remove"): bool,
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def websocket_assign_schedule(
         hass, connection: ActiveConnection, msg: dict
@@ -777,6 +812,7 @@ async def async_register_websockets(hass, data):
             vol.Required("name"): str,
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def websocket_create_schedule(
         hass, connection: ActiveConnection, msg: dict
@@ -806,6 +842,7 @@ async def async_register_websockets(hass, data):
             vol.Required("schedule_name"): str,
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def websocket_rename_schedule(
         hass, connection: ActiveConnection, msg: dict
@@ -848,6 +885,7 @@ async def async_register_websockets(hass, data):
             vol.Required("schedule_id"): int,
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def websocket_delete_schedule(
         hass, connection: ActiveConnection, msg: dict
@@ -915,6 +953,7 @@ async def async_register_websockets(hass, data):
             vol.Required("schedule"): dict,
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def websocket_save_schedule(
         hass, connection: ActiveConnection, msg: dict
@@ -1085,6 +1124,7 @@ async def async_register_websockets(hass, data):
             vol.Required("to_schedule_id"): int,
         }
     )
+    @websocket_api.require_admin
     @websocket_api.async_response
     async def websocket_copy_schedule(
         hass, connection: ActiveConnection, msg: dict
@@ -1141,6 +1181,7 @@ async def async_register_websockets(hass, data):
             vol.Optional("hub"): str,
         }
     )
+    @_require_hub_read
     @websocket_api.async_response
     async def websocket_get_zigbee_data(
         hass, connection: ActiveConnection, msg: dict
@@ -1163,6 +1204,7 @@ async def async_register_websockets(hass, data):
             vol.Optional("hub"): str,
         }
     )
+    @_require_hub_read
     @websocket_api.async_response
     async def websocket_get_power_notifications(
         hass, connection: ActiveConnection, msg: dict
@@ -1185,6 +1227,7 @@ async def async_register_websockets(hass, data):
             vol.Optional("hub"): str,
         }
     )
+    @_require_hub_read
     @websocket_api.async_response
     async def websocket_get_notifications(
         hass, connection: ActiveConnection, msg: dict
@@ -1461,6 +1504,7 @@ async def async_register_websockets(hass, data):
     async_register_command(hass, websocket_configure_panel)
     async_register_command(hass, websocket_configure_wiser_panel_tabs)
     async_register_command(hass, websocket_import_wiser_panel_config)
+    async_register_command(hass, websocket_get_wiser_panel_config)
     async_register_command(hass, websocket_get_hubs)
     async_register_command(hass, websocket_get_suntimes)
     async_register_command(hass, websocket_get_schedules)

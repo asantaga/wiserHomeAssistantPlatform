@@ -401,10 +401,10 @@
       "message": "Den här Wiser-hubben stöder inte varmvatten."
     },
     "schedule_save_failed": {
-      "message": "Det gick inte att spara schemat {schedule} i {filename}: {error}"
+      "message": "Det gick inte att spara schemat {schedule} i {filename}."
     },
     "schedule_load_failed": {
-      "message": "Det gick inte att läsa in schemat {schedule} från {filename}: {error}"
+      "message": "Det gick inte att läsa in schemat {schedule} från {filename}."
     },
     "schedule_update_failed": {
       "message": "Det gick inte att uppdatera schemat {schedule}: {error}"

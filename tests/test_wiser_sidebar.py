@@ -127,11 +127,14 @@ class WiserSidebarTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(args["frontend_url_path"], "wiser-panel")
         self.assertEqual(args["webcomponent_name"], "wiser-panel")
         self.assertEqual(args["sidebar_icon"], "wiser:wiser")
+        self.assertEqual(set(args["config"]), {"config_id"})
+        self.assertFalse(args.get("require_admin", False))
+        state = self.hass.data[self.sidebar.PANEL_STATE]
         self.assertEqual(
-            [panel["id"] for panel in args["config"]["panels"]],
+            [panel["id"] for panel in state["panels"]],
             ["schedule", "zigbee", "rooms"],
         )
-        schedule, zigbee, rooms = args["config"]["panels"]
+        schedule, zigbee, rooms = state["panels"]
         self.assertEqual(schedule["default_title"], "Schedules")
         self.assertEqual(rooms["default_title"], "Rooms")
         self.assertEqual(schedule["config"]["hubs"], ["hub-one", "hub-two"])
@@ -164,6 +167,10 @@ class WiserSidebarTest(unittest.IsolatedAsyncioTestCase):
         updated = self.frontend.async_register_built_in_panel.call_args.kwargs
         self.assertEqual(updated["frontend_url_path"], registered["frontend_url_path"])
         self.assertTrue(updated["update"])
+        self.assertNotEqual(
+            updated["config"]["config_id"], registered["config"]["config_id"]
+        )
+        self.assertNotIn("panels", updated["config"])
         self.assertEqual(
             updated["config"]["_panel_custom"]["module_url"], registered["module_url"]
         )
@@ -187,7 +194,7 @@ class WiserSidebarTest(unittest.IsolatedAsyncioTestCase):
         )
         await self.sidebar.async_update_wiser_panel(self.hass)
 
-        panels = self.custom.async_register_panel.call_args.kwargs["config"]["panels"]
+        panels = self.hass.data[self.sidebar.PANEL_STATE]["panels"]
         self.assertEqual(panels[0]["default_title"], "Rooms")
         self.assertEqual(
             [(panel["id"], panel["title"]) for panel in panels],
@@ -226,7 +233,7 @@ class WiserSidebarTest(unittest.IsolatedAsyncioTestCase):
 
         await self.sidebar.async_update_wiser_panel(self.hass)
 
-        panels = self.custom.async_register_panel.call_args.kwargs["config"]["panels"]
+        panels = self.hass.data[self.sidebar.PANEL_STATE]["panels"]
         self.assertEqual(panels[0]["default_title"], "Controls")
         self.assertEqual(
             [(panel["id"], panel["title"]) for panel in panels],
@@ -318,7 +325,7 @@ class WiserSidebarTest(unittest.IsolatedAsyncioTestCase):
             'customElements.define("wiser-energy-panel", class extends HTMLElement {})'
         )
         await self.sidebar.async_update_wiser_panel(self.hass)
-        panels = self.custom.async_register_panel.call_args.kwargs["config"]["panels"]
+        panels = self.hass.data[self.sidebar.PANEL_STATE]["panels"]
         self.assertEqual(panels[-1]["id"], "new-registry-id")
         self.assertEqual(panels[-1]["config"]["panel_id"], "new-registry-id")
         self.hass.config_entries.async_update_entry = Mock()

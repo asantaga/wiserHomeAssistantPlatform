@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import math
 from pathlib import Path
+from uuid import uuid4
 
 from homeassistant.components import frontend, panel_custom
 
@@ -154,6 +155,7 @@ async def async_update_wiser_panel(hass):
 
     panels = await _discover_panels(hass, entries)
     panel_path = Path(__file__).parent / PANEL_FILENAME
+    # The built-in shell is unversioned so card_version hashes its contents.
     panel_version = await hass.async_add_executor_job(card_version, panel_path)
     panel_url = f"{URL_BASE}/{PANEL_FILENAME}?v={panel_version}"
     # Include the shell URL so an integration reload refreshes a changed shell bundle.
@@ -166,8 +168,11 @@ async def async_update_wiser_panel(hass):
     if state == hass.data.get(PANEL_STATE):
         return
 
+    # Home Assistant includes this config in its panel list. Fetch the shared
+    # settings through the authenticated Wiser WebSocket command instead.
+    registration = {"config_id": uuid4().hex}
     config = {
-        **state,
+        **registration,
         "_panel_custom": {
             "name": PANEL_COMPONENT,
             "module_url": panel_url,
@@ -193,7 +198,7 @@ async def async_update_wiser_panel(hass):
             sidebar_title="Wiser",
             sidebar_icon="wiser:wiser",
             module_url=panel_url,
-            config=state,
+            config=registration,
         )
     hass.data[PANEL_STATE] = state
 

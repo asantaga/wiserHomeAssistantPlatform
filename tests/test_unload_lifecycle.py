@@ -4,7 +4,7 @@ import ast
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, call
 
 
 INIT_PATH = Path(__file__).parents[1] / "custom_components/wiser/__init__.py"
@@ -23,7 +23,10 @@ def _load_service_helpers(setup_services):
         "DATA": "data",
         "DOMAIN": "wiser",
         "HomeAssistant": object,
-        "WISER_SERVICES": {"FIRST": "first", "SECOND": "second"},
+        "WISER_SERVICES": {
+            "GET_SCHEDULE": "get_schedule",
+            "BOOST_HOTWATER": "boost_hotwater",
+        },
         "async_setup_services": setup_services,
     }
     exec(
@@ -43,25 +46,36 @@ class UnloadLifecycleTest(unittest.IsolatedAsyncioTestCase):
         helpers = _load_service_helpers(setup_services)
         hass = SimpleNamespace(
             data={"wiser": {}},
-            services=SimpleNamespace(async_remove=Mock()),
+            services=SimpleNamespace(
+                has_service=Mock(return_value=True), async_remove=Mock()
+            ),
         )
 
         await helpers["_async_refresh_shared_services"](hass)
 
-        self.assertEqual(hass.services.async_remove.call_count, 2)
+        self.assertEqual(
+            hass.services.async_remove.call_args_list,
+            [call("wiser", "get_schedule"), call("wiser", "boost_hotwater")],
+        )
         setup_services.assert_not_awaited()
 
-    async def test_remaining_hub_becomes_service_owner(self):
+    async def test_remaining_hub_rebinds_services_and_skips_unregistered_boost(self):
         setup_services = AsyncMock()
         helpers = _load_service_helpers(setup_services)
         remaining = _coordinator(hotwater=False)
         hass = SimpleNamespace(
             data={"wiser": {"remaining": {"data": remaining}}},
-            services=SimpleNamespace(async_remove=Mock()),
+            services=SimpleNamespace(
+                has_service=Mock(
+                    side_effect=lambda domain, service: service == "get_schedule"
+                ),
+                async_remove=Mock(),
+            ),
         )
 
         await helpers["_async_refresh_shared_services"](hass)
 
+        hass.services.async_remove.assert_called_once_with("wiser", "get_schedule")
         setup_services.assert_awaited_once_with(hass, remaining)
 
     async def test_hot_water_hub_owns_services_when_several_remain(self):
@@ -76,7 +90,9 @@ class UnloadLifecycleTest(unittest.IsolatedAsyncioTestCase):
                     "hot_water": {"data": hot_water},
                 }
             },
-            services=SimpleNamespace(async_remove=Mock()),
+            services=SimpleNamespace(
+                has_service=Mock(return_value=True), async_remove=Mock()
+            ),
         )
 
         await helpers["_async_refresh_shared_services"](hass)

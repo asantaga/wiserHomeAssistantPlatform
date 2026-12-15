@@ -8,11 +8,18 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Breaking changes
 
+- Schedule file import and export now require administrator access for user calls and use `<config>/wiser/schedules`. Both `wiser` and `wiser/schedules` must be real directories. Move existing schedule files there and update automations with explicit filenames. A relative filename is resolved within the new directory. See [#865](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/865).
+- User calls that modify shared schedules or set OpenTherm parameters now require administrator access. The device-mode and stored-hot-water boost actions check permissions for their targets.
+- Wiser hub, schedule, room, device, Zigbee and notification views require permission to read all entities. The Wiser sidebar loads its shared settings through the same read permissions. Editing panel and notification settings requires administrator access.
 - **Climate `preset_mode` values now use stable translation keys.** For heating and the optional stored-hot-water climate entity, update templates and conditions comparing `Away Mode` → `away`, `Boost` / `Boost 42m` → `boost`, `Comfort` → `comfort`, `EcoIQ` → `eco`, `Away Boost` → `away_boost`, `Away Override` → `away_override`, `Override` → `override`, and `Passive` → `passive`. The empty preset value becomes `none`. Read `boost_time_remaining` for the remaining duration; this existing climate attribute remains **in minutes**. HVAC states and entity IDs are unchanged.
 - **Stored-hot-water climate preset actions use lowercase keys.** Update comparisons against its `preset_modes` list and saved preset selections: `Advance Schedule` → `advance_schedule`, `Cancel Overrides` → `cancel_overrides`, and `Boost 30m` / `Boost 1h` / `Boost 2h` / `Boost 3h` → `boost_30m` / `boost_1h` / `boost_2h` / `boost_3h`. Existing service calls using the legacy English action names remain accepted.
 
 ### Fixed
 
+- Skip unregistered Wiser actions during hub unload to avoid warnings on systems without stored hot water.
+- Keep OpenTherm hot-water temperature and mode controls available to users with permission to control the water-heater entity.
+- Redact Wiser labels and registry identifiers from downloaded diagnostics without modifying live hub data.
+- Verify a published SHA-256 digest before installing or packaging downloaded Wiser cards.
 - Use native Home Assistant translations for hot-water operation-mode and preset feature names in native tile and Controls editors, with an OpenTherm prefix to distinguish them from built-in features.
 - Translate every supported heating and stored-hot-water control source in native entity details across all supported languages, retaining existing raw values and older hub aliases.
 - Let native Home Assistant cards translate finite climate preset states, keeping only Wiser-specific status translations in the integration. Restore schedule resume controls with normalized preset actions while retaining compatibility with older integration versions and HA 2026.7.

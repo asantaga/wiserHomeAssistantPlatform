@@ -401,10 +401,10 @@
       "message": "Dieser Wiser-Hub unterstützt kein Warmwasser."
     },
     "schedule_save_failed": {
-      "message": "Der Zeitplan {schedule} konnte nicht in {filename} gespeichert werden: {error}"
+      "message": "Der Zeitplan {schedule} konnte nicht in {filename} gespeichert werden."
     },
     "schedule_load_failed": {
-      "message": "Der Zeitplan {schedule} konnte nicht aus {filename} geladen werden: {error}"
+      "message": "Der Zeitplan {schedule} konnte nicht aus {filename} geladen werden."
     },
     "schedule_update_failed": {
       "message": "Der Zeitplan {schedule} konnte nicht aktualisiert werden: {error}"

@@ -401,10 +401,10 @@
       "message": "Este hub Wiser no admite agua caliente."
     },
     "schedule_save_failed": {
-      "message": "No se puede guardar el programa {schedule} en {filename}: {error}"
+      "message": "No se puede guardar el programa {schedule} en {filename}."
     },
     "schedule_load_failed": {
-      "message": "No se puede cargar el programa {schedule} desde {filename}: {error}"
+      "message": "No se puede cargar el programa {schedule} desde {filename}."
     },
     "schedule_update_failed": {
       "message": "No se puede actualizar el programa {schedule}: {error}"
