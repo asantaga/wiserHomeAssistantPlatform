@@ -381,6 +381,45 @@
     },
     "opentherm_notification_title": {
       "message": "Wiser OpenTherm-kommando"
+    },
+    "device_update_rejected": {
+      "message": "Wiser-hubben afviste ændringen."
+    },
+    "power_on_level_integer_required": {
+      "message": "Lysstyrken ved tænding skal være et helt tal mellem 0 og 100."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Perioder med temperaturbegrænsning kræver ekstern rumstyring for alle tildelte rum."
+    },
+    "card_release_unavailable": {
+      "message": "Ingen verificeret version af Wiser-kortet er tilgængelig."
+    },
+    "card_install_failed": {
+      "message": "Opdateringen af Wiser-kortet kunne ikke installeres: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Denne Wiser-hub understøtter ikke varmt vand."
+    },
+    "schedule_save_failed": {
+      "message": "Tidsplanen {schedule} kunne ikke gemmes i {filename}: {error}"
+    },
+    "schedule_load_failed": {
+      "message": "Tidsplanen {schedule} kunne ikke indlæses fra {filename}: {error}"
+    },
+    "schedule_update_failed": {
+      "message": "Tidsplanen {schedule} kunne ikke opdateres: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "Wiser kunne ikke fuldføre anmodningen."
+    },
+    "schedule_invalid": {
+      "message": "Wiser-tidsplanen er ugyldig. Kontrollér dage, tidspunkter, temperaturer og forudindstillinger."
+    },
+    "panel_configuration_invalid": {
+      "message": "Konfigurationen af Wiser-panelet er ugyldig."
+    },
+    "notification_refresh_failed": {
+      "message": "Wiser accepterede ændringen, men den opdaterede tilstand kunne ikke læses."
     }
   },
   "entity": {
@@ -395,7 +434,11 @@
               "boost_30m": "Boost 30 min.",
               "boost_1h": "Boost 1 t.",
               "boost_2h": "Boost 2 t.",
-              "boost_3h": "Boost 3 t."
+              "boost_3h": "Boost 3 t.",
+              "away_boost": "Boost i fraværstilstand",
+              "away_override": "Tilsidesættelse i fraværstilstand",
+              "override": "Tilsidesættelse",
+              "passive": "Passiv tilstand"
             }
           },
           "percentage_demand": {
@@ -596,7 +639,14 @@
               "from_override": "Overstyring",
               "from_boost": "Boost",
               "from_away_mode": "Ude-tilstand",
-              "boost": "Boost"
+              "boost": "Boost",
+              "from_manual_mode": "Manuel styring",
+              "from_manual_override": "Overstyring",
+              "from_boost_during_away": "Boost i fraværstilstand",
+              "from_manual_override_during_away": "Tilsidesættelse i fraværstilstand",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komforttilstand",
+              "from_no_control": "Ingen styring"
             }
           },
           "temperature_control": {
@@ -672,7 +722,16 @@
               "schedule": "Tidsplan",
               "boost": "Boost",
               "override": "Tilsidesættelse",
-              "away_mode": "Udetilstand"
+              "away_mode": "Udetilstand",
+              "from_boost": "Boost",
+              "from_away_mode": "Ude-tilstand",
+              "from_manual_mode": "Manuel styring",
+              "from_manual_override": "Overstyring",
+              "from_boost_during_away": "Boost i fraværstilstand",
+              "from_manual_override_during_away": "Tilsidesættelse i fraværstilstand",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komforttilstand",
+              "from_no_control": "Ingen styring"
             }
           },
           "away_mode_supressed": {
@@ -686,6 +745,29 @@
           },
           "wiser_hot_water": {
             "name": "Wiser-varmtvandsstyring"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Fremryk tidsplan",
+              "cancel_overrides": "Annuller tilsidesættelser",
+              "boost_30m": "Boost 30 min.",
+              "boost_1h": "Boost 1 t.",
+              "boost_2h": "Boost 2 t.",
+              "boost_3h": "Boost 3 t.",
+              "away_boost": "Boost i fraværstilstand",
+              "away_override": "Tilsidesættelse i fraværstilstand",
+              "override": "Tilsidesættelse"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Fremryk tidsplan",
+              "cancel_overrides": "Annuller tilsidesættelser",
+              "boost_30m": "Boost 30 min.",
+              "boost_1h": "Boost 1 t.",
+              "boost_2h": "Boost 2 t.",
+              "boost_3h": "Boost 3 t."
+            }
           }
         }
       }
@@ -2593,5 +2675,37 @@
       "target_temperature_increased": "Måltemperaturen for {entity_name} er hævet",
       "target_temperature_decreased": "Måltemperaturen for {entity_name} er sænket"
     }
+  },
+  "common": {
+    "boost_mode_help": "Vælg en fast stigning i måltemperaturen, eller beregn den ud fra det målte temperaturunderskud.",
+    "boost_fixed_boost_help": "Hæver Wisers måltemperatur med denne værdi, når reguleringen anmoder om varme.",
+    "boost_proportional_multiplier_help": "Ganger forskellen mellem den planlagte måltemperatur og den målte temperatur.",
+    "boost_maximum_boost_help": "Begrænser stigningen i måltemperaturen beregnet af den proportionale regulering.",
+    "boost_proportional": "Proportional med temperaturunderskuddet",
+    "failure_notifications": "Fejlmeddelelser",
+    "mobile_notification": "Mobilmeddelelse",
+    "preset_name_duplicate": "Navne på forudindstillinger skal være entydige.",
+    "preset_name_reserved": "Off, Manual, Auto og Custom er reserverede navne. Vælg et andet navn til forudindstillingen.",
+    "panel_import_title": "Importér panelkonfiguration",
+    "panel_restore_layout": "Gendan panelernes rækkefølge og titler",
+    "panel_import_selected": "Importér valgte",
+    "panel_export_too_large": "Wiser-panelkonfigurationen overskrider importgrænsen på 2 MiB og kan ikke eksporteres.",
+    "panel_file_too_large": "Wiser-panelkonfigurationsfilen er for stor.",
+    "panel_file_invalid": "Denne Wiser-panelkonfigurationsfil understøttes ikke.",
+    "panel_file_read_error": "Wiser-panelkonfigurationsfilen kunne ikke læses.",
+    "panel_import_summary": "{available} af {total} gemte paneler kan importeres.",
+    "panel_saved_invalid": "Den gemte konfiguration for panelet {panel} er ugyldig.",
+    "panel_hubs_skipped": "Indstillinger for utilgængelige hubs blev sprunget over: {hubs}.",
+    "panel_nothing_restorable": "Ingen valgte panelindstillinger eller noget layout kan gendannes.",
+    "panel_select_restore": "Vælg mindst ét panel, eller gendan panellayoutet.",
+    "panel_imported": "Importerede Wiser-panelkonfigurationer: {count}.",
+    "panel_layout_restored": "Wiser-panellayoutet er gendannet.",
+    "panel_import_error": "Panelkonfigurationen kunne ikke importeres.",
+    "panel_tabs_save_error": "Wiser-panelfanernes layout kunne ikke gemmes.",
+    "panel_empty": "Ingen Wiser-paneler er tilgængelige.",
+    "panel_load_error": "{panel} kunne ikke indlæses.",
+    "climate_inline_layout_description": "Bruger den tilgængelige bredde dynamisk og ombryder efter behov",
+    "climate_target_temperature_missing": "Dette Wiser-rum stiller ikke en måltemperatur til rådighed.",
+    "climate_control_load_failed": "Wiser-klimastyringen kunne ikke indlæses."
   }
 }

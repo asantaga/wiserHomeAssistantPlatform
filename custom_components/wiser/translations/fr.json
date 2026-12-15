@@ -381,6 +381,45 @@
     },
     "opentherm_notification_title": {
       "message": "Commande OpenTherm Wiser"
+    },
+    "device_update_rejected": {
+      "message": "Le hub Wiser a refusé la modification."
+    },
+    "power_on_level_integer_required": {
+      "message": "Le niveau à l’allumage doit être un nombre entier compris entre 0 et 100."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Les périodes de limitation de température nécessitent le contrôle externe pour chaque pièce associée."
+    },
+    "card_release_unavailable": {
+      "message": "Aucune version vérifiée de la carte Wiser n’est disponible."
+    },
+    "card_install_failed": {
+      "message": "Impossible d’installer la mise à jour de la carte Wiser : {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Ce hub Wiser ne prend pas en charge l’eau chaude."
+    },
+    "schedule_save_failed": {
+      "message": "Impossible d’enregistrer le programme {schedule} dans {filename} : {error}"
+    },
+    "schedule_load_failed": {
+      "message": "Impossible de charger le programme {schedule} depuis {filename} : {error}"
+    },
+    "schedule_update_failed": {
+      "message": "Impossible de mettre à jour le programme {schedule} : {error}"
+    },
+    "websocket_request_failed": {
+      "message": "Wiser n’a pas pu exécuter la demande."
+    },
+    "schedule_invalid": {
+      "message": "Le programme Wiser n’est pas valide. Vérifiez les jours, les heures, les températures et les préréglages."
+    },
+    "panel_configuration_invalid": {
+      "message": "La configuration du panneau Wiser n’est pas valide."
+    },
+    "notification_refresh_failed": {
+      "message": "Wiser a accepté la modification, mais le nouvel état n’a pas pu être lu."
     }
   },
   "entity": {
@@ -395,7 +434,11 @@
               "boost_30m": "Marche forcée 30 min",
               "boost_1h": "Marche forcée 1 h",
               "boost_2h": "Marche forcée 2 h",
-              "boost_3h": "Marche forcée 3 h"
+              "boost_3h": "Marche forcée 3 h",
+              "away_boost": "Marche forcée en mode absence",
+              "away_override": "Dérogation en mode absence",
+              "override": "Dérogation",
+              "passive": "Mode passif"
             }
           },
           "percentage_demand": {
@@ -596,7 +639,14 @@
               "from_override": "Dérogation",
               "from_boost": "Marche forcée",
               "from_away_mode": "Mode absent",
-              "boost": "Marche forcée"
+              "boost": "Marche forcée",
+              "from_manual_mode": "Commande manuelle",
+              "from_manual_override": "Dérogation",
+              "from_boost_during_away": "Marche forcée en mode absence",
+              "from_manual_override_during_away": "Dérogation en mode absence",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Mode confort",
+              "from_no_control": "Aucune commande"
             }
           },
           "temperature_control": {
@@ -672,7 +722,16 @@
               "schedule": "Programme",
               "boost": "Marche forcée",
               "override": "Dérogation",
-              "away_mode": "Mode absence"
+              "away_mode": "Mode absence",
+              "from_boost": "Marche forcée",
+              "from_away_mode": "Mode absent",
+              "from_manual_mode": "Commande manuelle",
+              "from_manual_override": "Dérogation",
+              "from_boost_during_away": "Marche forcée en mode absence",
+              "from_manual_override_during_away": "Dérogation en mode absence",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Mode confort",
+              "from_no_control": "Aucune commande"
             }
           },
           "away_mode_supressed": {
@@ -686,6 +745,29 @@
           },
           "wiser_hot_water": {
             "name": "Commandes d’eau chaude Wiser"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Avancer le programme",
+              "cancel_overrides": "Annuler les dérogations",
+              "boost_30m": "Marche forcée 30 min",
+              "boost_1h": "Marche forcée 1 h",
+              "boost_2h": "Marche forcée 2 h",
+              "boost_3h": "Marche forcée 3 h",
+              "away_boost": "Marche forcée en mode absence",
+              "away_override": "Dérogation en mode absence",
+              "override": "Dérogation"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Avancer le programme",
+              "cancel_overrides": "Annuler les dérogations",
+              "boost_30m": "Marche forcée 30 min",
+              "boost_1h": "Marche forcée 1 h",
+              "boost_2h": "Marche forcée 2 h",
+              "boost_3h": "Marche forcée 3 h"
+            }
           }
         }
       }
@@ -2593,5 +2675,37 @@
       "target_temperature_increased": "La température cible de {entity_name} augmente",
       "target_temperature_decreased": "La température cible de {entity_name} diminue"
     }
+  },
+  "common": {
+    "boost_mode_help": "Choisissez une augmentation fixe de la consigne ou calculez-la à partir de l’écart de température mesuré.",
+    "boost_fixed_boost_help": "Augmente la consigne Wiser de cette valeur lorsque la régulation demande du chauffage.",
+    "boost_proportional_multiplier_help": "Multiplie l’écart entre la consigne programmée et la température mesurée.",
+    "boost_maximum_boost_help": "Limite l’augmentation de la consigne calculée par la régulation proportionnelle.",
+    "boost_proportional": "Proportionnelle à l’écart de température",
+    "failure_notifications": "Notifications d’échec",
+    "mobile_notification": "Notification mobile",
+    "preset_name_duplicate": "Les noms des préréglages doivent être uniques.",
+    "preset_name_reserved": "Off, Manual, Auto et Custom sont des noms réservés. Choisissez un autre nom de préréglage.",
+    "panel_import_title": "Importer la configuration des panneaux",
+    "panel_restore_layout": "Restaurer l’ordre et les titres des panneaux",
+    "panel_import_selected": "Importer la sélection",
+    "panel_export_too_large": "La configuration des panneaux Wiser dépasse la limite d’importation de 2 Mio et ne peut pas être exportée.",
+    "panel_file_too_large": "Le fichier de configuration des panneaux Wiser est trop volumineux.",
+    "panel_file_invalid": "Ce fichier de configuration des panneaux Wiser n’est pas pris en charge.",
+    "panel_file_read_error": "Impossible de lire le fichier de configuration des panneaux Wiser.",
+    "panel_import_summary": "{available} panneaux enregistrés sur {total} peuvent être importés.",
+    "panel_saved_invalid": "La configuration enregistrée du panneau {panel} est invalide.",
+    "panel_hubs_skipped": "Les paramètres des hubs indisponibles ont été ignorés : {hubs}.",
+    "panel_nothing_restorable": "Aucun paramètre ni agencement de panneau sélectionné ne peut être restauré.",
+    "panel_select_restore": "Sélectionnez au moins un panneau ou restaurez l’agencement des panneaux.",
+    "panel_imported": "Configurations de panneaux Wiser importées : {count}.",
+    "panel_layout_restored": "L’agencement des panneaux Wiser a été restauré.",
+    "panel_import_error": "Impossible d’importer la configuration des panneaux.",
+    "panel_tabs_save_error": "Impossible d’enregistrer l’agencement des onglets des panneaux Wiser.",
+    "panel_empty": "Aucun panneau Wiser n’est disponible.",
+    "panel_load_error": "Impossible de charger {panel}.",
+    "climate_inline_layout_description": "Utilise dynamiquement la largeur disponible et passe à la ligne si nécessaire",
+    "climate_target_temperature_missing": "Cette pièce Wiser ne fournit pas de température de consigne.",
+    "climate_control_load_failed": "Impossible de charger la commande de chauffage Wiser."
   }
 }

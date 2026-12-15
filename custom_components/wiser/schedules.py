@@ -2,10 +2,11 @@ import logging
 from typing import Union
 
 from aioWiserHeatAPI.const import WiserScheduleTypeEnum
-from aioWiserHeatAPI.wiserhub import WiserScheduleError
 
 from homeassistant.core import callback
 from homeassistant.exceptions import HomeAssistantError
+
+from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -56,10 +57,19 @@ class WiserScheduleEntity:
                 await self.schedule.save_schedule_to_yaml_file(filename)
             else:
                 _LOGGER.error(f"No schedule exists for {self.name}")
+        except HomeAssistantError:
+            # Preserve an existing HA error and its translation metadata.
+            raise
         except Exception as ex:
             raise HomeAssistantError(
-                f"Error saving {self.schedule.name} schedule to file {filename}. {ex}"
-            )
+                translation_domain=DOMAIN,
+                translation_key="schedule_save_failed",  # Could not save the schedule to a file.
+                translation_placeholders={
+                    "schedule": self.schedule.name,
+                    "filename": filename,
+                    "error": str(ex),
+                },
+            ) from ex
 
     @callback
     async def set_schedule(self, filename: str) -> None:
@@ -72,12 +82,19 @@ class WiserScheduleEntity:
                     self.schedule, self.schedule.set_schedule_from_yaml_file, filename
                 )
                 await self.data.async_refresh()
-        except WiserScheduleError as ex:
-            raise HomeAssistantError(ex)
+        except HomeAssistantError:
+            # Preserve an existing HA error and its translation metadata.
+            raise
         except Exception as ex:
             raise HomeAssistantError(
-                f"Error setting {self.schedule.name} schedule from file {filename}. {ex}"
-            )
+                translation_domain=DOMAIN,
+                translation_key="schedule_load_failed",  # Could not load the schedule from a file.
+                translation_placeholders={
+                    "schedule": self.schedule.name,
+                    "filename": filename,
+                    "error": str(ex),
+                },
+            ) from ex
 
     @callback
     async def set_schedule_from_data(self, schedule: str) -> None:
@@ -90,12 +107,18 @@ class WiserScheduleEntity:
                     self.schedule, self.schedule.set_schedule_from_yaml_data, schedule
                 )
                 await self.data.async_refresh()
-        except WiserScheduleError as ex:
-            raise HomeAssistantError(ex)
+        except HomeAssistantError:
+            # Preserve an existing HA error and its translation metadata.
+            raise
         except Exception as ex:
             raise HomeAssistantError(
-                f"Error setting {self.schedule.name} schedule from data.\n{schedule}. {ex}"
-            )
+                translation_domain=DOMAIN,
+                translation_key="schedule_update_failed",  # Could not apply the supplied schedule data.
+                translation_placeholders={
+                    "schedule": self.schedule.name,
+                    "error": str(ex),
+                },
+            ) from ex
 
     @callback
     async def assign_schedule_to_another_entity(self, to_entity) -> None:
@@ -218,6 +241,7 @@ class WiserScheduleEntity:
                         f"Error assigning schedule to {self.name}. {schedule_type.value} schedule with {schedule_identifier} does not exist"  # noqa: E501
                     )
         except HomeAssistantError:
+            # Preserve an existing HA error and its translation metadata.
             raise
         except Exception as ex:  # pylint: disable=broad-exception-caught
             _LOGGER.error(

@@ -364,9 +364,22 @@ class _WiserSmartPlugSelect(WiserSelectEntity):
         """Send the API value, accepting legacy raw service-call options."""
         value = self._option_values.get(option, option)
         if value not in self._option_values.values() or value not in self._options:
-            raise HomeAssistantError(f"Unsupported smart-plug option: {option}")
+            # Unsupported option: HA supplies its native select validation message.
+            raise HomeAssistantError(
+                translation_domain="select",
+                translation_key="not_valid_option",
+                translation_placeholders={
+                    "option": str(option),
+                    "entity_id": str(getattr(self, "entity_id", "")),
+                    "options": ", ".join(self.options),
+                },
+            )
         if await getattr(self._device, self._setter)(value) is False:
-            raise HomeAssistantError("The Wiser hub rejected the smart-plug update.")
+            # The Wiser hub rejected the device update; do not report success.
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="device_update_rejected",
+            )
         await self.async_force_update()
 
 
@@ -438,10 +451,21 @@ class _WiserTranslatedLightSelect(WiserSelectEntity):
         """Send the API value, accepting legacy raw values from service calls."""
         value = self._option_values.get(option, option)
         if value not in self._option_values.values() or value not in self._options:
-            raise HomeAssistantError(f"Unsupported light configuration option: {option}")
-        if await getattr(self._device, self._setter)(value) is False:
+            # Unsupported option: HA supplies its native select validation message.
             raise HomeAssistantError(
-                "The Wiser hub rejected the light configuration update."
+                translation_domain="select",
+                translation_key="not_valid_option",
+                translation_placeholders={
+                    "option": str(option),
+                    "entity_id": str(getattr(self, "entity_id", "")),
+                    "options": ", ".join(self.options),
+                },
+            )
+        if await getattr(self._device, self._setter)(value) is False:
+            # The Wiser hub rejected the device update; do not report success.
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="device_update_rejected",
             )
         await self.async_force_update()
 
@@ -696,7 +720,20 @@ class WiserHeatingActuatorOutputTypeSelect(WiserSelectEntity):
         """Set the output type, also accepting the original API option values."""
         value = self._option_values.get(option, option)
         if value not in self._option_values.values() or value not in self._options:
-            raise HomeAssistantError(f"Unsupported heating-actuator output type: {option}")
+            # Unsupported option: HA supplies its native select validation message.
+            raise HomeAssistantError(
+                translation_domain="select",
+                translation_key="not_valid_option",
+                translation_placeholders={
+                    "option": str(option),
+                    "entity_id": str(getattr(self, "entity_id", "")),
+                    "options": ", ".join(self.options),
+                },
+            )
         if await self._device.set_output_type(value) is False:
-            raise HomeAssistantError("The Wiser hub rejected the output-type update.")
+            # The Wiser hub rejected the heating-actuator output-type update.
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="device_update_rejected",
+            )
         await self.async_force_update()

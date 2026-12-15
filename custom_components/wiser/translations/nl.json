@@ -381,6 +381,45 @@
     },
     "opentherm_notification_title": {
       "message": "Wiser OpenTherm-opdracht"
+    },
+    "device_update_rejected": {
+      "message": "De Wiser-hub heeft de wijziging geweigerd."
+    },
+    "power_on_level_integer_required": {
+      "message": "De helderheid bij inschakelen moet een geheel getal tussen 0 en 100 zijn."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Periodes met temperatuurbegrenzing vereisen externe kamerregeling voor elke toegewezen kamer."
+    },
+    "card_release_unavailable": {
+      "message": "Er is geen geverifieerde versie van de Wiser-kaart beschikbaar."
+    },
+    "card_install_failed": {
+      "message": "De update van de Wiser-kaart kan niet worden geïnstalleerd: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Deze Wiser-hub ondersteunt geen warm water."
+    },
+    "schedule_save_failed": {
+      "message": "Schema {schedule} kan niet worden opgeslagen in {filename}: {error}"
+    },
+    "schedule_load_failed": {
+      "message": "Schema {schedule} kan niet worden geladen uit {filename}: {error}"
+    },
+    "schedule_update_failed": {
+      "message": "Schema {schedule} kan niet worden bijgewerkt: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "Wiser kon het verzoek niet voltooien."
+    },
+    "schedule_invalid": {
+      "message": "Het Wiser-schema is ongeldig. Controleer de dagen, tijden, temperaturen en voorinstellingen."
+    },
+    "panel_configuration_invalid": {
+      "message": "De configuratie van het Wiser-paneel is ongeldig."
+    },
+    "notification_refresh_failed": {
+      "message": "Wiser heeft de wijziging geaccepteerd, maar de bijgewerkte status kon niet worden gelezen."
     }
   },
   "entity": {
@@ -395,7 +434,11 @@
               "boost_30m": "Boost 30 min",
               "boost_1h": "Boost 1 uur",
               "boost_2h": "Boost 2 uur",
-              "boost_3h": "Boost 3 uur"
+              "boost_3h": "Boost 3 uur",
+              "away_boost": "Boost in afwezigheidsmodus",
+              "away_override": "Tijdelijke aanpassing in afwezigheidsmodus",
+              "override": "Tijdelijke wijziging",
+              "passive": "Passieve modus"
             }
           },
           "percentage_demand": {
@@ -596,7 +639,14 @@
               "from_override": "Tijdelijke override",
               "from_boost": "Boost",
               "from_away_mode": "Niet thuis mode",
-              "boost": "Boost"
+              "boost": "Boost",
+              "from_manual_mode": "Handmatige bediening",
+              "from_manual_override": "Tijdelijke override",
+              "from_boost_during_away": "Boost in afwezigheidsmodus",
+              "from_manual_override_during_away": "Tijdelijke aanpassing in afwezigheidsmodus",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Comfort-modus",
+              "from_no_control": "Geen aansturing"
             }
           },
           "temperature_control": {
@@ -672,7 +722,16 @@
               "schedule": "Planning",
               "boost": "Boost",
               "override": "Tijdelijke wijziging",
-              "away_mode": "Afwezigheidsmodus"
+              "away_mode": "Afwezigheidsmodus",
+              "from_boost": "Boost",
+              "from_away_mode": "Niet thuis mode",
+              "from_manual_mode": "Handmatige bediening",
+              "from_manual_override": "Tijdelijke override",
+              "from_boost_during_away": "Boost in afwezigheidsmodus",
+              "from_manual_override_during_away": "Tijdelijke aanpassing in afwezigheidsmodus",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Comfort-modus",
+              "from_no_control": "Geen aansturing"
             }
           },
           "away_mode_supressed": {
@@ -686,6 +745,29 @@
           },
           "wiser_hot_water": {
             "name": "Wiser-warmwaterregeling"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Schema vervroegen",
+              "cancel_overrides": "Overschrijvingen annuleren",
+              "boost_30m": "Boost 30 min",
+              "boost_1h": "Boost 1 uur",
+              "boost_2h": "Boost 2 uur",
+              "boost_3h": "Boost 3 uur",
+              "away_boost": "Boost in afwezigheidsmodus",
+              "away_override": "Tijdelijke aanpassing in afwezigheidsmodus",
+              "override": "Tijdelijke wijziging"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Schema vervroegen",
+              "cancel_overrides": "Overschrijvingen annuleren",
+              "boost_30m": "Boost 30 min",
+              "boost_1h": "Boost 1 uur",
+              "boost_2h": "Boost 2 uur",
+              "boost_3h": "Boost 3 uur"
+            }
           }
         }
       }
@@ -2593,5 +2675,37 @@
       "target_temperature_increased": "Doeltemperatuur van {entity_name} verhoogd",
       "target_temperature_decreased": "Doeltemperatuur van {entity_name} verlaagd"
     }
+  },
+  "common": {
+    "boost_mode_help": "Kies een vaste verhoging van de doeltemperatuur of bereken deze uit het gemeten temperatuurtekort.",
+    "boost_fixed_boost_help": "Verhoogt de Wiser-doeltemperatuur met deze waarde wanneer de regeling warmte vraagt.",
+    "boost_proportional_multiplier_help": "Vermenigvuldigt het verschil tussen de geplande doeltemperatuur en de gemeten temperatuur.",
+    "boost_maximum_boost_help": "Begrenst de verhoging van de doeltemperatuur die de proportionele regeling berekent.",
+    "boost_proportional": "Evenredig met het temperatuurtekort",
+    "failure_notifications": "Foutmeldingen",
+    "mobile_notification": "Mobiele melding",
+    "preset_name_duplicate": "Namen van voorinstellingen moeten uniek zijn.",
+    "preset_name_reserved": "Off, Manual, Auto en Custom zijn gereserveerde namen. Kies een andere naam voor de voorinstelling.",
+    "panel_import_title": "Paneelconfiguratie importeren",
+    "panel_restore_layout": "Volgorde en titels van panelen herstellen",
+    "panel_import_selected": "Selectie importeren",
+    "panel_export_too_large": "De Wiser-paneelconfiguratie overschrijdt de importlimiet van 2 MiB en kan niet worden geëxporteerd.",
+    "panel_file_too_large": "Het Wiser-paneelconfiguratiebestand is te groot.",
+    "panel_file_invalid": "Dit Wiser-paneelconfiguratiebestand wordt niet ondersteund.",
+    "panel_file_read_error": "Het Wiser-paneelconfiguratiebestand kan niet worden gelezen.",
+    "panel_import_summary": "{available} van de {total} opgeslagen panelen kunnen worden geïmporteerd.",
+    "panel_saved_invalid": "De opgeslagen configuratie van paneel {panel} is ongeldig.",
+    "panel_hubs_skipped": "Instellingen voor niet-beschikbare hubs zijn overgeslagen: {hubs}.",
+    "panel_nothing_restorable": "De geselecteerde paneelinstellingen en indeling kunnen niet worden hersteld.",
+    "panel_select_restore": "Selecteer ten minste één paneel of herstel de paneelindeling.",
+    "panel_imported": "Geïmporteerde Wiser-paneelconfiguraties: {count}.",
+    "panel_layout_restored": "De Wiser-paneelindeling is hersteld.",
+    "panel_import_error": "De paneelconfiguratie kan niet worden geïmporteerd.",
+    "panel_tabs_save_error": "De indeling van de Wiser-paneeltabbladen kan niet worden opgeslagen.",
+    "panel_empty": "Er zijn geen Wiser-panelen beschikbaar.",
+    "panel_load_error": "{panel} kan niet worden geladen.",
+    "climate_inline_layout_description": "Gebruikt de beschikbare breedte dynamisch en loopt zo nodig door op een nieuwe regel",
+    "climate_target_temperature_missing": "Deze Wiser-kamer biedt geen doeltemperatuur.",
+    "climate_control_load_failed": "De Wiser-klimaatregeling kan niet worden geladen."
   }
 }

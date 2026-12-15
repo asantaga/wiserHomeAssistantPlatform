@@ -1705,7 +1705,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn('...(!fixed', frontend_source)
         self.assertIn('this._form.computeHelper', frontend_source)
         self.assertIn(
-            "Multiplies the difference between the scheduled target",
+            'settingsText(this, "boost_proportional_multiplier_help")',
             frontend_source,
         )
 

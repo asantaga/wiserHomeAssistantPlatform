@@ -381,6 +381,45 @@
     },
     "opentherm_notification_title": {
       "message": "Wiser OpenTherm-kommando"
+    },
+    "device_update_rejected": {
+      "message": "Wiser-hubben avvisade ändringen."
+    },
+    "power_on_level_integer_required": {
+      "message": "Ljusstyrkan vid påslagning måste vara ett heltal mellan 0 och 100."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Perioder med temperaturbegränsning kräver extern rumsstyrning för alla tilldelade rum."
+    },
+    "card_release_unavailable": {
+      "message": "Ingen verifierad version av Wiser-kortet är tillgänglig."
+    },
+    "card_install_failed": {
+      "message": "Det gick inte att installera uppdateringen av Wiser-kortet: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Den här Wiser-hubben stöder inte varmvatten."
+    },
+    "schedule_save_failed": {
+      "message": "Det gick inte att spara schemat {schedule} i {filename}: {error}"
+    },
+    "schedule_load_failed": {
+      "message": "Det gick inte att läsa in schemat {schedule} från {filename}: {error}"
+    },
+    "schedule_update_failed": {
+      "message": "Det gick inte att uppdatera schemat {schedule}: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "Wiser kunde inte slutföra begäran."
+    },
+    "schedule_invalid": {
+      "message": "Wiser-schemat är ogiltigt. Kontrollera dagar, tider, temperaturer och förinställningar."
+    },
+    "panel_configuration_invalid": {
+      "message": "Konfigurationen av Wiser-panelen är ogiltig."
+    },
+    "notification_refresh_failed": {
+      "message": "Wiser accepterade ändringen, men det uppdaterade tillståndet kunde inte läsas."
     }
   },
   "entity": {
@@ -395,7 +434,11 @@
               "boost_30m": "Boost 30 min",
               "boost_1h": "Boost 1 tim",
               "boost_2h": "Boost 2 tim",
-              "boost_3h": "Boost 3 tim"
+              "boost_3h": "Boost 3 tim",
+              "away_boost": "Boost i bortaläge",
+              "away_override": "Åsidosättning i bortaläge",
+              "override": "Åsidosättning",
+              "passive": "Passivt läge"
             }
           },
           "percentage_demand": {
@@ -596,7 +639,14 @@
               "from_override": "Åsidosättning",
               "from_boost": "Boost",
               "from_away_mode": "Bortaläge",
-              "boost": "Boost"
+              "boost": "Boost",
+              "from_manual_mode": "Manuell styrning",
+              "from_manual_override": "Åsidosättning",
+              "from_boost_during_away": "Boost i bortaläge",
+              "from_manual_override_during_away": "Åsidosättning i bortaläge",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komfortläge",
+              "from_no_control": "Ingen styrning"
             }
           },
           "temperature_control": {
@@ -672,7 +722,16 @@
               "schedule": "Schema",
               "boost": "Boost",
               "override": "Åsidosättning",
-              "away_mode": "Bortaläge"
+              "away_mode": "Bortaläge",
+              "from_boost": "Boost",
+              "from_away_mode": "Bortaläge",
+              "from_manual_mode": "Manuell styrning",
+              "from_manual_override": "Åsidosättning",
+              "from_boost_during_away": "Boost i bortaläge",
+              "from_manual_override_during_away": "Åsidosättning i bortaläge",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komfortläge",
+              "from_no_control": "Ingen styrning"
             }
           },
           "away_mode_supressed": {
@@ -686,6 +745,29 @@
           },
           "wiser_hot_water": {
             "name": "Wiser-varmvattenstyrning"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Flytta fram schema",
+              "cancel_overrides": "Avbryt åsidosättningar",
+              "boost_30m": "Boost 30 min",
+              "boost_1h": "Boost 1 tim",
+              "boost_2h": "Boost 2 tim",
+              "boost_3h": "Boost 3 tim",
+              "away_boost": "Boost i bortaläge",
+              "away_override": "Åsidosättning i bortaläge",
+              "override": "Åsidosättning"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Flytta fram schema",
+              "cancel_overrides": "Avbryt åsidosättningar",
+              "boost_30m": "Boost 30 min",
+              "boost_1h": "Boost 1 tim",
+              "boost_2h": "Boost 2 tim",
+              "boost_3h": "Boost 3 tim"
+            }
           }
         }
       }
@@ -2593,5 +2675,37 @@
       "target_temperature_increased": "Måltemperaturen för {entity_name} höjdes",
       "target_temperature_decreased": "Måltemperaturen för {entity_name} sänktes"
     }
+  },
+  "common": {
+    "boost_mode_help": "Välj en fast höjning av börvärdet eller beräkna den utifrån det uppmätta temperaturunderskottet.",
+    "boost_fixed_boost_help": "Höjer Wisers börvärde med detta värde när regleringen begär värme.",
+    "boost_proportional_multiplier_help": "Multiplicerar skillnaden mellan det schemalagda börvärdet och den uppmätta temperaturen.",
+    "boost_maximum_boost_help": "Begränsar börvärdeshöjningen som beräknas av den proportionella regleringen.",
+    "boost_proportional": "Proportionell mot temperaturunderskottet",
+    "failure_notifications": "Felmeddelanden",
+    "mobile_notification": "Mobilavisering",
+    "preset_name_duplicate": "Namn på förinställningar måste vara unika.",
+    "preset_name_reserved": "Off, Manual, Auto och Custom är reserverade namn. Välj ett annat namn på förinställningen.",
+    "panel_import_title": "Importera panelkonfiguration",
+    "panel_restore_layout": "Återställ panelernas ordning och titlar",
+    "panel_import_selected": "Importera valda",
+    "panel_export_too_large": "Wiser-panelkonfigurationen överskrider importgränsen på 2 MiB och kan inte exporteras.",
+    "panel_file_too_large": "Wiser-panelkonfigurationsfilen är för stor.",
+    "panel_file_invalid": "Den här Wiser-panelkonfigurationsfilen stöds inte.",
+    "panel_file_read_error": "Det gick inte att läsa Wiser-panelkonfigurationsfilen.",
+    "panel_import_summary": "{available} av {total} sparade paneler kan importeras.",
+    "panel_saved_invalid": "Den sparade konfigurationen för panelen {panel} är ogiltig.",
+    "panel_hubs_skipped": "Inställningar för otillgängliga hubbar hoppades över: {hubs}.",
+    "panel_nothing_restorable": "Inga valda panelinställningar eller någon layout kan återställas.",
+    "panel_select_restore": "Välj minst en panel eller återställ panellayouten.",
+    "panel_imported": "Importerade Wiser-panelkonfigurationer: {count}.",
+    "panel_layout_restored": "Wiser-panellayouten har återställts.",
+    "panel_import_error": "Det gick inte att importera panelkonfigurationen.",
+    "panel_tabs_save_error": "Det gick inte att spara Wiser-panelflikarnas layout.",
+    "panel_empty": "Inga Wiser-paneler är tillgängliga.",
+    "panel_load_error": "Det gick inte att läsa in {panel}.",
+    "climate_inline_layout_description": "Använder tillgänglig bredd dynamiskt och radbryter vid behov",
+    "climate_target_temperature_missing": "Det här Wiser-rummet tillhandahåller ingen måltemperatur.",
+    "climate_control_load_failed": "Det gick inte att läsa in Wiser-klimatstyrningen."
   }
 }

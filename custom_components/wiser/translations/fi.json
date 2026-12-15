@@ -381,6 +381,45 @@
     },
     "opentherm_notification_title": {
       "message": "Wiser OpenTherm -komento"
+    },
+    "device_update_rejected": {
+      "message": "Wiser-keskitin hylkäsi muutoksen."
+    },
+    "power_on_level_integer_required": {
+      "message": "Kirkkauden käynnistettäessä on oltava kokonaisluku väliltä 0–100."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Lämpötilan rajoitusjaksot edellyttävät ulkoista huoneohjausta jokaisessa liitetyssä huoneessa."
+    },
+    "card_release_unavailable": {
+      "message": "Wiser-kortista ei ole saatavilla varmennettua versiota."
+    },
+    "card_install_failed": {
+      "message": "Wiser-kortin päivitystä ei voi asentaa: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Tämä Wiser-keskitin ei tue käyttövettä."
+    },
+    "schedule_save_failed": {
+      "message": "Ajastusta {schedule} ei voi tallentaa tiedostoon {filename}: {error}"
+    },
+    "schedule_load_failed": {
+      "message": "Ajastusta {schedule} ei voi ladata tiedostosta {filename}: {error}"
+    },
+    "schedule_update_failed": {
+      "message": "Ajastusta {schedule} ei voi päivittää: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "Wiser ei voinut suorittaa pyyntöä."
+    },
+    "schedule_invalid": {
+      "message": "Wiser-aikataulu on virheellinen. Tarkista päivät, ajat, lämpötilat ja esiasetukset."
+    },
+    "panel_configuration_invalid": {
+      "message": "Wiser-paneelin määritys on virheellinen."
+    },
+    "notification_refresh_failed": {
+      "message": "Wiser hyväksyi muutoksen, mutta päivitettyä tilaa ei voitu lukea."
     }
   },
   "entity": {
@@ -395,7 +434,11 @@
               "boost_30m": "Tehostus 30 min",
               "boost_1h": "Tehostus 1 h",
               "boost_2h": "Tehostus 2 h",
-              "boost_3h": "Tehostus 3 h"
+              "boost_3h": "Tehostus 3 h",
+              "away_boost": "Tehostus poissaolotilassa",
+              "away_override": "Ohitus poissaolotilassa",
+              "override": "Ohitus",
+              "passive": "Passiivinen tila"
             }
           },
           "percentage_demand": {
@@ -596,7 +639,14 @@
               "from_override": "Ohitus",
               "from_boost": "Tehostus",
               "from_away_mode": "Poissa-tila",
-              "boost": "Tehostus"
+              "boost": "Tehostus",
+              "from_manual_mode": "Manuaalinen ohjaus",
+              "from_manual_override": "Ohitus",
+              "from_boost_during_away": "Tehostus poissaolotilassa",
+              "from_manual_override_during_away": "Ohitus poissaolotilassa",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Mukavuustila",
+              "from_no_control": "Ei ohjausta"
             }
           },
           "temperature_control": {
@@ -672,7 +722,16 @@
               "schedule": "Ajastus",
               "boost": "Tehostus",
               "override": "Ohitus",
-              "away_mode": "Poissaolotila"
+              "away_mode": "Poissaolotila",
+              "from_boost": "Tehostus",
+              "from_away_mode": "Poissa-tila",
+              "from_manual_mode": "Manuaalinen ohjaus",
+              "from_manual_override": "Ohitus",
+              "from_boost_during_away": "Tehostus poissaolotilassa",
+              "from_manual_override_during_away": "Ohitus poissaolotilassa",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Mukavuustila",
+              "from_no_control": "Ei ohjausta"
             }
           },
           "away_mode_supressed": {
@@ -686,6 +745,29 @@
           },
           "wiser_hot_water": {
             "name": "Wiser-käyttövesiohjaus"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Siirry seuraavaan ajastusjaksoon",
+              "cancel_overrides": "Peruuta ohitukset",
+              "boost_30m": "Tehostus 30 min",
+              "boost_1h": "Tehostus 1 h",
+              "boost_2h": "Tehostus 2 h",
+              "boost_3h": "Tehostus 3 h",
+              "away_boost": "Tehostus poissaolotilassa",
+              "away_override": "Ohitus poissaolotilassa",
+              "override": "Ohitus"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Siirry seuraavaan ajastusjaksoon",
+              "cancel_overrides": "Peruuta ohitukset",
+              "boost_30m": "Tehostus 30 min",
+              "boost_1h": "Tehostus 1 h",
+              "boost_2h": "Tehostus 2 h",
+              "boost_3h": "Tehostus 3 h"
+            }
           }
         }
       }
@@ -2593,5 +2675,37 @@
       "target_temperature_increased": "Entiteetin {entity_name} tavoitelämpötilaa nostettiin",
       "target_temperature_decreased": "Entiteetin {entity_name} tavoitelämpötilaa laskettiin"
     }
+  },
+  "common": {
+    "boost_mode_help": "Valitse kiinteä tavoitelämpötilan korotus tai laske se mitatun lämpötilavajeen perusteella.",
+    "boost_fixed_boost_help": "Nostaa Wiserin tavoitelämpötilaa tällä määrällä, kun säätö pyytää lämmitystä.",
+    "boost_proportional_multiplier_help": "Kertoo ajastetun tavoitelämpötilan ja mitatun lämpötilan erotuksen.",
+    "boost_maximum_boost_help": "Rajoittaa suhteellisen säädön laskemaa tavoitelämpötilan korotusta.",
+    "boost_proportional": "Suhteessa lämpötilavajeeseen",
+    "failure_notifications": "Virheilmoitukset",
+    "mobile_notification": "Mobiili-ilmoitus",
+    "preset_name_duplicate": "Esiasetusten nimien on oltava yksilöllisiä.",
+    "preset_name_reserved": "Off, Manual, Auto ja Custom ovat varattuja nimiä. Valitse esiasetukselle toinen nimi.",
+    "panel_import_title": "Tuo paneeliasetukset",
+    "panel_restore_layout": "Palauta paneelien järjestys ja otsikot",
+    "panel_import_selected": "Tuo valitut",
+    "panel_export_too_large": "Wiser-paneeliasetukset ylittävät 2 MiB:n tuontirajan, eikä niitä voi viedä.",
+    "panel_file_too_large": "Wiser-paneeliasetusten tiedosto on liian suuri.",
+    "panel_file_invalid": "Tätä Wiser-paneeliasetusten tiedostoa ei tueta.",
+    "panel_file_read_error": "Wiser-paneeliasetusten tiedostoa ei voi lukea.",
+    "panel_import_summary": "Tallennetuista paneeleista voidaan tuoda {available}/{total}.",
+    "panel_saved_invalid": "Paneelin {panel} tallennetut asetukset ovat virheelliset.",
+    "panel_hubs_skipped": "Saavuttamattomien keskittimien asetukset ohitettiin: {hubs}.",
+    "panel_nothing_restorable": "Valittuja paneeliasetuksia tai asettelua ei voi palauttaa.",
+    "panel_select_restore": "Valitse vähintään yksi paneeli tai palauta paneelien asettelu.",
+    "panel_imported": "Tuodut Wiser-paneeliasetukset: {count}.",
+    "panel_layout_restored": "Wiser-paneelien asettelu on palautettu.",
+    "panel_import_error": "Paneeliasetuksia ei voi tuoda.",
+    "panel_tabs_save_error": "Wiser-paneelien välilehtien asettelua ei voi tallentaa.",
+    "panel_empty": "Wiser-paneeleja ei ole saatavilla.",
+    "panel_load_error": "Paneelia {panel} ei voi ladata.",
+    "climate_inline_layout_description": "Käyttää käytettävissä olevaa leveyttä dynaamisesti ja rivittää tarvittaessa",
+    "climate_target_temperature_missing": "Tämä Wiser-huone ei tarjoa tavoitelämpötilaa.",
+    "climate_control_load_failed": "Wiserin lämmityksen ohjausta ei voi ladata."
   }
 }

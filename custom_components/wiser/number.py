@@ -524,8 +524,25 @@ class WiserPowerOnLevelNumber(WiserEntityMixin, CoordinatorEntity, NumberEntity)
             or not 0 <= value <= 100
             or int(value) != value
         ):
+            if (
+                isinstance(value, (int, float))
+                and not isinstance(value, bool)
+                and not 0 <= value <= 100
+            ):
+                raise HomeAssistantError(
+                    # Value is outside 0–100: reuse HA's native number range error.
+                    translation_domain="number",
+                    translation_key="out_of_range",
+                    translation_placeholders={
+                        "value": str(value),
+                        "entity_id": str(getattr(self, "entity_id", "")),
+                        "min_value": "0",
+                        "max_value": "100",
+                    },
+                )
             raise HomeAssistantError(
-                "Power-on level must be a whole number between 0 and 100."
+                translation_domain=DOMAIN,
+                translation_key="power_on_level_integer_required",  # Whole percentage required, from 0 to 100.
             )
         level = int(value)
 
@@ -537,8 +554,9 @@ class WiserPowerOnLevelNumber(WiserEntityMixin, CoordinatorEntity, NumberEntity)
             result = await self._light._send_command({"PowerOnLevel": level})
 
         if result is False:
+            # The Wiser API did not confirm the light's power-on level update.
             raise HomeAssistantError(
-                f"The Wiser API did not confirm the power-on level update for "
-                f"light {self._light_id}."
+                translation_domain=DOMAIN,
+                translation_key="device_update_rejected",
             )
         await self.async_force_update()

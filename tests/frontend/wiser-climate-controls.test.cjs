@@ -138,3 +138,42 @@ test("more-info presets keep native attribute labels and use custom icons only w
   assert.equal(menu._presetSelect.hidden, false);
   assert.equal(menu._presetSelect.disabled, false);
 });
+
+test("feature-position help uses HA for the standard layout and Wiser wording for dynamic wrapping", () => {
+  const start = source.indexOf("const createFeaturePositionSchema =");
+  const end = source.indexOf("const renderThermostatFeaturePositionEditor =", start);
+  const context = vm.createContext({});
+  vm.runInContext(source.slice(start, end) + "globalThis.featureSchema=createFeaturePositionSchema;", context);
+  const translations = require("./catalogue-test-helpers.cjs");
+  for (const language of translations.languages) {
+    const schema = context.featureSchema({localize:translations.localizer(language)});
+    const [bottom, inline] = schema.selector.select.options;
+    assert.equal(bottom.description, translations.nativeLabel("ui.panel.lovelace.editor.card.tile.features_position_options.bottom_description"));
+    assert.equal(inline.description, translations.catalogue(language).common.climate_inline_layout_description);
+  }
+});
+
+test("feature editor loads Wiser help before refreshing and tracks language changes", async () => {
+  const start = source.indexOf("function frontendTranslationHass");
+  const end = source.indexOf("const renderThermostatFeaturePositionEditor =", start);
+  let updates = 0;
+  const context = vm.createContext({renderThermostatFeaturePositionEditor:()=>updates++});
+  vm.runInContext(source.slice(start, end) + "globalThis.editorHass=featureEditorHass;", context);
+  const translations = require("./catalogue-test-helpers.cjs");
+  const editor = {};
+  let loads = 0;
+  for (const language of ["fr", "de"]) {
+    editor.hass = {language, localize:()=>"", loadBackendTranslation:async(category, integrations)=>{
+      loads++;
+      assert.equal(category,"common");
+      assert.deepEqual(Array.from(integrations),["wiser"]);
+      return translations.localizer(language);
+    }};
+    assert.equal(context.editorHass(editor).localize("component.wiser.common.climate_inline_layout_description"),"");
+    await editor.__wiserTranslationPromise;
+    assert.equal(context.editorHass(editor).localize("component.wiser.common.climate_inline_layout_description"),
+      translations.catalogue(language).common.climate_inline_layout_description);
+  }
+  assert.equal(loads,2);
+  assert.equal(updates,2);
+});

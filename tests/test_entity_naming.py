@@ -291,7 +291,7 @@ class EntityNamingTest(unittest.TestCase):
         labels = strings["entity"]["climate"]["heating"][
             "state_attributes"
         ]["preset_mode"]["state"]
-        self.assertEqual(set(labels), set(preset_icons["state"]))
+        self.assertEqual(set(labels), set(preset_icons["state"]) | {"away_boost", "away_override", "override", "passive"})
         self.assertTrue(
             all(re.fullmatch(r"[a-z0-9]+(?:_[a-z0-9]+)*", key) for key in labels)
         )

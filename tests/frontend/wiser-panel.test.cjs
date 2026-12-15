@@ -347,9 +347,9 @@ test("panel shells load native entity translations before creating any panel",as
   ready.resolve();await settle();
   assert.equal(state.instances.length,1);
   state.shell._selectPanel("schedule");await settle();
-  assert.equal(calls.length,2);
+  assert.equal(calls.length,3);
   state.shell.hass={...state.shell._hass,language:"de"};await settle();
-  assert.equal(calls.length,4);
+  assert.equal(calls.length,6);
 });
 
 test("a fresh custom-panel session loads config and Lovelace fragments without visiting Settings",async()=>{
@@ -392,4 +392,133 @@ test("state and translation updates preserve an in-progress tab rename", async (
   assert.equal(state.shell._tabs[0].textContent, "My heating");
   assert.equal(saved.length, 1);
   assert.equal(saved[0].tabs[0].title, "My heating");
+});
+
+const translations = require("./catalogue-test-helpers.cjs");
+
+test("panel import labels, summaries and file errors translate in every supported language", async () => {
+  for (const language of translations.languages) {
+    const state = setup();
+    state.shell.hass = {...state.shell._hass, language, localize:translations.localizer(language)};
+    configure(state); await settle();
+    const common = translations.catalogue(language).common;
+    const root = state.shell.shadowRoot;
+    assert.equal(root.getElementById("import-title").textContent, common.panel_import_title);
+    assert.equal(root.getElementById("import-layout-label").textContent, common.panel_restore_layout);
+    assert.equal(root.getElementById("confirm-import").textContent, common.panel_import_selected);
+    assert.equal(root.getElementById("select-all").textContent, translations.nativeLabel("ui.components.subpage-data-table.select_all"));
+    assert.equal(root.getElementById("select-none").textContent, translations.nativeLabel("ui.components.subpage-data-table.select_none"));
+    assert.equal(root.getElementById("cancel-import").textContent, translations.nativeLabel("ui.common.cancel"));
+    state.shell._importPayload = {panels:{rooms:{title:"My room"}, missing:{title:"My missing panel"}}};
+    state.shell._renderImportOptions();
+    const localize = translations.localizer(language);
+    assert.equal(root.getElementById("import-summary").textContent,
+      localize("component.wiser.common.panel_import_summary", {available:1,total:2}));
+    assert.equal(root.getElementById("import-panels").children[1].children[2].textContent,
+      translations.nativeLabel("ui.panel.config.apps.state.not_installed"));
+    assert.equal(root.getElementById("import-panels").children[0].children[1].textContent, "My room");
+    state.shell._notify = message => {state.notification = message;};
+    await state.shell._prepareImport({size:3*1024*1024});
+    assert.equal(state.notification, common.panel_file_too_large);
+    await state.shell._prepareImport({size:20,text:async()=>"invalid JSON"});
+    assert.equal(state.notification, common.panel_file_invalid);
+    await state.shell._prepareImport({size:2,text:async()=>"{}"});
+    assert.equal(state.notification, common.panel_file_invalid);
+    await state.shell._prepareImport({size:20,text:async()=>{throw Error("unreadable");}});
+    assert.equal(state.notification, common.panel_file_read_error);
+    state.shell._showPanelMessage(common.panel_load_error, "rooms");
+    assert.equal(root.main.querySelector(".message").querySelector("ha-button").textContent,
+      translations.nativeLabel("ui.common.retry"));
+  }
+});
+
+test("panel import success and rejected selections translate without modifying identifiers", async () => {
+  for (const language of translations.languages) {
+    const state = setup();
+    state.shell.hass = {...state.shell._hass,language,localize:translations.localizer(language)};
+    configure(state);await settle();
+    const root = state.shell.shadowRoot;
+    const common = translations.catalogue(language).common;
+    const localize = translations.localizer(language);
+    let selected = [];
+    root.querySelectorAll = () => selected.map(id=>({dataset:{panelId:id}}));
+    state.shell._importPayload = {panels:{rooms:{configs:{House:{columns:3},Foreign:{columns:2}}}}};
+    state.shell._notify = value => {state.notification = value;};
+    root.getElementById("import-dialog").close = ()=>{};
+    await state.shell._importConfiguration();
+    assert.equal(root.getElementById("import-warning").textContent, common.panel_select_restore);
+    selected = ["rooms"];
+    const calls = [];
+    state.shell._hass.callWS = async value=>calls.push(value);
+    await state.shell._importConfiguration();
+    assert.equal(calls[0].type,"wiser/panel/import");
+    assert.deepEqual(Object.keys(calls[0].panels),["rooms"]);
+    assert.deepEqual(Object.keys(calls[0].panels.rooms),["House"]);
+    assert.equal(state.notification, [localize("component.wiser.common.panel_imported",{count:1}),
+      localize("component.wiser.common.panel_hubs_skipped",{hubs:"Foreign"})].join(" "));
+    state.shell._hass.callWS = async()=>{throw Error("server detail");};
+    await state.shell._importConfiguration();
+    assert.equal(root.getElementById("import-warning").textContent, common.panel_import_error);
+    state.shell._importPayload.panels.rooms.configs = null;
+    await state.shell._importConfiguration();
+    assert.equal(root.getElementById("import-warning").textContent,
+      localize("component.wiser.common.panel_saved_invalid",{panel:"rooms"}));
+  }
+});
+
+test("late backend messages update panel import labels without replacing a custom tab title", async () => {
+  const state = setup();
+  configure(state);await settle();
+  state.panels[0].title = "My custom room";
+  for (const language of ["fr","de"]) {
+    state.shell.hass = {...state.shell._hass,language,localize:()=>"",
+      loadBackendTranslation:async()=>translations.localizer(language)};
+    await state.shell._translationPromise;
+    await settle();
+    assert.equal(state.shell.shadowRoot.getElementById("import-title").textContent,
+      translations.catalogue(language).common.panel_import_title);
+    assert.equal(state.shell._panelTitle(state.panels[0]),"My custom room");
+  }
+});
+
+test("an empty panel message is translated when backend resources arrive late", async () => {
+  const state = setup();
+  state.shell.hass = {...state.shell._hass, language:"fr",localize:()=>"",
+    loadBackendTranslation:async()=>translations.localizer("fr")};
+  state.shell.panel = {config:{panels:[]}};
+  await state.shell._translationPromise;await settle();
+  assert.equal(state.shell.shadowRoot.main.querySelector(".message").textContent,
+    translations.catalogue("fr").common.panel_empty);
+});
+
+test("HA 2026.7 uses its native Retry fallback and a safe tabs label in every language", async () => {
+  for (const language of translations.languages) {
+    const state = setup();
+    state.plans.set("/wiser/rooms.js",()=>{throw Error("unavailable module");});
+    state.shell.hass = {...state.shell._hass, language,
+      localize:translations.legacyLocalizer(language),
+      loadBackendTranslation:async()=>translations.legacyLocalizer(language)};
+    configure(state);await settle();await settle();
+    const root = state.shell.shadowRoot;
+    assert.equal(root.getElementById("panel-tabs").getAttribute("aria-label"),"Wiser");
+    assert.equal(root.getElementById("import-title").textContent,
+      translations.catalogue(language).common.panel_import_title);
+    const message = root.main.querySelector(".message");
+    assert.equal(message.querySelector("ha-button").textContent,
+      translations.nativeLabel("ui.components.qr-scanner.retry"));
+    assert.equal(message.querySelector("p").textContent,
+      translations.legacyLocalizer(language)("component.wiser.common.panel_load_error",{panel:"rooms"}));
+  }
+});
+
+test("tab renaming accessibility label uses native HA Rename in every language",async()=>{
+  const translations=require("./catalogue-test-helpers.cjs");
+  for(const language of translations.languages){
+    const state=setup();configure(state);await settle();
+    state.shell._hass={...state.shell._hass,language,localize:translations.legacyLocalizer(language)};
+    state.shell._backendLocalize=translations.legacyLocalizer(language);
+    state.shell._startRename("rooms",state.shell._tabs[0]);
+    const input=state.shell._tabs[0].querySelector("input");
+    assert.equal(input.getAttribute("aria-label"),translations.nativeLabel("ui.common.rename"));
+  }
 });

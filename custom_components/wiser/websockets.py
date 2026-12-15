@@ -38,6 +38,32 @@ AUTOMATION_DETAILS_TTL = 300
 AUTOMATION_DETAILS_RETRY_INTERVAL = 30
 
 
+def send_wiser_error(connection, msg_id, code, error, *, translation_key=None):
+    """Keep English diagnostics and HA translation metadata in WebSocket errors."""
+    # HA 2026.7 accepts exception metadata in send_error. Do not flatten a
+    # translated exception to str(error): panels then lose the user's language.
+    domain = getattr(error, "translation_domain", None)
+    key = getattr(error, "translation_key", None)
+    placeholders = getattr(error, "translation_placeholders", None)
+    message = str(error)
+    if not (domain and key):
+        domain = DOMAIN
+        key = translation_key or {
+            "invalid_config": "panel_configuration_invalid",
+            "invalid_schedule": "schedule_invalid",
+            "write_failed": "device_update_rejected",
+            "refresh_failed": "notification_refresh_failed",
+        }.get(code, "websocket_request_failed")
+        placeholders = None
+    _LOGGER.debug("Wiser WebSocket request failed (%s): %s", code, message)
+    connection.send_error(
+        msg_id, code, message,
+        translation_domain=domain,
+        translation_key=key,
+        translation_placeholders=placeholders,
+    )
+
+
 class NotificationAutomationDetails:
     """Cache automation details across coordinator polls for one hub."""
 
@@ -280,11 +306,12 @@ async def async_send_notification_write_result(
 ):
     """Return a notification write result only when hub state was refreshed."""
     if not written:
-        connection.send_error(msg_id, "write_failed", "Wiser did not apply the change")
+        send_wiser_error(connection, msg_id, "write_failed", "Wiser did not apply the change")
         return
     await data.async_refresh()
     if data.last_update_status != "Success":
-        connection.send_error(
+        send_wiser_error(
+            connection,
             msg_id,
             "refresh_failed",
             "Wiser accepted the change, but the updated state could not be read",
@@ -380,7 +407,7 @@ async def async_register_websockets(hass, data):
         try:
             save_panel_config(hass, msg["panel_id"], msg["configs"])
         except ValueError as err:
-            connection.send_error(msg["id"], "invalid_config", str(err))
+            send_wiser_error(connection, msg["id"], "invalid_config", err)
             return
         connection.send_result(msg["id"])
 
@@ -400,7 +427,7 @@ async def async_register_websockets(hass, data):
         try:
             save_wiser_panel_tabs(hass, msg["tabs"])
         except ValueError as err:
-            connection.send_error(msg["id"], "invalid_config", str(err))
+            send_wiser_error(connection, msg["id"], "invalid_config", err)
             return
         connection.send_result(msg["id"])
 
@@ -425,7 +452,7 @@ async def async_register_websockets(hass, data):
                 msg.get("tabs"),
             )
         except ValueError as err:
-            connection.send_error(msg["id"], "invalid_config", str(err))
+            send_wiser_error(connection, msg["id"], "invalid_config", err)
             return
         connection.send_result(msg["id"], result)
 
@@ -469,7 +496,10 @@ async def async_register_websockets(hass, data):
             output = {"Sunrises": sunrises, "Sunsets": sunsets}
             connection.send_result(msg["id"], output)
         else:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
 
     # Tariffs remain separate from editable schedules; this endpoint only reads.
     @websocket_api.websocket_command({
@@ -481,7 +511,10 @@ async def async_register_websockets(hass, data):
         """Publish normalized tariff intervals for one hub without writing to it."""
         d = get_api_for_hub(msg.get("hub"))
         if d is None:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
             return
         connection.send_result(msg["id"], tariff_schedule_data(d, hass))
 
@@ -531,7 +564,10 @@ async def async_register_websockets(hass, data):
 
             connection.send_result(msg["id"], sorted(output, key=lambda n: n["Name"]))
         else:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
 
     # Get schedules types for hub
     @websocket_api.websocket_command(
@@ -558,7 +594,10 @@ async def async_register_websockets(hass, data):
 
             connection.send_result(msg["id"], output)
         else:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
 
     # Get schedule by id
     @websocket_api.websocket_command(
@@ -594,13 +633,17 @@ async def async_register_websockets(hass, data):
                 schedule = d.external_room_control.schedule_data(schedule)
                 connection.send_result(msg["id"], schedule)
             else:
-                connection.send_error(
+                send_wiser_error(
+                    connection,
                     msg["id"],
                     "wiser error",
                     f"Unable to get schedule.  Schedule with id {schedule_id} of type {schedule_type} not found",
                 )
         else:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
 
     # Get list of rooms
     @websocket_api.websocket_command(
@@ -627,7 +670,10 @@ async def async_register_websockets(hass, data):
                 msg["id"], sorted(room_list, key=lambda n: n["Name"])
             )
         else:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
 
     # Get list of devices
     @websocket_api.websocket_command(
@@ -664,7 +710,10 @@ async def async_register_websockets(hass, data):
             else:
                 connection.send_result(msg["id"], [])
         else:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
 
     # Assign schedule
     @websocket_api.websocket_command(
@@ -690,7 +739,8 @@ async def async_register_websockets(hass, data):
         d = get_api_for_hub(msg.get("hub"))
         if d:
             if schedule_id == LOCAL_HOT_WATER_SCHEDULE_ID:
-                connection.send_error(
+                send_wiser_error(
+                    connection,
                     msg["id"],
                     "wiser error",
                     "The integration-owned OpenTherm hot-water schedule cannot be assigned",
@@ -706,14 +756,17 @@ async def async_register_websockets(hass, data):
                             schedule, target_id
                         )
                     except HomeAssistantError as err:
-                        connection.send_error(msg["id"], "invalid_schedule", str(err))
+                        send_wiser_error(connection, msg["id"], "invalid_schedule", err)
                         return
                 else:
                     await schedule.unassign_schedule(target_id)
                 await d.async_refresh()
             connection.send_result(msg["id"], "success")
         else:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
 
     # Create schedule
     @websocket_api.websocket_command(
@@ -738,7 +791,10 @@ async def async_register_websockets(hass, data):
             await d.async_refresh()
             connection.send_result(msg["id"], "success")
         else:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
 
     # Rename schedule
     @websocket_api.websocket_command(
@@ -771,13 +827,17 @@ async def async_register_websockets(hass, data):
                 await d.async_refresh()
                 connection.send_result(msg["id"], "success")
             else:
-                connection.send_error(
+                send_wiser_error(
+                    connection,
                     msg["id"],
                     "wiser error",
                     f"Unable to rename schedule.  Schedule with id {schedule_id} of type {schedule_type} not found",
                 )
         else:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
 
     # Delete schedule
     @websocket_api.websocket_command(
@@ -798,7 +858,8 @@ async def async_register_websockets(hass, data):
         d = get_api_for_hub(msg.get("hub"))
         if d:
             if schedule_id == LOCAL_HOT_WATER_SCHEDULE_ID:
-                connection.send_error(
+                send_wiser_error(
+                    connection,
                     msg["id"],
                     "wiser error",
                     "The integration-owned OpenTherm hot-water schedule cannot be deleted",
@@ -812,7 +873,8 @@ async def async_register_websockets(hass, data):
                 except WiserScheduleError as ex:
                     await d.async_refresh()
                     if d.wiserhub.schedules.get_by_id(schedule_type_enum, schedule_id):
-                        connection.send_error(
+                        send_wiser_error(
+                            connection,
                             msg["id"],
                             "wiser error",
                             f"Unable to delete schedule. {ex}",
@@ -831,13 +893,17 @@ async def async_register_websockets(hass, data):
                 )
                 connection.send_result(msg["id"], "success")
             else:
-                connection.send_error(
+                send_wiser_error(
+                    connection,
                     msg["id"],
                     "wiser error",
                     f"Unable to delete schedule.  Schedule with id {schedule_id} of type {schedule_type} not found",
                 )
         else:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
 
     # Save schedule
     @websocket_api.websocket_command(
@@ -864,8 +930,9 @@ async def async_register_websockets(hass, data):
                 try:
                     await local_schedule.async_save(new_schedule)
                 except (TypeError, ValueError) as err:
-                    connection.send_error(
-                        msg["id"], "invalid_schedule", str(err)
+                    send_wiser_error(
+                        connection,
+                        msg["id"], "invalid_schedule", err
                     )
                     return
                 connection.send_result(msg["id"], "success")
@@ -880,7 +947,8 @@ async def async_register_websockets(hass, data):
                 passive_range_type = new_schedule.get("PassiveRangeType")
                 if new_schedule.get("PassiveRange") and passive_range_type == "external":
                     if not d.external_room_control.schedule_uses_external_range(schedule):
-                        connection.send_error(
+                        send_wiser_error(
+                            connection,
                             msg["id"],
                             "invalid_schedule",
                             "Passive Mode assignments changed; reload the schedule",
@@ -891,13 +959,15 @@ async def async_register_websockets(hass, data):
                             schedule_id, new_schedule
                         )
                     except (TypeError, ValueError) as err:
-                        connection.send_error(
-                            msg["id"], "invalid_schedule", str(err)
+                        send_wiser_error(
+                            connection,
+                            msg["id"], "invalid_schedule", err
                         )
                         return
                 elif new_schedule.get("PassiveRange") and passive_range_type == "native":
                     if not d.external_room_control.schedule_uses_native_range(schedule):
-                        connection.send_error(
+                        send_wiser_error(
+                            connection,
                             msg["id"],
                             "invalid_schedule",
                             "Passive Mode assignments changed; reload the schedule",
@@ -908,13 +978,15 @@ async def async_register_websockets(hass, data):
                             schedule_id, new_schedule
                         )
                     except (TypeError, ValueError) as err:
-                        connection.send_error(
-                            msg["id"], "invalid_schedule", str(err)
+                        send_wiser_error(
+                            connection,
+                            msg["id"], "invalid_schedule", err
                         )
                         return
                 if new_schedule.get("PassiveControl"):
                     if not d.passive_mode_enabled:
-                        connection.send_error(
+                        send_wiser_error(
+                            connection,
                             msg["id"],
                             "invalid_schedule",
                             "Enable Passive Mode in the Wiser integration before scheduling it",
@@ -928,8 +1000,9 @@ async def async_register_websockets(hass, data):
                             new_schedule
                         )
                     except (TypeError, ValueError) as err:
-                        connection.send_error(
-                            msg["id"], "invalid_schedule", str(err)
+                        send_wiser_error(
+                            connection,
+                            msg["id"], "invalid_schedule", err
                         )
                         return
                     uses_limiter = any(
@@ -944,10 +1017,12 @@ async def async_register_websockets(hass, data):
                             schedule
                         )
                     ):
-                        connection.send_error(
+                        send_wiser_error(
+                            connection,
                             msg["id"],
                             "invalid_schedule",
                             "Temperature limiter periods require External Room Control for every assigned room",
+                            translation_key="temperature_limiter_external_control_required",
                         )
                         return
                 if native_schedule is None:
@@ -980,20 +1055,25 @@ async def async_register_websockets(hass, data):
                         passive_control_schedule=passive_control_schedule,
                     )
                 except Exception as err:
-                    connection.send_error(
-                        msg["id"], "wiser error", str(err)
+                    send_wiser_error(
+                        connection,
+                        msg["id"], "wiser error", err
                     )
                     return
                 await d.async_refresh()
                 connection.send_result(msg["id"], "success")
             else:
-                connection.send_error(
+                send_wiser_error(
+                    connection,
                     msg["id"],
                     "wiser error",
                     f"Unable to delete schedule.  Schedule with id {schedule_id} of type {schedule_type} not found",
                 )
         else:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
 
     # Copy schedule
     @websocket_api.websocket_command(
@@ -1015,7 +1095,8 @@ async def async_register_websockets(hass, data):
         d = get_api_for_hub(msg.get("hub"))
         if d:
             if LOCAL_HOT_WATER_SCHEDULE_ID in (schedule_id, to_schedule_id):
-                connection.send_error(
+                send_wiser_error(
+                    connection,
                     msg["id"],
                     "wiser error",
                     "The integration-owned OpenTherm hot-water schedule cannot be copied",
@@ -1032,21 +1113,26 @@ async def async_register_websockets(hass, data):
                         schedule, target_schedule
                     )
                 except Exception as err:
-                    connection.send_error(
-                        msg["id"], "wiser error", str(err)
+                    send_wiser_error(
+                        connection,
+                        msg["id"], "wiser error", err
                     )
                     return
                 await d.async_refresh()
                 connection.send_result(msg["id"], "success")
             else:
-                connection.send_error(
+                send_wiser_error(
+                    connection,
                     msg["id"],
                     "wiser error",
                     "Unable to copy schedule. Source or destination schedule "
                     f"of type {schedule_type} was not found",
                 )
         else:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
 
     # Get zigbee data
     @websocket_api.websocket_command(
@@ -1066,7 +1152,10 @@ async def async_register_websockets(hass, data):
                 msg["id"], build_zigbee_network_data(d.wiserhub)
             )
         else:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
 
     @websocket_api.websocket_command(
         {
@@ -1085,7 +1174,10 @@ async def async_register_websockets(hass, data):
                 msg["id"], build_power_notification_data(d.wiserhub)
             )
         else:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
 
     @websocket_api.websocket_command(
         {
@@ -1107,7 +1199,10 @@ async def async_register_websockets(hass, data):
                 ),
             )
         else:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
 
     @websocket_api.websocket_command(
         {
@@ -1126,7 +1221,10 @@ async def async_register_websockets(hass, data):
         """Enable or disable notifications for a supported Wiser device."""
         d = get_api_for_hub(msg.get("hub"))
         if not d:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
             return
         collection_name = (
             "smokealarms" if msg["category"] == "smoke_alarm" else "binary_sensor"
@@ -1135,7 +1233,8 @@ async def async_register_websockets(hass, data):
         device = collection.get_by_id(msg["device_id"]) if collection else None
         setter = getattr(device, "set_notification_enabled", None)
         if setter is None:
-            connection.send_error(
+            send_wiser_error(
+                connection,
                 msg["id"], "not_found", "notification-capable device not recognised"
             )
             return
@@ -1159,13 +1258,17 @@ async def async_register_websockets(hass, data):
         """Enable or disable a Wiser automation."""
         d = get_api_for_hub(msg.get("hub"))
         if not d:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
             return
         collection = getattr(d.wiserhub, "automations", None)
         automation = collection.get_by_id(msg["automation_id"]) if collection else None
         setter = getattr(automation, "set_enabled", None)
         if setter is None:
-            connection.send_error(
+            send_wiser_error(
+                connection,
                 msg["id"], "not_found", "automation not recognised"
             )
             return
@@ -1191,13 +1294,17 @@ async def async_register_websockets(hass, data):
         """Enable or disable notifications for a Wiser automation."""
         d = get_api_for_hub(msg.get("hub"))
         if not d:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
             return
         collection = getattr(d.wiserhub, "automations", None)
         automation = collection.get_by_id(msg["automation_id"]) if collection else None
         setter = getattr(automation, "set_notification_enabled", None)
         if setter is None:
-            connection.send_error(
+            send_wiser_error(
+                connection,
                 msg["id"], "not_found", "automation notification not recognised"
             )
             return
@@ -1220,13 +1327,16 @@ async def async_register_websockets(hass, data):
         """Delete a Wiser automation."""
         d = get_api_for_hub(msg.get("hub"))
         if not d:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
             return
         collection = getattr(d.wiserhub, "automations", None)
         automation = collection.get_by_id(msg["automation_id"]) if collection else None
         deleter = getattr(automation, "delete", None)
         if deleter is None:
-            connection.send_error(msg["id"], "not_found", "automation not recognised")
+            send_wiser_error(connection, msg["id"], "not_found", "automation not recognised")
             return
         await async_send_notification_write_result(
             d, connection, msg["id"], await deleter()
@@ -1253,11 +1363,15 @@ async def async_register_websockets(hass, data):
         """Create or update a native equipment power notification."""
         d = get_api_for_hub(msg.get("hub"))
         if not d:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
             return
         equipment = d.wiserhub.devices.equipments.get_by_id(msg["equipment_id"])
         if equipment is None:
-            connection.send_error(
+            send_wiser_error(
+                connection,
                 msg["id"], "not_found", "equipment not recognised"
             )
             return
@@ -1286,7 +1400,10 @@ async def async_register_websockets(hass, data):
         """Toggle an existing notification without replacing its settings."""
         d = get_api_for_hub(msg.get("hub"))
         if not d:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
             return
         collection = getattr(d.wiserhub.devices, "equipments", None)
         equipment = collection.get_by_id(msg["equipment_id"]) if collection else None
@@ -1294,7 +1411,8 @@ async def async_register_websockets(hass, data):
             equipment, f"set_{msg['notification_type']}_power_notification_enabled", None
         )
         if not callable(setter):
-            connection.send_error(
+            send_wiser_error(
+                connection,
                 msg["id"], "not_found", "writable equipment notification not recognised"
             )
             return
@@ -1320,11 +1438,15 @@ async def async_register_websockets(hass, data):
         """Delete a native equipment power notification."""
         d = get_api_for_hub(msg.get("hub"))
         if not d:
-            connection.send_error(msg["id"], "wiser error", "hub not recognised")
+            send_wiser_error(
+                connection, msg["id"], "wiser error", "hub not recognised",
+                translation_key="opentherm_hub_not_found",
+            )
             return
         equipment = d.wiserhub.devices.equipments.get_by_id(msg["equipment_id"])
         if equipment is None:
-            connection.send_error(
+            send_wiser_error(
+                connection,
                 msg["id"], "not_found", "equipment not recognised"
             )
             return

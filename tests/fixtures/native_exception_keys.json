@@ -1,0 +1,34 @@
+{
+  "home_assistant": "2026.7.0",
+  "exceptions": {
+    "select": {
+      "not_valid_option": [
+        "entity_id",
+        "option",
+        "options"
+      ]
+    },
+    "number": {
+      "out_of_range": [
+        "entity_id",
+        "max_value",
+        "min_value",
+        "value"
+      ]
+    },
+    "climate": {
+      "temp_out_of_range": [
+        "check_temp",
+        "max_temp",
+        "min_temp"
+      ]
+    },
+    "water_heater": {
+      "not_valid_operation_mode": [
+        "entity_id",
+        "operation_list",
+        "operation_mode"
+      ]
+    }
+  }
+}

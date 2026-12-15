@@ -13,6 +13,8 @@ from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
+from exception_test_helpers import HomeAssistantError
+
 ROOT = Path(__file__).resolve().parents[1] / "custom_components/wiser"
 
 
@@ -77,7 +79,7 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
             "homeassistant.components": module("homeassistant.components"),
             "homeassistant.components.update": module("homeassistant.components.update", UpdateEntity=type("UpdateEntity", (), {}), UpdateEntityFeature=SimpleNamespace(INSTALL=1)),
             "homeassistant.const": module("homeassistant.const", EntityCategory=SimpleNamespace(CONFIG="config")),
-            "homeassistant.exceptions": module("homeassistant.exceptions", HomeAssistantError=RuntimeError),
+            "homeassistant.exceptions": module("homeassistant.exceptions", HomeAssistantError=HomeAssistantError),
             "homeassistant.helpers": module("homeassistant.helpers"),
             "homeassistant.helpers.entity_registry": module("homeassistant.helpers.entity_registry", async_get=lambda _: self.registry),
             "homeassistant.helpers.aiohttp_client": module("homeassistant.helpers.aiohttp_client", async_get_clientsession=lambda _: self.session),
@@ -343,7 +345,7 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
                 self.session.get.reset_mock()
                 self.session.get.return_value = self.response(contents=self.payload())
                 target.side_effect = RuntimeError("frontend unavailable")
-                with self.assertRaisesRegex(RuntimeError, "Unable to install"):
+                with self.assertRaisesRegex(HomeAssistantError, "card_install_failed"):
                     await self.coordinator.install("zigbee")
                 self.assertEqual(self.coordinator.data["zigbee"]["installed"], "1.5.0")
                 self.assertTrue(previous.exists())
@@ -398,7 +400,7 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
         release = self.updates._validate_release(self.coordinator.cards["zigbee"], self.metadata())
         self.coordinator.data["zigbee"] = {"installed": "1.0.0", "release": release}
         self.session.get.return_value = self.response(contents=b"broken")
-        with self.assertRaisesRegex(RuntimeError, "Unable to install"):
+        with self.assertRaisesRegex(HomeAssistantError, "card_install_failed"):
             await self.coordinator.install("zigbee")
         self.assertEqual(self.coordinator.data["zigbee"]["installed"], "1.0.0")
         self.assertFalse((self.directory / self.files.CARD_CACHE).exists())

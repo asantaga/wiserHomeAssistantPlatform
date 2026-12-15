@@ -657,9 +657,16 @@ class WiserOpenThermHotWater(
     ):
         """Use Wiser's existing serialized write and confirmation path."""
         if not self.min_temp <= temperature <= self.max_temp:
+            # Target must stay within the allowed hot-water temperature range.
+            # HA has no water-heater range message; its climate message fits here.
             raise HomeAssistantError(
-                f"Hot-water target must be between {self.min_temp:g} and "
-                f"{self.max_temp:g} °C"
+                translation_domain="climate",
+                translation_key="temp_out_of_range",
+                translation_placeholders={
+                    "check_temp": str(temperature),
+                    "min_temp": str(self.min_temp),
+                    "max_temp": str(self.max_temp),
+                },
             )
         request_id = uuid4().hex
         self._pending_request_id = request_id
@@ -746,8 +753,15 @@ class WiserOpenThermHotWater(
         if preset is not None:
             operation_mode = _preset_operation(preset, self._presets)
         if operation_mode not in self.operation_list:
+            # Unsupported hot-water operation mode: use HA's water-heater error.
             raise HomeAssistantError(
-                f"Unsupported hot-water operation mode: {operation_mode}"
+                translation_domain="water_heater",
+                translation_key="not_valid_operation_mode",
+                translation_placeholders={
+                    "operation_mode": str(operation_mode),
+                    "entity_id": str(getattr(self, "entity_id", "")),
+                    "operation_list": ", ".join(self.operation_list),
+                },
             )
         previous_operation = self._operation
         previous_boost_seconds = self._remaining_boost_seconds()

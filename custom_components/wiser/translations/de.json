@@ -381,6 +381,45 @@
     },
     "opentherm_notification_title": {
       "message": "Wiser-OpenTherm-Befehl"
+    },
+    "device_update_rejected": {
+      "message": "Der Wiser-Hub hat die Änderung abgelehnt."
+    },
+    "power_on_level_integer_required": {
+      "message": "Die Einschalthelligkeit muss eine ganze Zahl zwischen 0 und 100 sein."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Zeiträume mit Temperaturbegrenzung erfordern die externe Raumsteuerung für jeden zugewiesenen Raum."
+    },
+    "card_release_unavailable": {
+      "message": "Es ist keine verifizierte Version der Wiser-Karte verfügbar."
+    },
+    "card_install_failed": {
+      "message": "Das Update der Wiser-Karte konnte nicht installiert werden: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Dieser Wiser-Hub unterstützt kein Warmwasser."
+    },
+    "schedule_save_failed": {
+      "message": "Der Zeitplan {schedule} konnte nicht in {filename} gespeichert werden: {error}"
+    },
+    "schedule_load_failed": {
+      "message": "Der Zeitplan {schedule} konnte nicht aus {filename} geladen werden: {error}"
+    },
+    "schedule_update_failed": {
+      "message": "Der Zeitplan {schedule} konnte nicht aktualisiert werden: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "Wiser konnte die Anfrage nicht ausführen."
+    },
+    "schedule_invalid": {
+      "message": "Der Wiser-Zeitplan ist ungültig. Prüfen Sie Tage, Uhrzeiten, Temperaturen und Voreinstellungen."
+    },
+    "panel_configuration_invalid": {
+      "message": "Die Konfiguration des Wiser-Panels ist ungültig."
+    },
+    "notification_refresh_failed": {
+      "message": "Wiser hat die Änderung akzeptiert, aber der aktualisierte Zustand konnte nicht gelesen werden."
     }
   },
   "entity": {
@@ -395,7 +434,11 @@
               "boost_30m": "Boost 30 Min.",
               "boost_1h": "Boost 1 Std.",
               "boost_2h": "Boost 2 Std.",
-              "boost_3h": "Boost 3 Std."
+              "boost_3h": "Boost 3 Std.",
+              "away_boost": "Boost im Abwesenheitsmodus",
+              "away_override": "Übersteuerung im Abwesenheitsmodus",
+              "override": "Übersteuerung",
+              "passive": "Passivmodus"
             }
           },
           "percentage_demand": {
@@ -596,7 +639,14 @@
               "from_override": "Übersteuerung",
               "from_boost": "Boost",
               "from_away_mode": "Abwesendmodus",
-              "boost": "Boost"
+              "boost": "Boost",
+              "from_manual_mode": "Manuelle Steuerung",
+              "from_manual_override": "Übersteuerung",
+              "from_boost_during_away": "Boost im Abwesenheitsmodus",
+              "from_manual_override_during_away": "Übersteuerung im Abwesenheitsmodus",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komfortmodus",
+              "from_no_control": "Keine Steuerung"
             }
           },
           "temperature_control": {
@@ -672,7 +722,16 @@
               "schedule": "Zeitplan",
               "boost": "Boost",
               "override": "Übersteuerung",
-              "away_mode": "Abwesenheitsmodus"
+              "away_mode": "Abwesenheitsmodus",
+              "from_boost": "Boost",
+              "from_away_mode": "Abwesendmodus",
+              "from_manual_mode": "Manuelle Steuerung",
+              "from_manual_override": "Übersteuerung",
+              "from_boost_during_away": "Boost im Abwesenheitsmodus",
+              "from_manual_override_during_away": "Übersteuerung im Abwesenheitsmodus",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komfortmodus",
+              "from_no_control": "Keine Steuerung"
             }
           },
           "away_mode_supressed": {
@@ -686,6 +745,29 @@
           },
           "wiser_hot_water": {
             "name": "Wiser-Warmwassersteuerung"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Zeitplan vorziehen",
+              "cancel_overrides": "Übersteuerungen aufheben",
+              "boost_30m": "Boost 30 Min.",
+              "boost_1h": "Boost 1 Std.",
+              "boost_2h": "Boost 2 Std.",
+              "boost_3h": "Boost 3 Std.",
+              "away_boost": "Boost im Abwesenheitsmodus",
+              "away_override": "Übersteuerung im Abwesenheitsmodus",
+              "override": "Übersteuerung"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Zeitplan vorziehen",
+              "cancel_overrides": "Übersteuerungen aufheben",
+              "boost_30m": "Boost 30 Min.",
+              "boost_1h": "Boost 1 Std.",
+              "boost_2h": "Boost 2 Std.",
+              "boost_3h": "Boost 3 Std."
+            }
           }
         }
       }
@@ -2593,5 +2675,37 @@
       "target_temperature_increased": "Die Zieltemperatur von {entity_name} steigt",
       "target_temperature_decreased": "Die Zieltemperatur von {entity_name} sinkt"
     }
+  },
+  "common": {
+    "boost_mode_help": "Wählen Sie eine feste Sollwerterhöhung oder berechnen Sie sie aus der gemessenen Temperaturabweichung.",
+    "boost_fixed_boost_help": "Erhöht den Wiser-Sollwert um diesen Betrag, wenn die Rückkopplung Wärme anfordert.",
+    "boost_proportional_multiplier_help": "Multipliziert die Differenz zwischen dem geplanten Sollwert und der gemessenen Temperatur.",
+    "boost_maximum_boost_help": "Begrenzt die von der proportionalen Regelung berechnete Sollwerterhöhung.",
+    "boost_proportional": "Proportional zur Temperaturabweichung",
+    "failure_notifications": "Fehlerbenachrichtigungen",
+    "mobile_notification": "Mobile Benachrichtigung",
+    "preset_name_duplicate": "Die Namen der Voreinstellungen müssen eindeutig sein.",
+    "preset_name_reserved": "Off, Manual, Auto und Custom sind reservierte Namen. Wählen Sie einen anderen Namen für die Voreinstellung.",
+    "panel_import_title": "Panel-Konfiguration importieren",
+    "panel_restore_layout": "Reihenfolge und Titel der Panels wiederherstellen",
+    "panel_import_selected": "Auswahl importieren",
+    "panel_export_too_large": "Die Wiser-Panel-Konfiguration überschreitet die Importgrenze von 2 MiB und kann nicht exportiert werden.",
+    "panel_file_too_large": "Die Wiser-Panel-Konfigurationsdatei ist zu groß.",
+    "panel_file_invalid": "Diese Wiser-Panel-Konfigurationsdatei wird nicht unterstützt.",
+    "panel_file_read_error": "Die Wiser-Panel-Konfigurationsdatei konnte nicht gelesen werden.",
+    "panel_import_summary": "{available} von {total} gespeicherten Panels können importiert werden.",
+    "panel_saved_invalid": "Die gespeicherte Konfiguration des Panels {panel} ist ungültig.",
+    "panel_hubs_skipped": "Einstellungen für nicht verfügbare Hubs wurden übersprungen: {hubs}.",
+    "panel_nothing_restorable": "Keine ausgewählten Panel-Einstellungen und kein Layout können wiederhergestellt werden.",
+    "panel_select_restore": "Wählen Sie mindestens ein Panel aus oder stellen Sie das Panel-Layout wieder her.",
+    "panel_imported": "Importierte Wiser-Panel-Konfigurationen: {count}.",
+    "panel_layout_restored": "Das Wiser-Panel-Layout wurde wiederhergestellt.",
+    "panel_import_error": "Die Panel-Konfiguration konnte nicht importiert werden.",
+    "panel_tabs_save_error": "Die Anordnung der Wiser-Panel-Tabs konnte nicht gespeichert werden.",
+    "panel_empty": "Es sind keine Wiser-Panels verfügbar.",
+    "panel_load_error": "{panel} konnte nicht geladen werden.",
+    "climate_inline_layout_description": "Nutzt die verfügbare Breite dynamisch und bricht bei Bedarf um",
+    "climate_target_temperature_missing": "Dieser Wiser-Raum stellt keine Solltemperatur bereit.",
+    "climate_control_load_failed": "Die Wiser-Klimasteuerung konnte nicht geladen werden."
   }
 }

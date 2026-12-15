@@ -13,6 +13,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, patch
 
+from exception_test_helpers import HomeAssistantError
+
 from test_ui_options import load_functions
 
 COMPONENT = Path(__file__).parents[1] / "custom_components/wiser"
@@ -226,7 +228,7 @@ def load_controller():
         "HVACMode": SimpleNamespace(
             HEAT="heat", COOL="cool", HEAT_COOL="heat_cool", OFF="off", AUTO="auto"
         ),
-        "HomeAssistantError": Exception,
+        "HomeAssistantError": HomeAssistantError,
         "CancelledError": CancelledError,
         "Lock": Lock,
         "MAX_SCHEDULE_TEMPERATURE": 30.0,
@@ -423,7 +425,7 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
         await self.controller.async_update()
         self.state.attributes["temperature"] = 30.0
         self.room.current_target_temperature = 5.0
-        self.hass.services.async_call.side_effect = RuntimeError("target rejected")
+        self.hass.services.async_call.side_effect = HomeAssistantError("target rejected")
 
         await self.controller.async_update()
 
@@ -2247,8 +2249,7 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
             {"set_schedule", "set_schedule_from_data"},
             {
                 "_LOGGER": logging.getLogger(__name__),
-                "HomeAssistantError": RuntimeError,
-                "WiserScheduleError": RuntimeError,
+                "HomeAssistantError": HomeAssistantError,
             },
         )
         schedule = SimpleNamespace(
@@ -2286,7 +2287,7 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
         methods = load_functions(
             "schedules.py",
             {"assign_schedule_by_id_or_name"},
-            {"_LOGGER": logging.getLogger(__name__), "HomeAssistantError": Exception},
+            {"_LOGGER": logging.getLogger(__name__), "HomeAssistantError": HomeAssistantError},
         )
         schedule = SimpleNamespace(id=7, schedule_type="Heating", assign_schedule=AsyncMock())
         self.controller.assignments = {}
@@ -2305,7 +2306,7 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
             ),
         )
 
-        with self.assertRaisesRegex(Exception, "External Room Control"):
+        with self.assertRaisesRegex(HomeAssistantError, "temperature_limiter_external_control_required"):
             await methods.assign_schedule_by_id_or_name(entity, 7, None)
 
         schedule.assign_schedule.assert_not_awaited()
@@ -2340,7 +2341,7 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
             }
         }
 
-        with self.assertRaisesRegex(Exception, "every room assigned to the destination"):
+        with self.assertRaisesRegex(HomeAssistantError, "temperature_limiter_external_control_required"):
             await self.controller.async_copy_schedule(source, target)
 
         source.copy_schedule.assert_not_awaited()

@@ -344,9 +344,15 @@ async def async_setup_services(hass: HomeAssistant, data):
             hub_data = hass.data[DOMAIN].get(config_entry_id, {})
             instance = hub_data.get(DATA)
             if instance is None:
-                raise HomeAssistantError("The specified Wiser hub is not loaded")
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="opentherm_hub_not_loaded",  # The specified Wiser hub is not loaded.
+                )
         elif get_instance_count(hass) > 1:
-            raise HomeAssistantError("Please specify a hub config entry id or name")
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="opentherm_hub_required",  # Multiple hubs: select one explicitly.
+            )
 
         # If hub has hotwater functionality, call boost
         if instance.wiserhub.hotwater:
@@ -358,11 +364,14 @@ async def async_setup_services(hass: HomeAssistant, data):
                 await instance.wiserhub.hotwater.cancel_overrides()
             await instance.async_refresh()
         else:
-            raise HomeAssistantError("This hub does not have hotwater functionality")
+            raise HomeAssistantError(
+                translation_domain=DOMAIN,
+                translation_key="hot_water_not_supported",  # This hub has no hot-water functionality.
+            )
 
     async def async_set_opentherm_parameter(service_call):
         def validation_error(key, **placeholders):
-            """Build a localizable action validation error."""
+            """Use HA metadata for translated UI errors and English diagnostics."""
             return ServiceValidationError(
                 translation_domain=DOMAIN,
                 translation_key=key,

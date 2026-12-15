@@ -381,6 +381,45 @@
     },
     "opentherm_notification_title": {
       "message": "Wiser OpenTherm parancs"
+    },
+    "device_update_rejected": {
+      "message": "A Wiser központ elutasította a módosítást."
+    },
+    "power_on_level_integer_required": {
+      "message": "A bekapcsolási fényerőnek 0 és 100 közötti egész számnak kell lennie."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "A hőmérséklet-korlátozási időszakokhoz minden hozzárendelt helyiségben külső helyiségszabályozás szükséges."
+    },
+    "card_release_unavailable": {
+      "message": "Nem érhető el ellenőrzött Wiser-kártyakiadás."
+    },
+    "card_install_failed": {
+      "message": "A Wiser-kártya frissítése nem telepíthető: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Ez a Wiser központ nem támogatja a melegvíz-kezelést."
+    },
+    "schedule_save_failed": {
+      "message": "A(z) {schedule} ütemezés nem menthető a(z) {filename} fájlba: {error}"
+    },
+    "schedule_load_failed": {
+      "message": "A(z) {schedule} ütemezés nem tölthető be a(z) {filename} fájlból: {error}"
+    },
+    "schedule_update_failed": {
+      "message": "A(z) {schedule} ütemezés nem frissíthető: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "A Wiser nem tudta végrehajtani a kérést."
+    },
+    "schedule_invalid": {
+      "message": "A Wiser-ütemezés érvénytelen. Ellenőrizze a napokat, időpontokat, hőmérsékleteket és előbeállításokat."
+    },
+    "panel_configuration_invalid": {
+      "message": "A Wiser-panel beállítása érvénytelen."
+    },
+    "notification_refresh_failed": {
+      "message": "A Wiser elfogadta a módosítást, de a frissített állapot nem olvasható."
     }
   },
   "entity": {
@@ -395,7 +434,11 @@
               "boost_30m": "Felfűtés 30 perc",
               "boost_1h": "Felfűtés 1 óra",
               "boost_2h": "Felfűtés 2 óra",
-              "boost_3h": "Felfűtés 3 óra"
+              "boost_3h": "Felfűtés 3 óra",
+              "away_boost": "Rásegítés távollét módban",
+              "away_override": "Felülbírálás távollét módban",
+              "override": "Felülbírálás",
+              "passive": "Passzív mód"
             }
           },
           "percentage_demand": {
@@ -596,7 +639,14 @@
               "from_override": "Felülbírálás",
               "from_boost": "Turbó",
               "from_away_mode": "Távoli mód",
-              "boost": "Rásegítés"
+              "boost": "Rásegítés",
+              "from_manual_mode": "Kézi vezérlés",
+              "from_manual_override": "Felülbírálás",
+              "from_boost_during_away": "Rásegítés távollét módban",
+              "from_manual_override_during_away": "Felülbírálás távollét módban",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komfort mód",
+              "from_no_control": "Nincs vezérlés"
             }
           },
           "temperature_control": {
@@ -672,7 +722,16 @@
               "schedule": "Ütemezés",
               "boost": "Rásegítés",
               "override": "Felülbírálás",
-              "away_mode": "Távollét mód"
+              "away_mode": "Távollét mód",
+              "from_boost": "Turbó",
+              "from_away_mode": "Távoli mód",
+              "from_manual_mode": "Kézi vezérlés",
+              "from_manual_override": "Felülbírálás",
+              "from_boost_during_away": "Rásegítés távollét módban",
+              "from_manual_override_during_away": "Felülbírálás távollét módban",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komfort mód",
+              "from_no_control": "Nincs vezérlés"
             }
           },
           "away_mode_supressed": {
@@ -686,6 +745,29 @@
           },
           "wiser_hot_water": {
             "name": "Wiser-melegvízvezérlés"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Ütemezés előreléptetése",
+              "cancel_overrides": "Felülbírálások törlése",
+              "boost_30m": "Felfűtés 30 perc",
+              "boost_1h": "Felfűtés 1 óra",
+              "boost_2h": "Felfűtés 2 óra",
+              "boost_3h": "Felfűtés 3 óra",
+              "away_boost": "Rásegítés távollét módban",
+              "away_override": "Felülbírálás távollét módban",
+              "override": "Felülbírálás"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Ütemezés előreléptetése",
+              "cancel_overrides": "Felülbírálások törlése",
+              "boost_30m": "Felfűtés 30 perc",
+              "boost_1h": "Felfűtés 1 óra",
+              "boost_2h": "Felfűtés 2 óra",
+              "boost_3h": "Felfűtés 3 óra"
+            }
           }
         }
       }
@@ -2593,5 +2675,37 @@
       "target_temperature_increased": "{entity_name} célhőmérséklete emelkedett",
       "target_temperature_decreased": "{entity_name} célhőmérséklete csökkent"
     }
+  },
+  "common": {
+    "boost_mode_help": "Válasszon rögzített célérték-emelést, vagy számítsa ki a mért hőmérséklethiány alapján.",
+    "boost_fixed_boost_help": "Ennyivel emeli a Wiser célértékét, amikor a szabályozás fűtést kér.",
+    "boost_proportional_multiplier_help": "Megszorozza az ütemezett célérték és a mért hőmérséklet különbségét.",
+    "boost_maximum_boost_help": "Korlátozza az arányos szabályozás által kiszámított célérték-emelést.",
+    "boost_proportional": "A hőmérséklethiánnyal arányos",
+    "failure_notifications": "Hibaértesítések",
+    "mobile_notification": "Mobilértesítés",
+    "preset_name_duplicate": "Az előbeállítások nevének egyedinek kell lennie.",
+    "preset_name_reserved": "Az Off, Manual, Auto és Custom fenntartott nevek. Válasszon más nevet az előbeállításnak.",
+    "panel_import_title": "Panelbeállítások importálása",
+    "panel_restore_layout": "A panelek sorrendjének és címeinek visszaállítása",
+    "panel_import_selected": "Kijelöltek importálása",
+    "panel_export_too_large": "A Wiser panelbeállításai meghaladják a 2 MiB-os importálási korlátot, ezért nem exportálhatók.",
+    "panel_file_too_large": "A Wiser panelbeállításainak fájlja túl nagy.",
+    "panel_file_invalid": "Ez a Wiser-panelbeállításfájl nem támogatott.",
+    "panel_file_read_error": "A Wiser panelbeállításainak fájlja nem olvasható.",
+    "panel_import_summary": "A(z) {total} mentett panelből {available} importálható.",
+    "panel_saved_invalid": "A(z) {panel} panel mentett beállításai érvénytelenek.",
+    "panel_hubs_skipped": "A nem elérhető központok beállításai kimaradtak: {hubs}.",
+    "panel_nothing_restorable": "A kijelölt panelbeállítások és elrendezés nem állíthatók vissza.",
+    "panel_select_restore": "Jelöljön ki legalább egy panelt, vagy állítsa vissza a panelek elrendezését.",
+    "panel_imported": "Importált Wiser-panelbeállítások: {count}.",
+    "panel_layout_restored": "A Wiser panelek elrendezése visszaállítva.",
+    "panel_import_error": "A panelbeállítások nem importálhatók.",
+    "panel_tabs_save_error": "A Wiser panellapok elrendezése nem menthető.",
+    "panel_empty": "Nincsenek elérhető Wiser panelek.",
+    "panel_load_error": "A(z) {panel} nem tölthető be.",
+    "climate_inline_layout_description": "Dinamikusan használja a rendelkezésre álló szélességet, és szükség esetén új sorba törik",
+    "climate_target_temperature_missing": "Ez a Wiser-helyiség nem biztosít célhőmérsékletet.",
+    "climate_control_load_failed": "A Wiser fűtésszabályozója nem tölthető be."
   }
 }

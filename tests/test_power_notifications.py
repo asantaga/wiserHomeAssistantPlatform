@@ -41,11 +41,12 @@ def _load_helpers():
                 "async_build_native_notification_data",
                 "async_send_notification_write_result",
                 "notification_automation_details",
+                "send_wiser_error",
             }
         )
         or isinstance(node, ast.ClassDef) and node.name == "NotificationAutomationDetails"
     ]
-    namespace = {"Lock": Lock, "monotonic": monotonic, "_LOGGER": logging.getLogger(__name__)}
+    namespace = {"DOMAIN": "wiser", "Lock": Lock, "monotonic": monotonic, "_LOGGER": logging.getLogger(__name__)}
     exec(compile(ast.Module(body=selected, type_ignores=[]), SOURCE, "exec"), namespace)
     return namespace
 
@@ -289,7 +290,8 @@ class NotificationWriteResultTest(unittest.IsolatedAsyncioTestCase):
         data.async_refresh.assert_awaited_once()
         connection.send_result.assert_not_called()
         connection.send_error.assert_called_once_with(
-            4, "refresh_failed", "Wiser accepted the change, but the updated state could not be read"
+            4, "refresh_failed", "Wiser accepted the change, but the updated state could not be read",
+            translation_domain="wiser", translation_key="notification_refresh_failed", translation_placeholders=None,
         )
 
     async def test_rejected_write_does_not_refresh_or_return_success(self):
@@ -301,7 +303,8 @@ class NotificationWriteResultTest(unittest.IsolatedAsyncioTestCase):
         data.async_refresh.assert_not_awaited()
         connection.send_result.assert_not_called()
         connection.send_error.assert_called_once_with(
-            4, "write_failed", "Wiser did not apply the change"
+            4, "write_failed", "Wiser did not apply the change",
+            translation_domain="wiser", translation_key="device_update_rejected", translation_placeholders=None,
         )
 
 

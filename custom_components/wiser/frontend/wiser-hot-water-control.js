@@ -18,6 +18,37 @@ const localize = (hass, key, fallback, replacements) => {
   return value && value !== key ? value : fallback;
 };
 
+const HOT_WATER_FEATURE_LABELS = {
+  [FEATURE_TYPE]: "ui.panel.lovelace.editor.features.types.water-heater-operation-modes.label",
+  [PRESETS_FEATURE_TYPE]: "ui.panel.lovelace.editor.features.types.climate-preset-modes.preset_modes",
+};
+
+const updateHotWaterFeatureNames = (hass) => {
+  // HA checks support before reading these names in both native and custom tile editors.
+  for (const feature of window.customCardFeatures || []) {
+    const key = HOT_WATER_FEATURE_LABELS[feature.type];
+    if (key) {
+      const label = localize(hass, key, "");
+      // Keep custom OpenTherm controls distinct from HA's built-in features.
+      feature.name = label ? `OpenTherm · ${label}` : "";
+    }
+  }
+};
+
+const presetSettingsDetails = (hass, preset) => {
+  // Use locale units and decimal separators; saved preset data stays unchanged.
+  const language = hass?.locale?.language || hass?.language || "en";
+  const temperature = Number(preset.temperature);
+  const duration = Number(preset.duration_minutes) || 0;
+  const temperatureText = Number.isFinite(temperature)
+    ? new Intl.NumberFormat(language, {style: "unit", unit: "celsius", maximumFractionDigits: 1}).format(temperature)
+    : String(preset.temperature);
+  const durationText = duration
+    ? new Intl.NumberFormat(language, {style: "unit", unit: "minute", unitDisplay: "short"}).format(duration)
+    : "";
+  return [temperatureText, durationText].filter(Boolean).join(" · ");
+};
+
 const presetSettingsName = (hass, preset) => {
   const name = String(preset?.name || "");
   const minutes = Number(preset?.duration_minutes);
@@ -40,7 +71,12 @@ const loadPresetSettingsTranslations = (owner, hass, refresh) => {
   owner._presetLabelLanguage = language;
   owner._presetLabelLocalize = undefined;
   owner._presetLabelPromise = (async () => {
-    await hass.loadBackendTranslation("entity_component", ["climate"]);
+    await Promise.all([
+      ...["config", "lovelace"].map(fragment => hass.loadFragmentTranslation?.(fragment)),
+      hass.loadBackendTranslation("entity_component", ["climate"]),
+    ]);
+    await hass.loadBackendTranslation("options", ["wiser"]);
+    await hass.loadBackendTranslation("common", ["wiser"]);
     const loaded = await hass.loadBackendTranslation("entity", ["wiser"]);
     if (owner._presetLabelLanguage !== language) return;
     if (typeof loaded === "function") owner._presetLabelLocalize = loaded;
@@ -52,7 +88,17 @@ const loadPresetSettingsTranslations = (owner, hass, refresh) => {
 };
 
 const presetSettingsHass = (owner) => owner._presetLabelLocalize
-  ? { ...owner._hass, localize: owner._presetLabelLocalize } : owner._hass;
+  ? { ...owner._hass, localize: (key, values) =>
+      owner._presetLabelLocalize(key, values) || owner._hass?.localize?.(key, values) }
+  : owner._hass;
+
+const settingsText = (owner, key, values) =>
+  localize(presetSettingsHass(owner), `component.wiser.common.${key}`, "", values);
+const calculationText = (owner, section, key) => localize(
+  presetSettingsHass(owner),
+  `component.wiser.options.step.external_temperature_sensors.${section}.${key}`,
+  ""
+);
 
 const nativeWaterHeaterStateColor = (stateObj) => {
   const state = stateObj?.state;
@@ -181,11 +227,26 @@ const applyOpenThermHotWaterStyle = async (control, stateObj, hass = control?.ha
   `;
 };
 
-const showTemperatureError = (element, error) => {
+// HA exception keys select the user-language message; retain raw diagnostics as a fallback.
+const actionErrorMessage = async (hass, error, service) => {
+  if (error?.translation_domain && error?.translation_key) {
+    const key = `component.${error.translation_domain}.exceptions.${error.translation_key}.message`;
+    try {
+      const loaded = await hass?.loadBackendTranslation?.("exceptions", [error.translation_domain]);
+      const translated = (typeof loaded === "function" ? loaded : hass?.localize)?.(key, error.translation_placeholders || {});
+      if (translated && translated !== key) return translated;
+    } catch (_error) {
+      // Preserve the server's message if its translation cannot be loaded.
+    }
+  }
+  return error?.message || localize(hass, "ui.notification_toast.action_failed", "", {service});
+};
+
+const showActionError = async (element, error, service) => {
   element.dispatchEvent(new CustomEvent("hass-notification", {
     bubbles: true,
     composed: true,
-    detail: { message: error?.message || "Unable to change hot-water temperature.", duration: 10000 },
+    detail: { message: await actionErrorMessage(element._hass, error, service), duration: 10000 },
   }));
 };
 
@@ -338,7 +399,11 @@ class ExternalTemperatureCalculationSelector extends HTMLElement {
     };
   }
 
-  set hass(value) { this._hass = value; this._update(); }
+  set hass(value) {
+    this._hass = value;
+    loadPresetSettingsTranslations(this, value, () => this._update());
+    this._update();
+  }
   set selector(value) {
     this._selector = value?.external_temperature_calculation_v1 || {};
     this._update();
@@ -377,16 +442,16 @@ class ExternalTemperatureCalculationSelector extends HTMLElement {
   _update() {
     if (!this._form) return;
     const labels = {
-      mode: this._label || "Boost calculation",
-      fixed_boost: "Fixed boost amount",
-      proportional_multiplier: "Proportional multiplier",
-      maximum_boost: "Maximum boost amount",
+      mode: this._label || calculationText(this, "data", "external_temperature_boost_mode"),
+      fixed_boost: calculationText(this, "data", "external_temperature_fixed_boost"),
+      proportional_multiplier: calculationText(this, "data", "external_temperature_proportional_multiplier"),
+      maximum_boost: calculationText(this, "data", "external_temperature_max_boost"),
     };
     const helpers = {
-      mode: "Choose a fixed target increase or calculate it from the measured temperature shortfall.",
-      fixed_boost: "Raises the Wiser target by this amount whenever feedback calls for heat.",
-      proportional_multiplier: "Multiplies the difference between the scheduled target and measured temperature.",
-      maximum_boost: "Caps the target increase calculated by proportional control.",
+      mode: settingsText(this, "boost_mode_help"),
+      fixed_boost: settingsText(this, "boost_fixed_boost_help"),
+      proportional_multiplier: settingsText(this, "boost_proportional_multiplier_help"),
+      maximum_boost: settingsText(this, "boost_maximum_boost_help"),
     };
     const fixed = this._value.mode === "fixed";
     this._form.hass = this._hass;
@@ -398,8 +463,8 @@ class ExternalTemperatureCalculationSelector extends HTMLElement {
         selector: {
           select: {
             options: [
-              { value: "proportional", label: "Proportional to temperature shortfall" },
-              { value: "fixed", label: "Fixed amount" },
+              { value: "proportional", label: settingsText(this, "boost_proportional") },
+              { value: "fixed", label: labels.fixed_boost },
             ],
             mode: "dropdown",
           },
@@ -424,7 +489,7 @@ class ExternalTemperatureCalculationSelector extends HTMLElement {
           }]
         : []),
     ];
-    this._form.computeLabel = (schema) => labels[schema.name] || schema.name;
+    this._form.computeLabel = (schema) => labels[schema.name] ?? schema.name;
     this._form.computeHelper = (schema) => helpers[schema.name];
     this._form.disabled = Boolean(this._disabled);
   }
@@ -444,7 +509,11 @@ class OpenThermFailureNotificationsSelector extends HTMLElement {
     this._value = { persistent: false, mobile: false };
   }
 
-  set hass(value) { this._hass = value; this._update(); }
+  set hass(value) {
+    this._hass = value;
+    loadPresetSettingsTranslations(this, value, () => this._update());
+    this._update();
+  }
   set selector(value) {
     this._selector = value?.opentherm_failure_notifications || {};
     this._update();
@@ -476,7 +545,7 @@ class OpenThermFailureNotificationsSelector extends HTMLElement {
       persistentRow.className = "row";
       const persistentLabel = document.createElement("div");
       persistentLabel.className = "row-label";
-      persistentLabel.textContent = "Persistent notification";
+      this._persistentLabel = persistentLabel;
       this._persistentSwitch = document.createElement("ha-switch");
       this._persistentSwitch.addEventListener("change", () => {
         if (this._disabled) return;
@@ -489,7 +558,7 @@ class OpenThermFailureNotificationsSelector extends HTMLElement {
       mobileRow.className = "row";
       const mobileLabel = document.createElement("div");
       mobileLabel.className = "row-label";
-      mobileLabel.textContent = "Mobile notification";
+      this._mobileLabel = mobileLabel;
       this._mobileSwitch = document.createElement("ha-switch");
       this._mobileSwitch.addEventListener("change", () => {
         if (this._disabled) return;
@@ -523,7 +592,10 @@ class OpenThermFailureNotificationsSelector extends HTMLElement {
 
   _update() {
     if (!this._persistentSwitch) return;
-    this._heading.textContent = this._label || "Failure notifications";
+    this._heading.textContent = this._label || settingsText(this, "failure_notifications");
+    this._persistentLabel.textContent = localize(presetSettingsHass(this),
+      "ui.panel.config.automation.editor.triggers.type.persistent_notification.label", "");
+    this._mobileLabel.textContent = settingsText(this, "mobile_notification");
     this._persistentSwitch.checked = Boolean(this._value?.persistent);
     this._mobileSwitch.checked = Boolean(this._value?.mobile);
     this._persistentSwitch.disabled = Boolean(this._disabled);
@@ -537,7 +609,7 @@ class OpenThermFailureNotificationsSelector extends HTMLElement {
       },
     };
     this._picker.value = this._value?.mobile_service;
-    this._picker.label = "Mobile device";
+    this._picker.label = localize(presetSettingsHass(this), "ui.components.selectors.selector.types.device", "");
     this._picker.disabled = Boolean(this._disabled);
     this._picker.required = Boolean(this._value?.mobile);
   }
@@ -877,7 +949,7 @@ class OpenThermPresetsDialog extends HTMLElement {
     if (!this._presets.length) {
       const empty = document.createElement("div");
       empty.className = "empty";
-      empty.textContent = "No presets configured";
+      empty.textContent = localize(presetSettingsHass(this), "ui.components.data-table.no-data", "");
       content.append(empty);
     }
 
@@ -925,11 +997,7 @@ class OpenThermPresetsDialog extends HTMLElement {
       name.textContent = label;
       const detail = document.createElement("div");
       detail.className = "preset-detail";
-      const duration = Number(preset.duration_minutes) || 0;
-      const temperature = Number(preset.temperature);
-      detail.textContent = `${
-        Number.isFinite(temperature) ? temperature : preset.temperature
-      } °C${duration ? ` · ${duration} min` : ""}`;
+      detail.textContent = presetSettingsDetails(this._hass, preset);
       text.append(name, detail);
 
       const edit = this._button(
@@ -1134,8 +1202,12 @@ class OpenThermPresetsDialog extends HTMLElement {
     ) {
       return temperature;
     }
-    this._alert.textContent =
-      `Enter a temperature between ${this._minimum} and ${this._maximum} °C.`;
+    const numbers = new Intl.NumberFormat(this._hass?.locale?.language || this._hass?.language || "en");
+    this._alert.textContent = localize(presetSettingsHass(this),
+      "ui.panel.config.zwave_js.node_config.error_not_in_range", "", {
+        min:`${numbers.format(this._minimum)} °C`,
+        max:`${numbers.format(this._maximum)} °C`,
+      });
     this._alert.hidden = false;
     return undefined;
   }
@@ -1171,10 +1243,10 @@ class OpenThermPresetsDialog extends HTMLElement {
     );
     if (!preset.name || duplicate || reserved) {
       this._alert.textContent = reserved
-        ? "Off, Manual, Auto and Custom are reserved names. Choose another preset name."
+        ? settingsText(this, "preset_name_reserved")
         : duplicate
-        ? "Preset names must be unique."
-        : "Enter a preset name.";
+        ? settingsText(this, "preset_name_duplicate")
+        : localize(presetSettingsHass(this), "ui.panel.config.areas.editor.name_required", "");
       this._alert.hidden = false;
       return;
     }
@@ -1223,6 +1295,7 @@ const MODE_ICONS = {
 };
 
 const supportsWaterHeater = (hass, context) => {
+  updateHotWaterFeatureNames(hass);
   const entityId = context?.entity_id;
   const stateObj = entityId ? hass.states[entityId] : undefined;
   const supportedFeatures = Number(
@@ -1370,7 +1443,8 @@ class OpenThermHotWaterControlModesCardFeature extends HTMLElement {
         operation_mode: value,
       });
     } catch (error) {
-      showTemperatureError(this, error);
+      await showActionError(this, error, value === "off"
+        ? "water_heater.turn_off" : "water_heater.set_operation_mode");
       this._renderSignature = undefined;
       this._render();
     }
@@ -1644,7 +1718,7 @@ class OpenThermHotWaterControlPresetsCardFeature extends HTMLElement {
         operation_mode: value,
       });
     } catch (error) {
-      showTemperatureError(this, error);
+      await showActionError(this, error, "water_heater.set_operation_mode");
       this._renderSignature = undefined;
       this._render();
     }
@@ -2052,7 +2126,7 @@ window.customCardFeatures = window.customCardFeatures || [];
 if (!window.customCardFeatures.some((feature) => feature.type === FEATURE_TYPE)) {
   window.customCardFeatures.push({
     type: FEATURE_TYPE,
-    name: "Hot-water control modes",
+    name: "",
     isSupported: supportsWaterHeater,
   });
 }
@@ -2064,7 +2138,7 @@ if (
 ) {
   window.customCardFeatures.push({
     type: PRESETS_FEATURE_TYPE,
-    name: "Hot-water control presets",
+    name: "",
     isSupported: supportsWaterHeater,
   });
 }

@@ -7,6 +7,8 @@ import sys
 from types import ModuleType, SimpleNamespace
 import unittest
 
+from exception_test_helpers import HomeAssistantError
+
 
 SOURCE_PATH = (
     Path(__file__).parents[1] / "custom_components/wiser/number.py"
@@ -36,7 +38,7 @@ def _load_number_module() -> ModuleType:
     _module("homeassistant.const", __version__="2026.8.0")
     _module(
         "homeassistant.exceptions",
-        HomeAssistantError=type("HomeAssistantError", (Exception,), {}),
+        HomeAssistantError=HomeAssistantError,
     )
 
     class CoordinatorEntity:
@@ -170,7 +172,7 @@ class NumberPowerOnLevelTest(unittest.TestCase):
 
     def test_rejects_fractional_power_on_level(self) -> None:
         with self.assertRaisesRegex(
-            self.number_module.HomeAssistantError, "whole number"
+            self.number_module.HomeAssistantError, "power_on_level_integer_required"
         ):
             asyncio.run(self.entity.async_set_native_value(41.5))
 
@@ -181,7 +183,7 @@ class NumberPowerOnLevelTest(unittest.TestCase):
         self.light.command_result = False
 
         with self.assertRaisesRegex(
-            self.number_module.HomeAssistantError, "did not confirm"
+            self.number_module.HomeAssistantError, "device_update_rejected"
         ):
             asyncio.run(self.entity.async_set_native_value(60))
 
@@ -279,6 +281,17 @@ class NumberPowerOnLevelTest(unittest.TestCase):
                     asyncio.run(self.entity.async_set_native_value(value))
                 self.assertIsNone(self.light.set_value)
                 self.assertEqual(self.refresh_count, 0)
+
+    def test_out_of_range_uses_native_ha_number_validation(self):
+        self.entity.entity_id = "number.light_power_on_level"
+        with self.assertRaises(HomeAssistantError) as caught:
+            asyncio.run(self.entity.async_set_native_value(101))
+        self.assertEqual(caught.exception.translation_domain, "number")
+        self.assertEqual(caught.exception.translation_key, "out_of_range")
+        self.assertEqual(caught.exception.translation_placeholders, {
+            "value": "101", "entity_id": self.entity.entity_id,
+            "min_value": "0", "max_value": "100",
+        })
 
     def test_percentage_boundaries_are_sent_as_integers(self) -> None:
         for value in (0.0, 100.0):

@@ -249,7 +249,11 @@ class CardUpdateCoordinator(DataUpdateCoordinator):
             state = self.data.get(card, {})
             release = state.get("release")
             if not release:
-                raise HomeAssistantError("No verified card release is available")
+                # No verified Wiser card release is available to install.
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="card_release_unavailable",
+                )
             definition = self.cards[card]
             filename = definition["filename"]
             active_path, _, installed = await async_card_resource(self.hass, filename)
@@ -298,7 +302,11 @@ class CardUpdateCoordinator(DataUpdateCoordinator):
                 aiohttp.ClientError, TimeoutError, OSError, ValueError,
                 RuntimeError, HomeAssistantError,
             ) as err:
-                raise HomeAssistantError(f"Unable to install card update: {err}") from err
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="card_install_failed",  # Installation failed; retain the underlying diagnostic.
+                    translation_placeholders={"error": str(err)},
+                ) from err
             finally:
                 self.installing.discard(card)
                 self.async_update_listeners()

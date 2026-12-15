@@ -274,13 +274,15 @@ class TariffOptionsTest(unittest.IsolatedAsyncioTestCase):
         hub = data(SimpleNamespace(current_price=0.21))
         functions = load_functions("websockets.py", {"websocket_get_tariffs"}, {
             "get_api_for_hub": lambda name: hub if name == "selected" else None,
+            "send_wiser_error": __import__("test_power_notifications").HELPERS["send_wiser_error"],
             "tariff_schedule_data": helpers.tariff_schedule_data,
         })
         connection = SimpleNamespace(send_result=Mock(), send_error=Mock())
         await functions.websocket_get_tariffs(hub.hass, connection, {"id": 1, "hub": "selected"})
         self.assertEqual(connection.send_result.call_args.args[1]["current_price"], 0.21)
         await functions.websocket_get_tariffs(hub.hass, connection, {"id": 2, "hub": "other"})
-        connection.send_error.assert_called_once_with(2, "wiser error", "hub not recognised")
+        connection.send_error.assert_called_once_with(2, "wiser error", "hub not recognised",
+            translation_domain="wiser", translation_key="opentherm_hub_not_found", translation_placeholders=None)
 
 
 class _TariffDiscoveryFixture:

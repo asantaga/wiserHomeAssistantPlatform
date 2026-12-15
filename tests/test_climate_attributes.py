@@ -198,7 +198,7 @@ class ClimateControlsFrontendTest(unittest.TestCase):
         self.assertIn('options: ["bottom", "inline"]', self.source)
         self.assertIn("tile_features_position_${value}.svg", self.source)
         self.assertIn(
-            "Uses available width dynamically and wraps when needed", self.source
+            "component.wiser.common.climate_inline_layout_description", self.source
         )
         self.assertIn("renderThermostatFeaturePositionEditor", self.source)
 

@@ -1,4 +1,4 @@
-/*! WISER-CARD-VERSION wiser-climate-controls 1.7.2 */
+/*! WISER-CARD-VERSION wiser-climate-controls 1.7.3-dev.2 */
 
 // The structure and behaviour in this control deliberately follow Home
 // Assistant's native MoreInfoClimate and HaStateControlClimateTemperature:
@@ -27,7 +27,22 @@ const MODE_ICONS = {
   off: "mdi:power",
 };
 
-const localize = (hass, key, fallback) => hass?.localize?.(key) || fallback;
+const localize = (hass, key, fallback, values) => hass?.localize?.(key, values) || fallback;
+
+// HA exception keys select the user-language message; retain raw diagnostics as a fallback.
+const actionErrorMessage = async (hass, error, service) => {
+  if (error?.translation_domain && error?.translation_key) {
+    const key = `component.${error.translation_domain}.exceptions.${error.translation_key}.message`;
+    try {
+      const loaded = await hass?.loadBackendTranslation?.("exceptions", [error.translation_domain]);
+      const translated = (typeof loaded === "function" ? loaded : hass?.localize)?.(key, error.translation_placeholders || {});
+      if (translated && translated !== key) return translated;
+    } catch (_error) {
+      // Preserve the server's message if its translation cannot be loaded.
+    }
+  }
+  return error?.message || localize(hass, "ui.notification_toast.action_failed", "", {service});
+};
 
 const titleCase = (value) =>
   String(value || "")
@@ -300,6 +315,7 @@ class WiserClimateMoreInfo extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    frontendTranslationHass(this, hass, () => this._render());
     this._render();
   }
 
@@ -399,6 +415,11 @@ class WiserClimateMoreInfo extends HTMLElement {
     return icon;
   }
 
+  _commonText(key) {
+    return localize(frontendTranslationHass(this, this._hass, () => this._render()),
+      `component.wiser.common.${key}`, "");
+  }
+
   _showLoadError(message) {
     const error = document.createElement("p");
     error.className = "load-error";
@@ -434,7 +455,7 @@ class WiserClimateMoreInfo extends HTMLElement {
           bubbles: true,
           composed: true,
           detail: {
-            message: error?.message || "Unable to update the Wiser room.",
+            message: await actionErrorMessage(this._hass, error, `climate.${service}`),
             duration: 10000,
           },
         })
@@ -631,7 +652,7 @@ class WiserClimateMoreInfo extends HTMLElement {
       value: preset,
       label: this._formatPreset(preset),
     }));
-    this._presetSelect.options = addBoostCountdownOption(stateObj, options);
+    this._presetSelect.options = addBoostCountdownOption(stateObj, options, "full", this._hass);
     this._presetSelect.renderIcon = (value) => this._presetIcon(value);
 
     if (this.isConnected && supportsPresets && stateObj.attributes.is_boosted) {
@@ -657,7 +678,7 @@ class WiserClimateMoreInfo extends HTMLElement {
       0
     ) {
       this._showLoadError(
-        "This Wiser room does not expose a target temperature."
+        this._commonText("climate_target_temperature_missing") // This room does not expose a target temperature.
       );
       return;
     }
@@ -667,11 +688,9 @@ class WiserClimateMoreInfo extends HTMLElement {
       loading.setAttribute("active", "");
       this.shadowRoot.replaceChildren(loading);
       void this._ensureNativeTemperatureControl().catch((error) => {
-        this._showLoadError(
-          String(
-            error?.message || "Unable to load the native climate control."
-          )
-        );
+        console.error("Unable to load Wiser climate control", error);
+        // Unable to load the climate control: show translated text and log details above.
+        this._showLoadError(this._commonText("climate_control_load_failed"));
       });
       return;
     }
@@ -908,18 +927,25 @@ const climateStateForPresetFeature = (feature) =>
 const getBoostPresetDisplayMode = (width) =>
   width >= 180 ? "full" : width >= 105 ? "compact" : "icon";
 
-const addBoostCountdownOption = (stateObj, options, widthMode = "full") => {
+const addBoostCountdownOption = (stateObj, options, widthMode = "full", hass) => {
   const minutes = boostMinutesRemaining(stateObj);
   if (!wiserClimateControlsEnabled(stateObj) || minutes === undefined || widthMode === "icon") {
     return options;
   }
 
-  const remaining = minutes > 0 ? `${minutes}m` : "<1m";
-  const presetValue = String(stateObj.attributes.preset_mode || "Boost");
-  const presetName = presetValue.replace(/\s+<?\d+m$/i, "").trim() || "Boost";
+  const presetValue = stateObj.attributes.preset_mode;
+  if (!presetValue) return options;
+  // Keep the translated preset name and format remaining minutes in the user's locale.
+  const formatter = new Intl.NumberFormat(hass?.locale?.language || hass?.language || "en", {
+    style: "unit", unit: "minute", unitDisplay: "short", maximumFractionDigits: 0,
+  });
+  const remaining = minutes > 0 ? formatter.format(minutes) : `<${formatter.format(1)}`;
+  const active = options.find(option => option.value === presetValue);
+  const presetName = active?.label
+    || hass?.formatEntityAttributeValue?.(stateObj, "preset_mode", presetValue) || presetValue;
   const label = widthMode === "full" ? `${presetName} · ${remaining}` : remaining;
   return [
-    { value: presetValue, label },
+    { ...active, value: presetValue, label, ariaLabel: label },
     ...options.filter((option) => option.value !== presetValue),
   ];
 };
@@ -1019,7 +1045,7 @@ const installBoostPresetEnhancement = async () => {
   prototype.__wiserAddBoostCountdownOption = function (options) {
     const width = this.__wiserBoostCountdownWidth || this.clientWidth || 0;
     return addBoostCountdownOption(
-      climateStateForPresetFeature(this), options, getBoostPresetDisplayMode(width)
+      climateStateForPresetFeature(this), options, getBoostPresetDisplayMode(width), this.hass || this._hass
     );
   };
   prototype.__wiserSyncBoostCountdown = function () {
@@ -1082,6 +1108,31 @@ const installThermostatCardEnhancements = async () => {
   );
 };
 
+function frontendTranslationHass(editor, hass, refresh) {
+  if (!hass) return hass;
+  const language = hass.locale?.language || hass.language;
+  if (typeof hass.loadBackendTranslation === "function"
+      && (editor.__wiserTranslationLanguage !== language || !editor.__wiserTranslationPromise)) {
+    editor.__wiserTranslationLanguage = language;
+    editor.__wiserLocalize = undefined;
+    editor.__wiserTranslationPromise = Promise.resolve().then(async () => {
+      const loaded = await hass.loadBackendTranslation("common", ["wiser"]);
+      if (editor.__wiserTranslationLanguage !== language) return;
+      if (typeof loaded === "function") editor.__wiserLocalize = loaded;
+      refresh();
+    }).catch(() => {
+      if (editor.__wiserTranslationLanguage === language) editor.__wiserTranslationPromise = undefined;
+    });
+  }
+  return editor.__wiserLocalize
+    ? {...hass, localize:(key, values) => editor.__wiserLocalize(key, values) || hass.localize(key, values)}
+    : hass;
+}
+
+const featureEditorHass = editor => frontendTranslationHass(
+  editor, editor.hass, () => renderThermostatFeaturePositionEditor(editor)
+);
+
 const createFeaturePositionSchema = (hass) => ({
   name: "features_position",
   required: true,
@@ -1096,12 +1147,9 @@ const createFeaturePositionSchema = (hass) => ({
           hass.localize(
             `ui.panel.lovelace.editor.card.tile.features_position_options.${value}`
           ) || titleCase(value),
-        description:
-          value === "inline"
-            ? "Uses available width dynamically and wraps when needed"
-            : hass.localize(
-                `ui.panel.lovelace.editor.card.tile.features_position_options.${value}_description`
-              ),
+        description: hass.localize(value === "inline"
+          ? "component.wiser.common.climate_inline_layout_description"
+          : "ui.panel.lovelace.editor.card.tile.features_position_options.bottom_description"),
         value,
         image: {
           src: `/static/images/form/tile_features_position_${value}.svg`,
@@ -1163,7 +1211,7 @@ const renderThermostatFeaturePositionEditor = (editor) => {
   form.data = {
     features_position: editor._config.features_position || "bottom",
   };
-  form.schema = [createFeaturePositionSchema(editor.hass)];
+  form.schema = [createFeaturePositionSchema(featureEditorHass(editor))];
 };
 
 const installThermostatEditorEnhancements = async () => {

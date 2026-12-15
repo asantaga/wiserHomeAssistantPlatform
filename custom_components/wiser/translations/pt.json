@@ -381,6 +381,45 @@
     },
     "opentherm_notification_title": {
       "message": "Comando OpenTherm do Wiser"
+    },
+    "device_update_rejected": {
+      "message": "O hub Wiser rejeitou a alteração."
+    },
+    "power_on_level_integer_required": {
+      "message": "O nível ao ligar tem de ser um número inteiro entre 0 e 100."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Os períodos de limitação de temperatura requerem controlo externo em todas as divisões atribuídas."
+    },
+    "card_release_unavailable": {
+      "message": "Não há nenhuma versão verificada do cartão Wiser disponível."
+    },
+    "card_install_failed": {
+      "message": "Não foi possível instalar a atualização do cartão Wiser: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Este hub Wiser não suporta água quente."
+    },
+    "schedule_save_failed": {
+      "message": "Não foi possível guardar o programa {schedule} em {filename}: {error}"
+    },
+    "schedule_load_failed": {
+      "message": "Não foi possível carregar o programa {schedule} a partir de {filename}: {error}"
+    },
+    "schedule_update_failed": {
+      "message": "Não foi possível atualizar o programa {schedule}: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "O Wiser não conseguiu concluir o pedido."
+    },
+    "schedule_invalid": {
+      "message": "O programa Wiser é inválido. Verifique os dias, as horas, as temperaturas e as predefinições."
+    },
+    "panel_configuration_invalid": {
+      "message": "A configuração do painel Wiser é inválida."
+    },
+    "notification_refresh_failed": {
+      "message": "O Wiser aceitou a alteração, mas não foi possível ler o estado atualizado."
     }
   },
   "entity": {
@@ -395,7 +434,11 @@
               "boost_30m": "Reforço 30 min",
               "boost_1h": "Reforço 1 h",
               "boost_2h": "Reforço 2 h",
-              "boost_3h": "Reforço 3 h"
+              "boost_3h": "Reforço 3 h",
+              "away_boost": "Reforço no modo ausente",
+              "away_override": "Substituição no modo ausente",
+              "override": "Substituição",
+              "passive": "Modo passivo"
             }
           },
           "percentage_demand": {
@@ -596,7 +639,14 @@
               "from_override": "Substituição",
               "from_boost": "Turbo",
               "from_away_mode": "Modo ausente",
-              "boost": "Reforço"
+              "boost": "Reforço",
+              "from_manual_mode": "Controlo manual",
+              "from_manual_override": "Substituição",
+              "from_boost_during_away": "Reforço no modo ausente",
+              "from_manual_override_during_away": "Substituição no modo ausente",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Modo conforto",
+              "from_no_control": "Sem controlo"
             }
           },
           "temperature_control": {
@@ -672,7 +722,16 @@
               "schedule": "Programa",
               "boost": "Reforço",
               "override": "Substituição",
-              "away_mode": "Modo ausente"
+              "away_mode": "Modo ausente",
+              "from_boost": "Turbo",
+              "from_away_mode": "Modo ausente",
+              "from_manual_mode": "Controlo manual",
+              "from_manual_override": "Substituição",
+              "from_boost_during_away": "Reforço no modo ausente",
+              "from_manual_override_during_away": "Substituição no modo ausente",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Modo conforto",
+              "from_no_control": "Sem controlo"
             }
           },
           "away_mode_supressed": {
@@ -686,6 +745,29 @@
           },
           "wiser_hot_water": {
             "name": "Controlos de água quente Wiser"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Avançar horário",
+              "cancel_overrides": "Cancelar substituições",
+              "boost_30m": "Reforço 30 min",
+              "boost_1h": "Reforço 1 h",
+              "boost_2h": "Reforço 2 h",
+              "boost_3h": "Reforço 3 h",
+              "away_boost": "Reforço no modo ausente",
+              "away_override": "Substituição no modo ausente",
+              "override": "Substituição"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Avançar horário",
+              "cancel_overrides": "Cancelar substituições",
+              "boost_30m": "Reforço 30 min",
+              "boost_1h": "Reforço 1 h",
+              "boost_2h": "Reforço 2 h",
+              "boost_3h": "Reforço 3 h"
+            }
           }
         }
       }
@@ -2593,5 +2675,37 @@
       "target_temperature_increased": "A temperatura alvo de {entity_name} aumentou",
       "target_temperature_decreased": "A temperatura alvo de {entity_name} diminuiu"
     }
+  },
+  "common": {
+    "boost_mode_help": "Escolha um aumento fixo do valor definido ou calcule-o a partir da diferença de temperatura medida.",
+    "boost_fixed_boost_help": "Aumenta o valor definido do Wiser nesta quantidade quando o controlo solicita aquecimento.",
+    "boost_proportional_multiplier_help": "Multiplica a diferença entre o valor programado e a temperatura medida.",
+    "boost_maximum_boost_help": "Limita o aumento do valor definido calculado pelo controlo proporcional.",
+    "boost_proportional": "Proporcional à diferença de temperatura",
+    "failure_notifications": "Notificações de falhas",
+    "mobile_notification": "Notificação móvel",
+    "preset_name_duplicate": "Os nomes das predefinições têm de ser únicos.",
+    "preset_name_reserved": "Off, Manual, Auto e Custom são nomes reservados. Escolha outro nome para a predefinição.",
+    "panel_import_title": "Importar configuração dos painéis",
+    "panel_restore_layout": "Restaurar a ordem e os títulos dos painéis",
+    "panel_import_selected": "Importar seleção",
+    "panel_export_too_large": "A configuração dos painéis Wiser excede o limite de importação de 2 MiB e não pode ser exportada.",
+    "panel_file_too_large": "O ficheiro de configuração dos painéis Wiser é demasiado grande.",
+    "panel_file_invalid": "Este ficheiro de configuração dos painéis Wiser não é suportado.",
+    "panel_file_read_error": "Não foi possível ler o ficheiro de configuração dos painéis Wiser.",
+    "panel_import_summary": "Podem ser importados {available} de {total} painéis guardados.",
+    "panel_saved_invalid": "A configuração guardada do painel {panel} é inválida.",
+    "panel_hubs_skipped": "As definições dos hubs indisponíveis foram ignoradas: {hubs}.",
+    "panel_nothing_restorable": "Não é possível restaurar as definições nem a disposição dos painéis selecionados.",
+    "panel_select_restore": "Selecione pelo menos um painel ou restaure a disposição dos painéis.",
+    "panel_imported": "Configurações de painéis Wiser importadas: {count}.",
+    "panel_layout_restored": "A disposição dos painéis Wiser foi restaurada.",
+    "panel_import_error": "Não foi possível importar a configuração dos painéis.",
+    "panel_tabs_save_error": "Não foi possível guardar a disposição dos separadores dos painéis Wiser.",
+    "panel_empty": "Não há painéis Wiser disponíveis.",
+    "panel_load_error": "Não foi possível carregar {panel}.",
+    "climate_inline_layout_description": "Utiliza dinamicamente a largura disponível e muda de linha quando necessário",
+    "climate_target_temperature_missing": "Esta divisão Wiser não disponibiliza uma temperatura alvo.",
+    "climate_control_load_failed": "Não foi possível carregar o controlo de climatização Wiser."
   }
 }

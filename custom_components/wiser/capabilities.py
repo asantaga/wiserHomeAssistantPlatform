@@ -55,6 +55,8 @@ class WiserCapabilityTracker:
         """Batch newly reported support and notify only affected consumers."""
         if not getattr(self._coordinator, "last_update_success", True):
             return
+        # Missing readings after discovery are an outage, not lost capability.
+        # Accumulate confirmed support so a temporary outage cannot disable entities.
         observations = []
         new = set()
         for detect, on_change in self._groups.values():

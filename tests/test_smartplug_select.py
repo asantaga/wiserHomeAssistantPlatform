@@ -10,6 +10,8 @@ from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock
 
+from exception_test_helpers import HomeAssistantError
+
 
 SOURCE_PATH = (
     Path(__file__).parents[1] / "custom_components/wiser/select.py"
@@ -31,7 +33,7 @@ def _load_select_module() -> ModuleType:
 
     _module("homeassistant.components.select", SelectEntity=SelectEntity)
     _module("homeassistant.helpers", entity_registry=SimpleNamespace(async_get=lambda hass: None))
-    _module("homeassistant.exceptions", HomeAssistantError=type("HomeAssistantError", (Exception,), {}))
+    _module("homeassistant.exceptions", HomeAssistantError=HomeAssistantError)
     _module("homeassistant.core", HomeAssistant=object, callback=lambda func: func)
     _module("homeassistant.const", EntityCategory=SimpleNamespace(CONFIG="config"))
 
@@ -151,10 +153,17 @@ class SmartPlugSelectTest(unittest.TestCase):
 
     def test_invalid_or_unsupported_led_options_do_not_send(self) -> None:
         entity = self.entity(self.module.WiserSmartPlugLedIndicatorSelect)
+        entity.entity_id = "select.plug_led"
         for option in ("invalid", "off_after_2s", "OffAfter2s"):
             with self.subTest(option=option):
-                with self.assertRaises(self.module.HomeAssistantError):
+                with self.assertRaises(self.module.HomeAssistantError) as caught:
                     asyncio.run(entity.async_select_option(option))
+                self.assertEqual(caught.exception.translation_domain, "select")
+                self.assertEqual(caught.exception.translation_key, "not_valid_option")
+                self.assertEqual(caught.exception.translation_placeholders, {
+                    "option": option, "entity_id": entity.entity_id,
+                    "options": ", ".join(entity.options),
+                })
         self.plug.set_led_indicator.assert_not_awaited()
         entity.async_force_update.assert_not_awaited()
         self.assertEqual(entity.current_option, "consistent_with_load")

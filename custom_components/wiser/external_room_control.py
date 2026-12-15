@@ -1059,8 +1059,9 @@ class ExternalRoomControlController:
                 and not self.is_enabled(target_id)
             ):
                 raise HomeAssistantError(
-                    "Temperature limiter periods require External Room Control "
-                    "for every assigned room"
+                    translation_domain=DOMAIN,
+                    # Limiter periods require External Room Control for every assigned room.
+                    translation_key="temperature_limiter_external_control_required",
                 )
             await schedule.assign_schedule(target_id)
 
@@ -1106,8 +1107,9 @@ class ExternalRoomControlController:
                 and not self.schedule_supports_temperature_limiter(target)
             ):
                 raise HomeAssistantError(
-                    "Temperature limiter periods require External Room Control "
-                    "for every room assigned to the destination schedule"
+                    translation_domain=DOMAIN,
+                    # Limiter periods require External Room Control for every assigned room.
+                    translation_key="temperature_limiter_external_control_required",
                 )
             source_id = str(source.id)
             await self._async_write_schedule(

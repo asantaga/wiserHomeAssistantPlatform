@@ -381,6 +381,45 @@
     },
     "opentherm_notification_title": {
       "message": "Wiser OpenTherm command"
+    },
+    "device_update_rejected": {
+      "message": "The Wiser hub rejected the update."
+    },
+    "power_on_level_integer_required": {
+      "message": "Power-on level must be a whole number between 0 and 100."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Temperature limiter periods require External Room Control for every assigned room."
+    },
+    "card_release_unavailable": {
+      "message": "No verified Wiser card release is available."
+    },
+    "card_install_failed": {
+      "message": "Unable to install the Wiser card update: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "This Wiser hub does not support hot water."
+    },
+    "schedule_save_failed": {
+      "message": "Unable to save schedule {schedule} to {filename}: {error}"
+    },
+    "schedule_load_failed": {
+      "message": "Unable to load schedule {schedule} from {filename}: {error}"
+    },
+    "schedule_update_failed": {
+      "message": "Unable to update schedule {schedule}: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "Wiser could not complete the request."
+    },
+    "schedule_invalid": {
+      "message": "The Wiser schedule is invalid. Check its days, times, temperatures and presets."
+    },
+    "panel_configuration_invalid": {
+      "message": "The Wiser panel configuration is invalid."
+    },
+    "notification_refresh_failed": {
+      "message": "Wiser accepted the change, but the updated state could not be read."
     }
   },
   "entity": {
@@ -395,7 +434,11 @@
               "boost_30m": "Boost 30m",
               "boost_1h": "Boost 1h",
               "boost_2h": "Boost 2h",
-              "boost_3h": "Boost 3h"
+              "boost_3h": "Boost 3h",
+              "away_boost": "Away boost",
+              "away_override": "Away override",
+              "override": "Override",
+              "passive": "Passive mode"
             }
           },
           "percentage_demand": {
@@ -596,7 +639,14 @@
               "from_override": "Override",
               "from_boost": "Boost",
               "from_away_mode": "Away mode",
-              "boost": "Boost"
+              "boost": "Boost",
+              "from_manual_mode": "Manual control",
+              "from_manual_override": "Override",
+              "from_boost_during_away": "Away boost",
+              "from_manual_override_during_away": "Away override",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Comfort mode",
+              "from_no_control": "No control"
             }
           },
           "temperature_control": {
@@ -672,7 +722,16 @@
               "schedule": "Schedule",
               "boost": "Boost",
               "override": "Override",
-              "away_mode": "Away mode"
+              "away_mode": "Away mode",
+              "from_boost": "Boost",
+              "from_away_mode": "Away mode",
+              "from_manual_mode": "Manual control",
+              "from_manual_override": "Override",
+              "from_boost_during_away": "Away boost",
+              "from_manual_override_during_away": "Away override",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Comfort mode",
+              "from_no_control": "No control"
             }
           },
           "away_mode_supressed": {
@@ -686,6 +745,29 @@
           },
           "wiser_hot_water": {
             "name": "Wiser hot-water controls"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Advance Schedule",
+              "cancel_overrides": "Cancel Overrides",
+              "boost_30m": "Boost 30m",
+              "boost_1h": "Boost 1h",
+              "boost_2h": "Boost 2h",
+              "boost_3h": "Boost 3h",
+              "away_boost": "Away boost",
+              "away_override": "Away override",
+              "override": "Override"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Advance Schedule",
+              "cancel_overrides": "Cancel Overrides",
+              "boost_30m": "Boost 30m",
+              "boost_1h": "Boost 1h",
+              "boost_2h": "Boost 2h",
+              "boost_3h": "Boost 3h"
+            }
           }
         }
       }
@@ -2593,5 +2675,37 @@
       "target_temperature_increased": "{entity_name} target temperature increased",
       "target_temperature_decreased": "{entity_name} target temperature decreased"
     }
+  },
+  "common": {
+    "boost_mode_help": "Choose a fixed target increase or calculate it from the measured temperature shortfall.",
+    "boost_fixed_boost_help": "Raises the Wiser target by this amount whenever feedback calls for heat.",
+    "boost_proportional_multiplier_help": "Multiplies the difference between the scheduled target and measured temperature.",
+    "boost_maximum_boost_help": "Caps the target increase calculated by proportional control.",
+    "boost_proportional": "Proportional to temperature shortfall",
+    "failure_notifications": "Failure notifications",
+    "mobile_notification": "Mobile notification",
+    "preset_name_duplicate": "Preset names must be unique.",
+    "preset_name_reserved": "Off, Manual, Auto and Custom are reserved names. Choose another preset name.",
+    "panel_import_title": "Import panel configuration",
+    "panel_restore_layout": "Restore panel order and titles",
+    "panel_import_selected": "Import selected",
+    "panel_export_too_large": "The Wiser panel configuration exceeds the 2 MiB import limit and cannot be exported.",
+    "panel_file_too_large": "The Wiser panel configuration file is too large.",
+    "panel_file_invalid": "This is not a supported Wiser panel configuration file.",
+    "panel_file_read_error": "Unable to read the Wiser panel configuration file.",
+    "panel_import_summary": "{available} of {total} saved panels are available to import.",
+    "panel_saved_invalid": "The saved {panel} panel configuration is invalid.",
+    "panel_hubs_skipped": "Settings for unavailable hubs were skipped: {hubs}.",
+    "panel_nothing_restorable": "No selected panel settings or layout can be restored.",
+    "panel_select_restore": "Select at least one panel or restore the panel layout.",
+    "panel_imported": "Wiser panel configurations imported: {count}.",
+    "panel_layout_restored": "Restored the Wiser panel layout.",
+    "panel_import_error": "Unable to import panel configuration.",
+    "panel_tabs_save_error": "Unable to save the Wiser panel tab layout.",
+    "panel_empty": "No Wiser panels are available.",
+    "panel_load_error": "Unable to load {panel}.",
+    "climate_inline_layout_description": "Uses available width dynamically and wraps when needed",
+    "climate_target_temperature_missing": "This Wiser room does not expose a target temperature.",
+    "climate_control_load_failed": "Unable to load the Wiser climate control."
   }
 }
