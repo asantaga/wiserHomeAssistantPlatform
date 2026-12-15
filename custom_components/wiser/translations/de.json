@@ -174,8 +174,16 @@
         "title": "OpenTherm",
         "description": "OpenTherm-Funktionen konfigurieren.",
         "menu_options": {
+          "opentherm_command_retries": "Befehlswiederholungen",
           "opentherm_hot_water_control": "Warmwassersteuerung",
           "opentherm_sensors": "Sensoren"
+        }
+      },
+      "opentherm_command_retries": {
+        "title": "Befehlswiederholungen",
+        "description": "Anzahl zusätzlicher Versuche, wenn der gemeldete Sollwert abweicht. Mit 0 werden Wiederholungen deaktiviert.",
+        "data": {
+          "opentherm_command_retries": "Befehlswiederholungen"
         }
       },
       "opentherm_sensors": {
@@ -374,7 +382,7 @@
       "message": "OpenTherm-Parameter {parameter} konnte nicht festgelegt werden: {error}"
     },
     "opentherm_confirmation_failed": {
-      "message": "Der OpenTherm-Parameter {parameter} blieb nach einem Wiederholungsversuch und dem Bestätigungszeitraum von {window} Sekunden nicht bei {requested} °C. Wiser meldet {reported} °C. Es wird kein weiterer Versuch gesendet."
+      "message": "Der OpenTherm-Parameter {parameter} blieb nach dem letzten Bestätigungszeitraum von {window} Sekunden nicht bei {requested} °C. Wiser meldet {reported} °C. Es wird kein weiterer Versuch gesendet."
     },
     "opentherm_retry_failed": {
       "message": "Der OpenTherm-Parameter {parameter} blieb nicht bei {requested} °C und der Wiederholungsversuch konnte nicht gesendet werden: {error}. Wiser meldet {reported} °C. Es wird kein weiterer Versuch gesendet."

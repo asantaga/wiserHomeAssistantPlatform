@@ -174,8 +174,16 @@
         "title": "OpenTherm",
         "description": "Konfigurera OpenTherm-funktioner.",
         "menu_options": {
+          "opentherm_command_retries": "Nya kommandoförsök",
           "opentherm_hot_water_control": "Varmvattenstyrning",
           "opentherm_sensors": "Sensorer"
+        }
+      },
+      "opentherm_command_retries": {
+        "title": "Nya kommandoförsök",
+        "description": "Antal extra försök om det rapporterade börvärdet avviker. Välj 0 för att stänga av nya försök.",
+        "data": {
+          "opentherm_command_retries": "Nya kommandoförsök"
         }
       },
       "opentherm_sensors": {
@@ -374,7 +382,7 @@
       "message": "Det gick inte att ställa in OpenTherm-parametern {parameter}: {error}"
     },
     "opentherm_confirmation_failed": {
-      "message": "OpenTherm-parametern {parameter} låg inte kvar på {requested} °C efter ett nytt försök och bekräftelseperioden på {window} sekunder. Wiser rapporterar {reported} °C. Inga fler försök skickas."
+      "message": "OpenTherm-parametern {parameter} låg inte kvar på {requested} °C efter den sista bekräftelseperioden på {window} sekunder. Wiser rapporterar {reported} °C. Inga fler försök skickas."
     },
     "opentherm_retry_failed": {
       "message": "OpenTherm-parametern {parameter} låg inte kvar på {requested} °C och ett nytt försök kunde inte skickas: {error}. Wiser rapporterar {reported} °C. Inga fler försök skickas."

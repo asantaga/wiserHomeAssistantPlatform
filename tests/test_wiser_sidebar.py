@@ -51,6 +51,7 @@ class WiserSidebarTest(unittest.IsolatedAsyncioTestCase):
         package.async_card_resource = card_resource
         constants = ModuleType("wiser_sidebar_test.const")
         for name, value in {
+            "CONF_OPENTHERM_COMMAND_RETRIES": "opentherm_command_retries",
             "CONF_SHOW_WISER_SIDEBAR": "show_wiser_sidebar",
             "CONF_WISER_PANEL_CONFIG": "wiser_panel_config",
             "DATA": "data",
@@ -396,6 +397,17 @@ class WiserSidebarTest(unittest.IsolatedAsyncioTestCase):
             await self.entry_updates.async_handle_entry_update(self.hass, entry)
             self.hass.config_entries.async_reload.assert_not_awaited()
             refresh.assert_awaited_once_with(self.hass)
+
+    async def test_opentherm_retry_changes_do_not_reload_the_integration(self):
+        entry = self.add_hub("hub", {})
+        entry.data = {"host": "wiser.local"}
+        loaded = self.hass.data["wiser"][entry.entry_id]
+        loaded["reload_settings"] = self.entry_updates.integration_reload_settings(entry)
+        self.hass.config_entries.async_reload = AsyncMock()
+        with patch.object(self.entry_updates, "async_update_wiser_panel", AsyncMock()):
+            entry.options["opentherm_command_retries"] = 0
+            await self.entry_updates.async_handle_entry_update(self.hass, entry)
+        self.hass.config_entries.async_reload.assert_not_awaited()
 
     async def test_optional_support_metadata_does_not_reload_the_integration(self):
         entry = self.add_hub("hub", {})

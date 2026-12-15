@@ -93,6 +93,7 @@ from .const import (
     CONF_HOSTNAME,
     CONF_HW_BOOST_TIME,
     CONF_LEGACY_NAMING,
+    CONF_OPENTHERM_COMMAND_RETRIES,
     CONF_OPENTHERM_HOT_WATER_CONTROL,
     CONF_OPENTHERM_HOT_WATER_MANUAL_TEMP,
     CONF_OPENTHERM_HOT_WATER_PRESETS,
@@ -116,6 +117,7 @@ from .const import (
     DEFAULT_EXTERNAL_TEMPERATURE_STALE_MINUTES,
     DEFAULT_EXTERNAL_TEMPERATURE_TOLERANCE,
     CONTROL_STRATEGIES,
+    DEFAULT_OPENTHERM_COMMAND_RETRIES,
     DEFAULT_OPENTHERM_HOT_WATER_MANUAL_TEMP,
     DEFAULT_SCAN_INTERVAL,
     DATA,
@@ -126,6 +128,7 @@ from .const import (
     WISER_SETPOINT_MODES,
     WISER_CLIMATE_CONTROLS_MIN_HA_VERSION,
     HWCycleModes,
+    MAX_OPENTHERM_COMMAND_RETRIES,
     MAX_OPENTHERM_HOT_WATER_PRESETS,
 )
 from .tariffs import TARIFF_CURRENCY_OPTION, normalize_tariff_currency
@@ -957,16 +960,50 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_opentherm(self, user_input=None):
         """Choose an OpenTherm feature to configure."""
-        if self._opentherm() is None:
+        opentherm = self._opentherm()
+        if opentherm is None:
             return self.async_abort(reason="opentherm_not_available")
-        menu_options = ["opentherm_sensors"]
+        menu_options = ["opentherm_command_retries"]
         if opentherm_hot_water_control_is_supported(
-            self.config_entry, self._opentherm()
+            self.config_entry, opentherm
         ):
-            menu_options.insert(0, "opentherm_hot_water_control")
+            menu_options.append("opentherm_hot_water_control")
+        menu_options.append("opentherm_sensors")
         return self.async_show_menu(
             step_id="opentherm",
             menu_options=menu_options,
+        )
+
+    async def async_step_opentherm_command_retries(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """Configure how often an unconfirmed OpenTherm write can be retried."""
+        if self._opentherm() is None:
+            return self.async_abort(reason="opentherm_not_available")
+        if user_input is not None:
+            retries = int(user_input[CONF_OPENTHERM_COMMAND_RETRIES])
+            options = self.config_entry.options | {
+                CONF_OPENTHERM_COMMAND_RETRIES: retries
+            }
+            return self.async_create_entry(data=options)
+        retry_choices = [
+            str(count) for count in range(MAX_OPENTHERM_COMMAND_RETRIES + 1)
+        ]
+        return self.async_show_form(
+            step_id="opentherm_command_retries",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(
+                        CONF_OPENTHERM_COMMAND_RETRIES,
+                        default=str(
+                            self.config_entry.options.get(
+                                CONF_OPENTHERM_COMMAND_RETRIES,
+                                DEFAULT_OPENTHERM_COMMAND_RETRIES,
+                            )
+                        ),
+                    ): vol.In(retry_choices),
+                }
+            ),
         )
 
     async def async_step_opentherm_hot_water_control(self, user_input=None):

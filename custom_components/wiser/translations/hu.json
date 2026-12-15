@@ -174,8 +174,16 @@
         "title": "OpenTherm",
         "description": "OpenTherm funkciók beállítása.",
         "menu_options": {
+          "opentherm_command_retries": "Parancsok újrapróbálkozásai",
           "opentherm_hot_water_control": "Melegvíz-vezérlés",
           "opentherm_sensors": "Érzékelők"
+        }
+      },
+      "opentherm_command_retries": {
+        "title": "Parancsok újrapróbálkozásai",
+        "description": "A további próbálkozások száma, ha a jelentett célérték eltér a kérttől. Az újrapróbálkozások kikapcsolásához válassza a 0 értéket.",
+        "data": {
+          "opentherm_command_retries": "Parancsok újrapróbálkozásai"
         }
       },
       "opentherm_sensors": {
@@ -374,7 +382,7 @@
       "message": "Nem sikerült beállítani az OpenTherm-paramétert ({parameter}): {error}"
     },
     "opentherm_confirmation_failed": {
-      "message": "Az OpenTherm-paraméter ({parameter}) egy újrapróbálkozás és a {window} másodperces ellenőrzési időablak után sem maradt a kért {requested} °C értéken. A Wiser által jelentett érték: {reported} °C. Nem történik további újrapróbálkozás."
+      "message": "Az OpenTherm-paraméter ({parameter}) az utolsó {window} másodperces ellenőrzési időablak után sem maradt a kért {requested} °C értéken. A Wiser által jelentett érték: {reported} °C. Nem történik további újrapróbálkozás."
     },
     "opentherm_retry_failed": {
       "message": "Az OpenTherm-paraméter ({parameter}) nem maradt a kért {requested} °C értéken, és az újrapróbálkozást nem sikerült elküldeni: {error}. A Wiser által jelentett érték: {reported} °C. Nem történik további újrapróbálkozás."

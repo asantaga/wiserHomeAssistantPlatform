@@ -9,6 +9,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import ANY, AsyncMock, Mock
 
+import voluptuous as vol
+
 COMPONENT = Path(__file__).parents[1] / "custom_components/wiser"
 
 
@@ -362,6 +364,38 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
                 opentherm,
             )
         )
+
+    async def test_opentherm_retry_option_defaults_to_one_and_saves_zero(self):
+        retry_key = "opentherm_command_retries"
+        self.namespace.update(
+            CONF_OPENTHERM_COMMAND_RETRIES=retry_key,
+            DEFAULT_OPENTHERM_COMMAND_RETRIES=1,
+            MAX_OPENTHERM_COMMAND_RETRIES=5,
+            vol=vol,
+        )
+        functions = load_functions(
+            "config_flow.py",
+            {"async_step_opentherm_command_retries"},
+            self.namespace,
+        )
+        flow = SimpleNamespace(
+            config_entry=SimpleNamespace(options={"scan_interval": 30}),
+            _opentherm=object,
+            async_show_form=lambda **kwargs: kwargs,
+            async_create_entry=lambda **kwargs: kwargs,
+        )
+        form = await functions.async_step_opentherm_command_retries(flow)
+        schema = form["data_schema"]
+        self.assertEqual(schema({}), {retry_key: "1"})
+        with self.assertRaises(vol.Invalid):
+            schema({retry_key: "6"})
+        result = await functions.async_step_opentherm_command_retries(
+            flow, schema({retry_key: "0"})
+        )
+        self.assertEqual(result["data"], {"scan_interval": 30, retry_key: 0})
+        flow.config_entry.options = result["data"]
+        form = await functions.async_step_opentherm_command_retries(flow)
+        self.assertEqual(form["data_schema"]({}), {retry_key: "0"})
 
     async def test_hot_water_presets_follow_boiler_limits(self):
         self.namespace.update(
@@ -1946,7 +1980,11 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["step_id"], "opentherm")
         self.assertEqual(
             result["menu_options"],
-            ["opentherm_hot_water_control", "opentherm_sensors"],
+            [
+                "opentherm_command_retries",
+                "opentherm_hot_water_control",
+                "opentherm_sensors",
+            ],
         )
 
     async def test_opentherm_menu_hides_unsupported_hot_water_control(self):
@@ -1962,7 +2000,9 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             async_show_menu=lambda **kwargs: kwargs,
         )
         result = await functions.async_step_opentherm(flow)
-        self.assertEqual(result["menu_options"], ["opentherm_sensors"])
+        self.assertEqual(
+            result["menu_options"], ["opentherm_command_retries", "opentherm_sensors"]
+        )
 
     async def test_equipment_menu_does_not_require_opentherm(self):
         functions = load_functions(

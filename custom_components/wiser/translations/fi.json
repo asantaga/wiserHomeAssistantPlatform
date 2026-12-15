@@ -174,8 +174,16 @@
         "title": "OpenTherm",
         "description": "Määritä OpenTherm-ominaisuudet.",
         "menu_options": {
+          "opentherm_command_retries": "Komentojen uusintayritykset",
           "opentherm_hot_water_control": "Käyttöveden ohjaus",
           "opentherm_sensors": "Anturit"
+        }
+      },
+      "opentherm_command_retries": {
+        "title": "Komentojen uusintayritykset",
+        "description": "Lisäyritysten määrä, jos ilmoitettu asetusarvo poikkeaa pyydetystä. Valitse 0, jos et halua uusintayrityksiä.",
+        "data": {
+          "opentherm_command_retries": "Komentojen uusintayritykset"
         }
       },
       "opentherm_sensors": {
@@ -374,7 +382,7 @@
       "message": "OpenTherm-parametria {parameter} ei voitu asettaa: {error}"
     },
     "opentherm_confirmation_failed": {
-      "message": "OpenTherm-parametri {parameter} ei pysynyt arvossa {requested} °C yhden uusintayrityksen ja {window} sekunnin vahvistusjakson jälkeen. Wiser ilmoittaa {reported} °C. Uusia yrityksiä ei lähetetä."
+      "message": "OpenTherm-parametri {parameter} ei pysynyt arvossa {requested} °C viimeisen {window} sekunnin vahvistusjakson jälkeen. Wiser ilmoittaa {reported} °C. Uusia yrityksiä ei lähetetä."
     },
     "opentherm_retry_failed": {
       "message": "OpenTherm-parametri {parameter} ei pysynyt arvossa {requested} °C eikä uusintayritystä voitu lähettää: {error}. Wiser ilmoittaa {reported} °C. Uusia yrityksiä ei lähetetä."

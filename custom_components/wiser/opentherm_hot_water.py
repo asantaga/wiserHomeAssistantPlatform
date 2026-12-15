@@ -506,7 +506,7 @@ class WiserOpenThermHotWater(
             return
         self._cancel_active_boost()
         self._operation = previous_operation
-        # A scheduled command has already had its one service-level retry.
+        # A scheduled command has exhausted its configured write retries.
         # Remember that failed request so coordinator reconciliation does not
         # send it repeatedly; a different schedule block will still be sent.
         self._last_schedule_request = (

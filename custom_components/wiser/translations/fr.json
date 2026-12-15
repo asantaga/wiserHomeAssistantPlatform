@@ -174,8 +174,16 @@
         "title": "OpenTherm",
         "description": "Configurer les fonctions OpenTherm.",
         "menu_options": {
+          "opentherm_command_retries": "Nouvelles tentatives de commande",
           "opentherm_hot_water_control": "Commande d’eau chaude",
           "opentherm_sensors": "Capteurs"
+        }
+      },
+      "opentherm_command_retries": {
+        "title": "Nouvelles tentatives de commande",
+        "description": "Nombre de tentatives supplémentaires si la consigne signalée diffère de la consigne demandée. Choisissez 0 pour désactiver les nouvelles tentatives.",
+        "data": {
+          "opentherm_command_retries": "Nouvelles tentatives de commande"
         }
       },
       "opentherm_sensors": {
@@ -374,7 +382,7 @@
       "message": "Impossible de définir le paramètre OpenTherm {parameter} : {error}"
     },
     "opentherm_confirmation_failed": {
-      "message": "Le paramètre OpenTherm {parameter} n’est pas resté à {requested} °C après une nouvelle tentative et la fenêtre de confirmation de {window} secondes. Wiser indique {reported} °C. Aucune autre tentative ne sera envoyée."
+      "message": "Le paramètre OpenTherm {parameter} n’est pas resté à {requested} °C après la dernière fenêtre de confirmation de {window} secondes. Wiser indique {reported} °C. Aucune autre tentative ne sera envoyée."
     },
     "opentherm_retry_failed": {
       "message": "Le paramètre OpenTherm {parameter} n’est pas resté à {requested} °C et la nouvelle tentative n’a pas pu être envoyée : {error}. Wiser indique {reported} °C. Aucune autre tentative ne sera envoyée."

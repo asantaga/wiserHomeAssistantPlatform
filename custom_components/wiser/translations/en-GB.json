@@ -174,8 +174,16 @@
         "title": "OpenTherm",
         "description": "Configure OpenTherm features.",
         "menu_options": {
+          "opentherm_command_retries": "Command retries",
           "opentherm_hot_water_control": "Hot water control",
           "opentherm_sensors": "Sensors"
+        }
+      },
+      "opentherm_command_retries": {
+        "title": "Command retries",
+        "description": "Number of additional attempts if the reported setpoint does not match. Select 0 to disable retries.",
+        "data": {
+          "opentherm_command_retries": "Command retries"
         }
       },
       "opentherm_sensors": {
@@ -374,7 +382,7 @@
       "message": "Unable to set OpenTherm parameter {parameter}: {error}"
     },
     "opentherm_confirmation_failed": {
-      "message": "OpenTherm parameter {parameter} did not remain at {requested} °C after one retry and the {window}-second confirmation window. Wiser reports {reported} °C. No further retry will be sent."
+      "message": "OpenTherm parameter {parameter} did not remain at {requested} °C after the final {window}-second confirmation window. Wiser reports {reported} °C. No further retry will be sent."
     },
     "opentherm_retry_failed": {
       "message": "OpenTherm parameter {parameter} did not remain at {requested} °C, and its retry could not be sent: {error}. Wiser reports {reported} °C. No further retry will be sent."
