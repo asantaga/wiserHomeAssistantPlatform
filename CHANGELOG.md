@@ -20,6 +20,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Fixed
 
+- Use consistent demand labels in the Wiser thermostat card and More Info. Move the demand percentage below the label when they cannot fit side by side.
 - Skip unregistered Wiser actions during hub unload to avoid warnings on systems without stored hot water.
 - Keep OpenTherm hot-water temperature and mode controls available to users with permission to control the water-heater entity.
 - Redact Wiser labels and registry identifiers from downloaded diagnostics without modifying live hub data.

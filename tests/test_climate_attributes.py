@@ -97,7 +97,7 @@ class ClimateControlsFrontendTest(unittest.TestCase):
             "--passive-heat-color",
             "--radial-glow-color",
             "--label-text-highlight-color",
-            "--wiser-extra-info-text",
+            "wiser-climate-status",
         ):
             self.assertIn(value, self.source)
 
@@ -108,10 +108,18 @@ class ClimateControlsFrontendTest(unittest.TestCase):
         self.assertIn("applyWiserClimateStyle(this, this.stateObj)", self.source)
         self.assertIn("clearWiserClimateStyle(this)", self.source)
 
-    def test_extra_info_is_not_clipped_by_native_label_overflow(self) -> None:
-        self.assertIn(".info::after", self.source)
+    def test_extra_info_fits_inside_the_dial(self) -> None:
+        self.assertIn(
+            ".container:not(.xs) .info { translate: 0 -1em; }", self.source
+        )
+        _, _, status_style = self.source.partition(".info > wiser-climate-status {")
+        status_style = status_style.split("}", 1)[0]
         self.assertIn("--extra-info-margin-top, -6px", self.source)
-        self.assertIn("max-width: 90%", self.source)
+        self.assertNotIn("font-size", status_style)
+        self.assertIn("max-inline-size: 72%", status_style)
+        self.assertIn("flex-wrap: wrap", status_style)
+        self.assertIn("text-wrap: balance", status_style)
+        self.assertNotIn("white-space: nowrap", status_style)
         self.assertNotIn(".info > p:last-of-type::after", self.source)
 
     def test_extra_info_uses_passive_mode_or_generic_demand(self) -> None:

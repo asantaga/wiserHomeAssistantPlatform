@@ -17,18 +17,35 @@ test("native thermostat status uses HA attribute and state translations",()=>{
     formatEntityAttributeValue:(state,key,value)=>{calls.push(["value",state,key,value]);return key==="hvac_action"?`HA ${value}`:"HA passive type";},
   };
   const normal={state:"auto",attributes:{percentage_demand:42}};
-  assert.equal(context.status(normal,hass),"HA demand · 42%");
+  assert.equal(context.status(normal,hass).label,"HA demand");
+  assert.equal(context.status(normal,hass).value,"42%");
+  assert.equal(context.status(normal,hass).separator,false);
   const passive={state:"auto",attributes:{is_passive:true,passive_control_type:"limiter",percentage_demand:12}};
-  assert.equal(context.status(passive,hass),"HA passive type · 12%");
+  assert.equal(context.status(passive,hass).label,"HA passive type");
+  assert.equal(context.status(passive,hass).value,"12%");
+  assert.equal(context.status(passive,hass).separator,true);
   const water={state:"heat",attributes:{wiser_hot_water:true,is_heating:true}};
-  assert.equal(context.status(water,hass),"HA heating");
+  assert.equal(context.status(water,hass).value,"HA heating");
   water.attributes.is_heating=false;
-  assert.equal(context.status(water,hass),"HA idle");
+  assert.equal(context.status(water,hass).value,"HA idle");
   water.state="off";
-  assert.equal(context.status(water,hass),"HA off");
+  assert.equal(context.status(water,hass).value,"HA off");
   assert.ok(calls.every(call=>[normal,passive,water].includes(call[1])));
 });
 
+test("heating demand has no separator when its label is unavailable", () => {
+  const room = { state: "auto", attributes: { percentage_demand: 0 } };
+  const hass = {
+    formatEntityAttributeName: () => "",
+    formatEntityAttributeValue: () => " ",
+  };
+  assert.deepEqual({ ...context.status(room, hass) }, {
+    label: "", value: "0%", separator: false,
+  });
+  room.attributes.is_passive = true;
+  assert.equal(context.status(room, hass).label, "");
+  assert.equal(context.status(room).value, "0%");
+});
 
 const enabledState = () => ({entity_id: "climate.wiser", state: "auto", attributes: {
   custom_ui_more_info: "wiser-climate-more-info", supported_features: 16,
@@ -44,20 +61,93 @@ async function setupIcons() {
   }
   const registry = new Map([["hui-climate-preset-modes-card-feature", NativeFeature]]);
   const context = vm.createContext({
-    HTMLElement: class {}, window: {}, clearTimeout() {},
+    HTMLElement: class {
+      attributes = new Map();
+      append(...children) { this.children = children; }
+      toggleAttribute(key, enabled) {
+        if (enabled) this.attributes.set(key, "");
+        else this.attributes.delete(key);
+      }
+    },
+    ResizeObserver: class {
+      constructor(callback) { this.notify = callback; }
+      observe() {}
+      disconnect() {}
+    },
+    window: {}, clearTimeout() {},
     document: {
       querySelectorAll: () => [],
-      createElement: tagName => ({tagName, attributes: {}, setAttribute(key, value) {this.attributes[key] = value;}}),
+      createElement(tagName) {
+        if (tagName === "wiser-climate-status") return new (registry.get(tagName))();
+        return {tagName, offsetTop: 0, attributes: {}, setAttribute(key, value) {this.attributes[key] = value;}};
+      },
     },
     customElements: {
       get: name => registry.get(name), define: (name, value) => registry.set(name, value),
       whenDefined: name => registry.has(name) ? Promise.resolve() : new Promise(() => {}),
     },
   });
-  vm.runInContext(source + '\nglobalThis.installPresetIcons = installBoostPresetEnhancement; globalThis.presetIcon = wiserPresetIcon;', context);
+  vm.runInContext(source + `
+    globalThis.installPresetIcons = installBoostPresetEnhancement;
+    globalThis.presetIcon = wiserPresetIcon;
+    globalThis.applyClimateStyle = applyWiserClimateStyle;
+  `, context);
   await context.installPresetIcons();
   return {context, NativeFeature, MoreInfo: registry.get("wiser-climate-more-info")};
 }
+
+test("thermostat card and More Info render the same idle demand labels", async () => {
+  const { context } = await setupIcons();
+  const room = enabledState();
+  room.attributes.percentage_demand = 0;
+  const formatters = {
+    formatEntityAttributeName: () => "Heating demand",
+    formatEntityAttributeValue: () => "Temperature limiter",
+  };
+  const makeControl = (properties) => {
+    const info = {
+      append(status) { this.status = status; status.connectedCallback(); },
+      querySelector: () => info.status,
+    };
+    return {
+      ...properties,
+      info,
+      style: {
+        setProperty(key, value) { this[key] = value; },
+        getPropertyValue() { return ""; },
+        getPropertyPriority() { return ""; },
+      },
+      shadowRoot: {
+        querySelector: (selector) => {
+          if (selector === "style[data-wiser-theme]") return {};
+          if (selector === ".info") return info;
+          return null;
+        },
+      },
+    };
+  };
+  const thermostat = makeControl({ _formatters: formatters });
+  const moreInfo = makeControl({});
+  for (const [passive, label] of [[false, "Heating demand"], [true, "Temperature limiter"]]) {
+    room.attributes.is_passive = passive;
+    await context.applyClimateStyle(thermostat, room);
+    await context.applyClimateStyle(moreInfo, room, formatters);
+    for (const view of [thermostat, moreInfo]) {
+      const status = view.info.status;
+      assert.equal(status.children[0].textContent, label);
+      assert.equal(status.children[1].textContent, "0%");
+      assert.equal(status.attributes.has("data-separator"), passive);
+      assert.equal(status.attributes.has("data-wrapped"), false);
+    }
+  }
+  const status = thermostat.info.status;
+  status.children[1].offsetTop = 20;
+  status._resizeObserver.notify();
+  assert.equal(status.attributes.has("data-wrapped"), true);
+  status.children[1].offsetTop = 0;
+  status._resizeObserver.notify();
+  assert.equal(status.attributes.has("data-wrapped"), false);
+});
 
 test("icon metadata retains MDI fallbacks accepted by stock hassfest", () => {
   const catalogue = JSON.parse(fs.readFileSync(resolve(__dirname, "../../custom_components/wiser/icons.json"), "utf8"));
