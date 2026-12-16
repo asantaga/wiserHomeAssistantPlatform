@@ -1464,6 +1464,12 @@ class WiserSystemOperationModeSensor(WiserSensor):
         return normalize_wiser_attributes(attrs)
 
 
+def _equipment_rms_voltage(power) -> int | float | None:
+    """Read RMS voltage from either form of the API accessor."""
+    voltage = power.rms_voltage
+    return voltage() if callable(voltage) else voltage
+
+
 class WiserCurrentVoltageSensor(WiserSensor):
     """Sensor for voltage of equipment devices"""
 
@@ -1491,10 +1497,10 @@ class WiserCurrentVoltageSensor(WiserSensor):
         return "mdi:lightning-bolt-circle"
 
     @property
-    def state(self) -> float:
+    def state(self) -> float | None:
         """Return the state of the entity."""
         if self._sensor_type == "Voltage":
-            return self._device.equipment.power.rms_voltage
+            return _equipment_rms_voltage(self._device.equipment.power)
         if self._sensor_type == "Current":
             return self._device.equipment.power.rms_current
 
@@ -2999,7 +3005,7 @@ class WiserEquipmentSensor(WiserSensor):
             attrs["self_consumption"] = getattr(self._device, "self_consumption", None)
 
             attrs["rms_current"] = power.rms_current
-            attrs["rms_voltage"] = power.rms_voltage
+            attrs["rms_voltage"] = _equipment_rms_voltage(power)
             attrs["energy_received"] = power.current_summation_received
 
         # PowerTagE and SmartPlug attributes

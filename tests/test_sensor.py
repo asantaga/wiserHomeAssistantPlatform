@@ -1323,6 +1323,36 @@ class WiserDeviceSignalSensorNameTest(unittest.TestCase):
         self.assertEqual(attributes["energy_received"], 1500)
         self.assertEqual(attributes["energy_delivered"], 2000)
 
+    def test_voltage_telemetry_reads_bound_api_method(self) -> None:
+        class EquipmentPower(SimpleNamespace):
+            def rms_voltage(self):
+                return self.voltage
+
+        power = EquipmentPower(
+            active_power=306,
+            total_active_power=306,
+            current_summation_delivered=None,
+            current_summation_received=None,
+            rms_current=2,
+            voltage=234,
+        )
+        equipment = Mock(device_type="PTE", power=power)
+        device = SimpleNamespace(equipment=equipment)
+        equipment_sensor = object.__new__(self.sensor_module.WiserEquipmentSensor)
+        equipment_sensor._device = device
+        voltage_sensor = object.__new__(self.sensor_module.WiserCurrentVoltageSensor)
+        voltage_sensor._device = device
+        voltage_sensor._sensor_type = "Voltage"
+
+        self.assertEqual(voltage_sensor.state, 234)
+        self.assertEqual(
+            json.dumps(equipment_sensor.extra_state_attributes["rms_voltage"]), "234"
+        )
+
+        equipment.device_type = "EVSE"
+        power.voltage = None
+        self.assertIsNone(voltage_sensor.state)
+
     def test_live_equipment_attributes_are_excluded_from_recorder(self) -> None:
         self.assertEqual(
             self.sensor_module.WiserEquipmentSensor._unrecorded_attributes,
