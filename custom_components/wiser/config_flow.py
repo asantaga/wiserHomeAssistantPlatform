@@ -1156,7 +1156,7 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
             vol.Optional(
                 CONF_WISER_CLIMATE_CONTROLS,
                 default=self.config_entry.options.get(
-                    CONF_WISER_CLIMATE_CONTROLS, False
+                    CONF_WISER_CLIMATE_CONTROLS, True
                 ),
             ): BooleanSelector(),
             vol.Optional(

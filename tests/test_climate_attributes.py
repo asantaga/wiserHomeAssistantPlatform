@@ -216,7 +216,7 @@ class ClimateControlsFrontendTest(unittest.TestCase):
 
     def test_coordinator_captures_the_config_entry_option(self) -> None:
         coordinator = (COMPONENT_PATH / "coordinator.py").read_text()
-        self.assertIn("CONF_WISER_CLIMATE_CONTROLS, False", coordinator)
+        self.assertIn("CONF_WISER_CLIMATE_CONTROLS, True", coordinator)
 
 
 class NativeClimateAttributeValuesTest(unittest.TestCase):

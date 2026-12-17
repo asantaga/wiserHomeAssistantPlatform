@@ -2222,7 +2222,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             flow.async_step_ui_options = lambda user_input=None: functions.async_step_ui_options(flow, user_input)
             form = await flow.async_step_ui_options()
             self.assertEqual(form["step_id"], "ui_options" if count == 1 else "ui_options_multi_hub")
-            self.assertIn(("wiser_climate_controls", False), form["data_schema"])
+            self.assertIn(("wiser_climate_controls", True), form["data_schema"])
             self.assertEqual(
                 [key for key, default in form["data_schema"]],
                 ["legacy_naming", "show_wiser_sidebar", "load_dashboard_cards",

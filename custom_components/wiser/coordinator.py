@@ -124,7 +124,7 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
         self.legacy_naming = config_entry.options.get(CONF_LEGACY_NAMING, True)
         self.tariff_currency_override = config_entry.options.get("tariff_currency")
         self.wiser_climate_controls = config_entry.options.get(
-            CONF_WISER_CLIMATE_CONTROLS, False
+            CONF_WISER_CLIMATE_CONTROLS, True
         )
 
         # Main option params

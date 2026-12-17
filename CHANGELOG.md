@@ -9,6 +9,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 ### Added
 
 - Add a per-hub command retry setting at the top of the OpenTherm options list. Choose zero to five retries for commands with setpoint feedback.
+- Enable Wiser climate controls by default for hubs without a saved preference. Each hub can still turn them off under **UI options**.
 
 ### Breaking changes
 
