@@ -84,16 +84,7 @@ class ExternalTemperatureDeltaTest(unittest.TestCase):
         self.assertEqual(self.sensor._attr_native_unit_of_measurement, "°C")
         self.assertEqual(self.sensor._attr_state_class, "measurement")
         self.assertNotIn("state", type(self.sensor).__dict__)
-        # Legacy HA lacks TEMPERATURE_DELTA: deliberately no temperature class,
-        # so a Celsius difference will not be converted as an absolute reading.
-        self.assertIsNone(self.sensor._attr_device_class)
-        self.module.SensorDeviceClass.TEMPERATURE_DELTA = "temperature_delta"
-        source = ast.parse(Path(self.module.__file__).read_text())
-        node = next(node for node in source.body if isinstance(node, ast.ClassDef)
-                    and node.name == "WiserExternalTemperatureDeltaSensor")
-        namespace = dict(self.module.__dict__)
-        exec(compile(ast.Module(body=[node], type_ignores=[]), "sensor.py", "exec"), namespace)
-        self.assertEqual(namespace[node.name]._attr_device_class, "temperature_delta")
+        self.assertEqual(self.sensor._attr_device_class, "temperature_delta")
 
     def test_unusable_readings_are_unavailable_not_zero(self):
         for state in ("unknown", "unavailable", "nan", "inf", "bad"):
@@ -140,6 +131,7 @@ class ExternalTemperatureDeltaTest(unittest.TestCase):
         self.controller.temperature_sensors["1"] = "sensor.replacement"
         self.states["sensor.replacement"] = SimpleNamespace(
             state="19", attributes={"unit_of_measurement": "°C"},
+            last_reported=FakeDateTimeUtil.utcnow(),
         )
         self.assertEqual(self.sensor.unique_id, original_id)
         self.assertEqual(self.sensor.native_value, -1)

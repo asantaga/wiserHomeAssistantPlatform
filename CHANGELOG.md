@@ -12,6 +12,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Breaking changes
 
+- Wiser now requires Home Assistant 2026.7 or newer.
 - Schedule file import and export now require administrator access for user calls and use `<config>/wiser/schedules`. Both `wiser` and `wiser/schedules` must be real directories. Move existing schedule files there and update automations with explicit filenames. A relative filename is resolved within the new directory. See [#865](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/865).
 - User calls that modify shared schedules or set OpenTherm parameters now require administrator access. The device-mode and stored-hot-water boost actions check permissions for their targets.
 - Wiser hub, schedule, room, device, Zigbee and notification views require permission to read all entities. The Wiser sidebar loads its shared settings through the same read permissions. Editing panel and notification settings requires administrator access.

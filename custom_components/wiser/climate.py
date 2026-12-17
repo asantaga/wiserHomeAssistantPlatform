@@ -204,7 +204,6 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
 class WiserTempProbe(WiserEntityMixin, CoordinatorEntity, ClimateEntity):
     """Wiser temp probe climate entity object."""
 
-    _enable_turn_on_off_backwards_compatibility = False
     _attr_has_entity_name = True
     _attr_translation_key = "floor_temperature"
 
@@ -350,7 +349,6 @@ class WiserTempProbe(WiserEntityMixin, CoordinatorEntity, ClimateEntity):
 class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserScheduleEntity):
     """WiserRoom ClientEntity Object."""
 
-    _enable_turn_on_off_backwards_compatibility = False
     _attr_has_entity_name = True
     _attr_translation_key = "heating"
 
@@ -888,7 +886,6 @@ class WiserHotWater(
 ):
     """WiserHotWater ClientEntity Object."""
 
-    _enable_turn_on_off_backwards_compatibility = False
     _attr_has_entity_name = True
     _attr_translation_key = "hot_water"
 

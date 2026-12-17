@@ -83,7 +83,7 @@ Restart Home Assistant after each change — Home Assistant does not hot-reload
 custom components.
 
 The minimum supported Home Assistant version is declared in `hacs.json`
-(currently 2025.5); don't use APIs newer than that without raising the minimum
+(currently 2026.7); don't use APIs newer than that without raising the minimum
 deliberately.
 
 
