@@ -8,7 +8,13 @@
         "data": {
           "host": "IP-adress eller värdnamn",
           "port": "Portnummer",
-          "password": "Hemlig nyckel"
+          "password": "Hemlig nyckel",
+          "require_https": "Kräv verifierad HTTPS",
+          "https_fingerprint": "Certifikatets SHA-256-fingeravtryck"
+        },
+        "data_description": {
+          "require_https": "Anslut med HTTPS och verifiera hubbens certifikat.",
+          "https_fingerprint": "Ange hubbens betrodda SHA-256-fingeravtryck för ett självsignerat certifikat. När verifierad HTTPS är aktiverad används systemets lista över betrodda certifikat om fältet lämnas tomt."
         }
       },
       "zeroconf_confirm": {
@@ -17,7 +23,13 @@
         "data": {
           "host": "IP-adress eller värdnamn",
           "port": "Portnummer",
-          "password": "Hemlig nyckel"
+          "password": "Hemlig nyckel",
+          "require_https": "Kräv verifierad HTTPS",
+          "https_fingerprint": "Certifikatets SHA-256-fingeravtryck"
+        },
+        "data_description": {
+          "require_https": "Anslut med HTTPS och verifiera hubbens certifikat.",
+          "https_fingerprint": "Ange hubbens betrodda SHA-256-fingeravtryck för ett självsignerat certifikat. När verifierad HTTPS är aktiverad används systemets lista över betrodda certifikat om fältet lämnas tomt."
         }
       }
     },
@@ -31,7 +43,9 @@
       "auth_failure": "Det gick inte att autentisera mot Wiser-hubben. Kontrollera den hemliga nyckeln och försök igen.",
       "timeout_error": "Tidsgränsen överskreds vid anslutning till Wiser-hubben. Kontrollera IP-adressen och försök igen.",
       "timeout_error_discovery": "Tidsgränsen överskreds vid anslutning till Wiser-hubben. Kontrollera att hubben fortfarande är online och försök igen.",
-      "unknown": "Okänt fel vid anslutning till Wiser-hubben. Kontrollera loggarna."
+      "unknown": "Okänt fel vid anslutning till Wiser-hubben. Kontrollera loggarna.",
+      "invalid_https_fingerprint": "Ange 64 hexadecimala tecken, med eller utan kolon som avgränsare.",
+      "verified_https_failed": "Det gick inte att ansluta med verifierad HTTPS. Kontrollera hubbens adress, port och certifikat eller fingeravtryck."
     }
   },
   "options": {
@@ -46,7 +60,8 @@
           "opentherm": "OpenTherm",
           "equipment_sensors": "Utrustningssensorer",
           "ui_options": "Gränssnittsalternativ",
-          "tariffs": "Tariffer"
+          "tariffs": "Tariffer",
+          "connection_security": "Anslutningssäkerhet"
         }
       },
       "external_room_control": {
@@ -304,6 +319,18 @@
         "data_description": {
           "tariff_currency": "Lämna tomt för att använda Home Assistants valuta. Ange annars hubbens valutakod med tre bokstäver (t.ex. EUR eller GBP). Ändrar bara etiketterna, inte priserna."
         }
+      },
+      "connection_security": {
+        "title": "Anslutningssäkerhet",
+        "description": "Välj hur Home Assistant verifierar anslutningen till den här hubben. Anslutningen testas innan verifierad HTTPS aktiveras.",
+        "data": {
+          "require_https": "Kräv verifierad HTTPS",
+          "https_fingerprint": "Certifikatets SHA-256-fingeravtryck"
+        },
+        "data_description": {
+          "require_https": "Anslut med HTTPS och verifiera hubbens certifikat.",
+          "https_fingerprint": "Ange hubbens betrodda SHA-256-fingeravtryck för ett självsignerat certifikat. När verifierad HTTPS är aktiverad används systemets lista över betrodda certifikat om fältet lämnas tomt."
+        }
       }
     },
     "abort": {
@@ -319,7 +346,10 @@
       "external_sensor_duplicate_assignment": "En extern temperaturgivare kan endast tilldelas ett Wiser-rum.",
       "external_sensor_requires_no_wiser_thermostat": "En extern temperaturgivare kan endast väljas för ett rum utan Wiser-rumstermostat.",
       "external_room_control_conflicting_assignment": "Välj antingen externa klimatenheter eller en extern temperaturgivare för varje Wiser-rum, inte båda.",
-      "invalid_tariff_currency": "Ange en valutakod med tre bokstäver, till exempel EUR eller GBP."
+      "invalid_tariff_currency": "Ange en valutakod med tre bokstäver, till exempel EUR eller GBP.",
+      "auth_failure": "Det gick inte att autentisera mot Wiser-hubben. Kontrollera den hemliga nyckeln och försök igen.",
+      "invalid_https_fingerprint": "Ange 64 hexadecimala tecken, med eller utan kolon som avgränsare.",
+      "verified_https_failed": "Det gick inte att ansluta med verifierad HTTPS. Kontrollera hubbens adress, port och certifikat eller fingeravtryck."
     }
   },
   "services": {

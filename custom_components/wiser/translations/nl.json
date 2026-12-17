@@ -8,7 +8,13 @@
         "data": {
           "host": "IP-adres of hostnaam",
           "port": "Poortnummer",
-          "password": "Geheime sleutel"
+          "password": "Geheime sleutel",
+          "require_https": "Geverifieerde HTTPS vereisen",
+          "https_fingerprint": "SHA-256-vingerafdruk van het certificaat"
+        },
+        "data_description": {
+          "require_https": "Start de verbinding met HTTPS en verifieer het certificaat van de hub.",
+          "https_fingerprint": "Voer voor een zelfondertekend certificaat de vertrouwde SHA-256-vingerafdruk van de hub in. Als geverifieerde HTTPS is ingeschakeld en dit veld leeg is, wordt de vertrouwensopslag van het systeem gebruikt."
         }
       },
       "zeroconf_confirm": {
@@ -17,7 +23,13 @@
         "data": {
           "host": "IP-adres of hostnaam",
           "port": "Poortnummer",
-          "password": "Geheime sleutel"
+          "password": "Geheime sleutel",
+          "require_https": "Geverifieerde HTTPS vereisen",
+          "https_fingerprint": "SHA-256-vingerafdruk van het certificaat"
+        },
+        "data_description": {
+          "require_https": "Start de verbinding met HTTPS en verifieer het certificaat van de hub.",
+          "https_fingerprint": "Voer voor een zelfondertekend certificaat de vertrouwde SHA-256-vingerafdruk van de hub in. Als geverifieerde HTTPS is ingeschakeld en dit veld leeg is, wordt de vertrouwensopslag van het systeem gebruikt."
         }
       }
     },
@@ -31,7 +43,9 @@
       "auth_failure": "Kan niet verifiëren met de Wiser-hub. Controleer de geheime sleutel en probeer het opnieuw.",
       "timeout_error": "Er is een time-out opgetreden bij het verbinden met de Wiser-hub. Controleer het IP-adres en probeer het opnieuw.",
       "timeout_error_discovery": "Er is een time-out opgetreden bij het verbinden met de Wiser-hub. Controleer of uw hub nog steeds online is en probeer het opnieuw.",
-      "unknown": "Onbekende fout bij het verbinden met de Wiser-hub. Controleer de logboeken."
+      "unknown": "Onbekende fout bij het verbinden met de Wiser-hub. Controleer de logboeken.",
+      "invalid_https_fingerprint": "Voer 64 hexadecimale tekens in, met of zonder dubbele punten als scheidingstekens.",
+      "verified_https_failed": "Verbinding via geverifieerde HTTPS mislukt. Controleer het adres, de poort en het certificaat of de vingerafdruk van de hub."
     }
   },
   "options": {
@@ -46,7 +60,8 @@
           "opentherm": "OpenTherm",
           "equipment_sensors": "Apparatuursensoren",
           "ui_options": "Opties voor de gebruikersinterface",
-          "tariffs": "Tarieven"
+          "tariffs": "Tarieven",
+          "connection_security": "Verbindingsbeveiliging"
         }
       },
       "external_room_control": {
@@ -304,6 +319,18 @@
         "data_description": {
           "tariff_currency": "Laat leeg om de valuta van Home Assistant te gebruiken. Voer anders de drieletterige valutacode van de hub in (bijv. EUR of GBP). Wijzigt alleen de labels, niet de prijzen."
         }
+      },
+      "connection_security": {
+        "title": "Verbindingsbeveiliging",
+        "description": "Stel in hoe Home Assistant de verbinding met deze hub verifieert. De verbinding wordt getest voordat geverifieerde HTTPS wordt ingeschakeld.",
+        "data": {
+          "require_https": "Geverifieerde HTTPS vereisen",
+          "https_fingerprint": "SHA-256-vingerafdruk van het certificaat"
+        },
+        "data_description": {
+          "require_https": "Start de verbinding met HTTPS en verifieer het certificaat van de hub.",
+          "https_fingerprint": "Voer voor een zelfondertekend certificaat de vertrouwde SHA-256-vingerafdruk van de hub in. Als geverifieerde HTTPS is ingeschakeld en dit veld leeg is, wordt de vertrouwensopslag van het systeem gebruikt."
+        }
       }
     },
     "abort": {
@@ -319,7 +346,10 @@
       "external_sensor_duplicate_assignment": "Een externe temperatuursensor kan slechts aan één Wiser-ruimte worden toegewezen.",
       "external_sensor_requires_no_wiser_thermostat": "Een externe temperatuursensor kan alleen worden geselecteerd voor een ruimte zonder Wiser-kamerthermostaat.",
       "external_room_control_conflicting_assignment": "Kies voor elke Wiser-ruimte externe klimaatapparaten of een externe temperatuursensor, niet beide.",
-      "invalid_tariff_currency": "Voer een drieletterige valutacode in, bijvoorbeeld EUR of GBP."
+      "invalid_tariff_currency": "Voer een drieletterige valutacode in, bijvoorbeeld EUR of GBP.",
+      "auth_failure": "Kan niet verifiëren met de Wiser-hub. Controleer de geheime sleutel en probeer het opnieuw.",
+      "invalid_https_fingerprint": "Voer 64 hexadecimale tekens in, met of zonder dubbele punten als scheidingstekens.",
+      "verified_https_failed": "Verbinding via geverifieerde HTTPS mislukt. Controleer het adres, de poort en het certificaat of de vingerafdruk van de hub."
     }
   },
   "services": {

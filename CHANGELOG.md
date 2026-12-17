@@ -8,6 +8,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Added
 
+- Add per-hub verified HTTPS under Connection Security. For a hub with a self-signed certificate, enter its trusted SHA-256 fingerprint.
 - Add a per-hub command retry setting at the top of the OpenTherm options list. Choose zero to five retries for commands with setpoint feedback.
 
 ### Breaking changes

@@ -8,7 +8,13 @@
         "data": {
           "host": "Adresse IP ou nom d’hôte",
           "port": "Numéro de port",
-          "password": "Clé secrète"
+          "password": "Clé secrète",
+          "require_https": "Exiger une connexion HTTPS vérifiée",
+          "https_fingerprint": "Empreinte SHA-256 du certificat"
+        },
+        "data_description": {
+          "require_https": "Établir la connexion en HTTPS et vérifier le certificat de la passerelle.",
+          "https_fingerprint": "Si le certificat de la passerelle est autosigné, saisissez son empreinte SHA-256 de confiance. Lorsque le mode HTTPS vérifié est activé, un champ vide utilise le magasin de confiance du système."
         }
       },
       "zeroconf_confirm": {
@@ -17,7 +23,13 @@
         "data": {
           "host": "Adresse IP ou nom d’hôte",
           "port": "Numéro de port",
-          "password": "Clé secrète"
+          "password": "Clé secrète",
+          "require_https": "Exiger une connexion HTTPS vérifiée",
+          "https_fingerprint": "Empreinte SHA-256 du certificat"
+        },
+        "data_description": {
+          "require_https": "Établir la connexion en HTTPS et vérifier le certificat de la passerelle.",
+          "https_fingerprint": "Si le certificat de la passerelle est autosigné, saisissez son empreinte SHA-256 de confiance. Lorsque le mode HTTPS vérifié est activé, un champ vide utilise le magasin de confiance du système."
         }
       }
     },
@@ -31,7 +43,9 @@
       "auth_failure": "Impossible de s’authentifier auprès de la box Wiser. Vérifiez la clé secrète et réessayez.",
       "timeout_error": "Le délai de connexion à la box Wiser a expiré. Vérifiez l’adresse IP et réessayez.",
       "timeout_error_discovery": "Le délai de connexion à la box Wiser a expiré. Vérifiez que votre box Wiser est toujours en ligne et réessayez.",
-      "unknown": "Erreur inconnue lors de la connexion à la box Wiser. Veuillez consulter les journaux."
+      "unknown": "Erreur inconnue lors de la connexion à la box Wiser. Veuillez consulter les journaux.",
+      "invalid_https_fingerprint": "Saisissez 64 chiffres hexadécimaux, avec ou sans deux-points comme séparateurs.",
+      "verified_https_failed": "Impossible de se connecter en HTTPS vérifié. Vérifiez l’adresse, le port et le certificat ou l’empreinte de la passerelle."
     }
   },
   "options": {
@@ -46,7 +60,8 @@
           "opentherm": "OpenTherm",
           "equipment_sensors": "Capteurs d’équipement",
           "ui_options": "Options de l’interface",
-          "tariffs": "Tarifs"
+          "tariffs": "Tarifs",
+          "connection_security": "Sécurité de la connexion"
         }
       },
       "external_room_control": {
@@ -304,6 +319,18 @@
         "data_description": {
           "tariff_currency": "Laissez vide pour utiliser la devise de Home Assistant. Sinon, saisissez le code à trois lettres de la devise du hub (par ex. EUR ou GBP). Modifie uniquement les libellés, pas les prix."
         }
+      },
+      "connection_security": {
+        "title": "Sécurité de la connexion",
+        "description": "Choisissez comment Home Assistant vérifie la connexion à cette passerelle. La connexion est testée avant d’activer le mode HTTPS vérifié.",
+        "data": {
+          "require_https": "Exiger une connexion HTTPS vérifiée",
+          "https_fingerprint": "Empreinte SHA-256 du certificat"
+        },
+        "data_description": {
+          "require_https": "Établir la connexion en HTTPS et vérifier le certificat de la passerelle.",
+          "https_fingerprint": "Si le certificat de la passerelle est autosigné, saisissez son empreinte SHA-256 de confiance. Lorsque le mode HTTPS vérifié est activé, un champ vide utilise le magasin de confiance du système."
+        }
       }
     },
     "error": {
@@ -314,7 +341,10 @@
       "external_sensor_duplicate_assignment": "Une sonde de température externe ne peut être affectée qu’à une seule pièce Wiser.",
       "external_sensor_requires_no_wiser_thermostat": "Une sonde de température externe ne peut être sélectionnée que pour une pièce sans thermostat d’ambiance Wiser.",
       "external_room_control_conflicting_assignment": "Choisissez pour chaque pièce Wiser soit des appareils de chauffage et de climatisation externes, soit une sonde de température externe, mais pas les deux.",
-      "invalid_tariff_currency": "Saisissez un code de devise à trois lettres, par exemple EUR ou GBP."
+      "invalid_tariff_currency": "Saisissez un code de devise à trois lettres, par exemple EUR ou GBP.",
+      "auth_failure": "Impossible de s’authentifier auprès de la box Wiser. Vérifiez la clé secrète et réessayez.",
+      "invalid_https_fingerprint": "Saisissez 64 chiffres hexadécimaux, avec ou sans deux-points comme séparateurs.",
+      "verified_https_failed": "Impossible de se connecter en HTTPS vérifié. Vérifiez l’adresse, le port et le certificat ou l’empreinte de la passerelle."
     },
     "abort": {
       "opentherm_not_available": "Les données OpenTherm ne sont pas disponibles pour cette passerelle Wiser.",

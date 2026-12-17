@@ -8,7 +8,13 @@
         "data": {
           "host": "IP-osoite tai isäntänimi",
           "port": "Portin numero",
-          "password": "Salainen avain"
+          "password": "Salainen avain",
+          "require_https": "Vaadi varmennettu HTTPS",
+          "https_fingerprint": "Varmenteen SHA-256-sormenjälki"
+        },
+        "data_description": {
+          "require_https": "Muodosta yhteys HTTPS:llä ja varmista keskittimen varmenne.",
+          "https_fingerprint": "Jos keskittimen varmenne on itse allekirjoitettu, anna sen luotettu SHA-256-sormenjälki. Kun varmennettu HTTPS on käytössä, tyhjä kenttä käyttää järjestelmän luotettuja varmenteita."
         }
       },
       "zeroconf_confirm": {
@@ -17,7 +23,13 @@
         "data": {
           "host": "IP-osoite tai isäntänimi",
           "port": "Portin numero",
-          "password": "Salainen avain"
+          "password": "Salainen avain",
+          "require_https": "Vaadi varmennettu HTTPS",
+          "https_fingerprint": "Varmenteen SHA-256-sormenjälki"
+        },
+        "data_description": {
+          "require_https": "Muodosta yhteys HTTPS:llä ja varmista keskittimen varmenne.",
+          "https_fingerprint": "Jos keskittimen varmenne on itse allekirjoitettu, anna sen luotettu SHA-256-sormenjälki. Kun varmennettu HTTPS on käytössä, tyhjä kenttä käyttää järjestelmän luotettuja varmenteita."
         }
       }
     },
@@ -31,7 +43,9 @@
       "auth_failure": "Todennus Wiser-keskittimeen epäonnistui. Tarkista salainen avain ja yritä uudelleen.",
       "timeout_error": "Yhteys Wiser-keskittimeen aikakatkaistiin. Tarkista IP-osoite ja yritä uudelleen.",
       "timeout_error_discovery": "Yhteys Wiser-keskittimeen aikakatkaistiin. Tarkista, että keskitin on yhä verkossa, ja yritä uudelleen.",
-      "unknown": "Tuntematon virhe yhdistettäessä Wiser-keskittimeen. Tarkista lokit."
+      "unknown": "Tuntematon virhe yhdistettäessä Wiser-keskittimeen. Tarkista lokit.",
+      "invalid_https_fingerprint": "Anna 64 heksadesimaalimerkkiä kaksoispisteillä eroteltuina tai ilman erottimia.",
+      "verified_https_failed": "Yhteyden muodostaminen varmennetulla HTTPS:llä epäonnistui. Tarkista keskittimen osoite, portti ja varmenne tai sormenjälki."
     }
   },
   "options": {
@@ -46,7 +60,8 @@
           "opentherm": "OpenTherm",
           "equipment_sensors": "Laiteanturit",
           "ui_options": "Käyttöliittymän asetukset",
-          "tariffs": "Tariffit"
+          "tariffs": "Tariffit",
+          "connection_security": "Yhteyden suojaus"
         }
       },
       "external_room_control": {
@@ -304,6 +319,18 @@
         "data_description": {
           "tariff_currency": "Jätä tyhjäksi käyttääksesi Home Assistantin valuuttaa. Muussa tapauksessa anna keskittimen kolmikirjaiminen valuuttakoodi (esim. EUR tai GBP). Muuttaa vain yksikön nimeä, ei hintoja."
         }
+      },
+      "connection_security": {
+        "title": "Yhteyden suojaus",
+        "description": "Valitse, miten Home Assistant varmentaa yhteyden tähän keskittimeen. Yhteys testataan ennen varmennetun HTTPS:n käyttöönottoa.",
+        "data": {
+          "require_https": "Vaadi varmennettu HTTPS",
+          "https_fingerprint": "Varmenteen SHA-256-sormenjälki"
+        },
+        "data_description": {
+          "require_https": "Muodosta yhteys HTTPS:llä ja varmista keskittimen varmenne.",
+          "https_fingerprint": "Jos keskittimen varmenne on itse allekirjoitettu, anna sen luotettu SHA-256-sormenjälki. Kun varmennettu HTTPS on käytössä, tyhjä kenttä käyttää järjestelmän luotettuja varmenteita."
+        }
       }
     },
     "abort": {
@@ -319,7 +346,10 @@
       "external_sensor_duplicate_assignment": "Ulkoisen lämpötila-anturin voi määrittää vain yhteen Wiser-huoneeseen.",
       "external_sensor_requires_no_wiser_thermostat": "Ulkoisen lämpötila-anturin voi valita vain huoneeseen, jossa ei ole Wiser-huonetermostaattia.",
       "external_room_control_conflicting_assignment": "Valitse kullekin Wiser-huoneelle joko ulkoiset ilmastointilaitteet tai ulkoinen lämpötila-anturi, ei molempia.",
-      "invalid_tariff_currency": "Anna kolmikirjaiminen valuuttakoodi, esimerkiksi EUR tai GBP."
+      "invalid_tariff_currency": "Anna kolmikirjaiminen valuuttakoodi, esimerkiksi EUR tai GBP.",
+      "auth_failure": "Todennus Wiser-keskittimeen epäonnistui. Tarkista salainen avain ja yritä uudelleen.",
+      "invalid_https_fingerprint": "Anna 64 heksadesimaalimerkkiä kaksoispisteillä eroteltuina tai ilman erottimia.",
+      "verified_https_failed": "Yhteyden muodostaminen varmennetulla HTTPS:llä epäonnistui. Tarkista keskittimen osoite, portti ja varmenne tai sormenjälki."
     }
   },
   "services": {

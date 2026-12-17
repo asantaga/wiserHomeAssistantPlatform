@@ -8,7 +8,13 @@
         "data": {
           "host": "Dirección IP o nombre de host",
           "port": "Número de puerto",
-          "password": "Clave secreta"
+          "password": "Clave secreta",
+          "require_https": "Requerir HTTPS verificado",
+          "https_fingerprint": "Huella digital SHA-256 del certificado"
+        },
+        "data_description": {
+          "require_https": "Inicia la conexión con HTTPS y verifica el certificado del hub.",
+          "https_fingerprint": "Si el certificado del hub es autofirmado, introduce su huella SHA-256 de confianza. Con HTTPS verificado activado, si dejas el campo vacío se usa el almacén de confianza del sistema."
         }
       },
       "zeroconf_confirm": {
@@ -17,7 +23,13 @@
         "data": {
           "host": "Dirección IP o nombre de host",
           "port": "Número de puerto",
-          "password": "Clave secreta"
+          "password": "Clave secreta",
+          "require_https": "Requerir HTTPS verificado",
+          "https_fingerprint": "Huella digital SHA-256 del certificado"
+        },
+        "data_description": {
+          "require_https": "Inicia la conexión con HTTPS y verifica el certificado del hub.",
+          "https_fingerprint": "Si el certificado del hub es autofirmado, introduce su huella SHA-256 de confianza. Con HTTPS verificado activado, si dejas el campo vacío se usa el almacén de confianza del sistema."
         }
       }
     },
@@ -31,7 +43,9 @@
       "auth_failure": "No se pudo autenticar con el hub Wiser. Compruebe la clave secreta y vuelva a intentarlo.",
       "timeout_error": "Se agotó el tiempo de espera al conectarse al hub Wiser. Compruebe la dirección IP y vuelva a intentarlo.",
       "timeout_error_discovery": "Se agotó el tiempo de espera al conectarse al hub Wiser. Compruebe que el hub siga en línea y vuelva a intentarlo.",
-      "unknown": "Se produjo un error desconocido al conectarse al hub Wiser. Consulte los registros."
+      "unknown": "Se produjo un error desconocido al conectarse al hub Wiser. Consulte los registros.",
+      "invalid_https_fingerprint": "Introduce 64 dígitos hexadecimales, con o sin dos puntos como separadores.",
+      "verified_https_failed": "No se pudo conectar con HTTPS verificado. Comprueba la dirección, el puerto y el certificado o la huella del hub."
     }
   },
   "options": {
@@ -46,7 +60,8 @@
           "opentherm": "OpenTherm",
           "equipment_sensors": "Sensores de equipo",
           "ui_options": "Opciones de la interfaz de usuario",
-          "tariffs": "Tarifas"
+          "tariffs": "Tarifas",
+          "connection_security": "Seguridad de la conexión"
         }
       },
       "external_room_control": {
@@ -304,6 +319,18 @@
         "data_description": {
           "tariff_currency": "Déjalo en blanco para usar la moneda de Home Assistant. Si no, introduce el código de moneda de tres letras del hub (p. ej., EUR o GBP). Solo cambia las etiquetas, no los precios."
         }
+      },
+      "connection_security": {
+        "title": "Seguridad de la conexión",
+        "description": "Configura cómo verifica Home Assistant la conexión con este hub. La conexión se prueba antes de activar HTTPS verificado.",
+        "data": {
+          "require_https": "Requerir HTTPS verificado",
+          "https_fingerprint": "Huella digital SHA-256 del certificado"
+        },
+        "data_description": {
+          "require_https": "Inicia la conexión con HTTPS y verifica el certificado del hub.",
+          "https_fingerprint": "Si el certificado del hub es autofirmado, introduce su huella SHA-256 de confianza. Con HTTPS verificado activado, si dejas el campo vacío se usa el almacén de confianza del sistema."
+        }
       }
     },
     "abort": {
@@ -319,7 +346,10 @@
       "external_sensor_duplicate_assignment": "Un sensor de temperatura externo solo puede asignarse a una habitación Wiser.",
       "external_sensor_requires_no_wiser_thermostat": "Solo se puede seleccionar un sensor de temperatura externo para una habitación sin termostato de habitación Wiser.",
       "external_room_control_conflicting_assignment": "Elige dispositivos de climatización externos o un sensor de temperatura externo para cada habitación Wiser, pero no ambos.",
-      "invalid_tariff_currency": "Introduce un código de moneda de tres letras, por ejemplo EUR o GBP."
+      "invalid_tariff_currency": "Introduce un código de moneda de tres letras, por ejemplo EUR o GBP.",
+      "auth_failure": "No se pudo autenticar con el hub Wiser. Compruebe la clave secreta y vuelva a intentarlo.",
+      "invalid_https_fingerprint": "Introduce 64 dígitos hexadecimales, con o sin dos puntos como separadores.",
+      "verified_https_failed": "No se pudo conectar con HTTPS verificado. Comprueba la dirección, el puerto y el certificado o la huella del hub."
     }
   },
   "services": {
