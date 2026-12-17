@@ -1074,6 +1074,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
     async def test_menu_available_without_opentherm(self):
         functions = load_functions("config_flow.py", {"async_step_init"}, self.namespace)
         flow = SimpleNamespace(
+            _connection_security_available=lambda: False,
             _opentherm=lambda: None,
             _equipment_available=lambda: False,
             config_entry=SimpleNamespace(options={}),
@@ -1953,6 +1954,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             "config_flow.py", {"async_step_init"}, self.namespace
         )
         flow = SimpleNamespace(
+            _connection_security_available=lambda: False,
             _opentherm=lambda: object(),
             _equipment_available=lambda: True,
             config_entry=SimpleNamespace(options={}),
@@ -2009,6 +2011,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             "config_flow.py", {"async_step_init"}, self.namespace
         )
         flow = SimpleNamespace(
+            _connection_security_available=lambda: False,
             _opentherm=lambda: None,
             _equipment_available=lambda: True,
             config_entry=SimpleNamespace(options={}),
@@ -2032,6 +2035,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             self.namespace,
         )
         flow = SimpleNamespace(
+            _connection_security_available=lambda: False,
             _opentherm=lambda: None,
             _equipment_available=lambda: False,
             config_entry=SimpleNamespace(options={"equipment_sensors": True}),

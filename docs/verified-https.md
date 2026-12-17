@@ -15,6 +15,8 @@ Copy the value after `Fingerprint=`. It contains 64 hexadecimal digits, usually 
 
 ## Enable verified HTTPS in Home Assistant
 
+For an existing hub, **Connection Security** is available on Gen 2 hubs running firmware 4.42.22 or later. If verified HTTPS is already enabled, the option stays available so you can update the fingerprint when the hub is offline.
+
 1. Go to **Settings → Devices & services → Wiser** and select **Configure** for your hub.
 2. Open **Connection Security** and turn on **Require verified HTTPS**.
 3. Paste the fingerprint into **SHA-256 certificate fingerprint** and save. Home Assistant checks the connection before applying the settings.

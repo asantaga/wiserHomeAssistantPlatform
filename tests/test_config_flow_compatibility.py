@@ -10,6 +10,8 @@ import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
 import voluptuous as vol
+from awesomeversion import AwesomeVersion
+from awesomeversion.exceptions import AwesomeVersionException
 
 from test_ui_options import load_functions
 
@@ -203,6 +205,12 @@ class ConnectionSecurityTest(unittest.IsolatedAsyncioTestCase):
         self.namespace = {
             "re": re,
             "vol": vol,
+            "AwesomeVersion": AwesomeVersion,
+            "AwesomeVersionException": AwesomeVersionException,
+            "HUB_GEN2_MIN_HTTPS_VERSION": SimpleNamespace(version="4.42.22"),
+            "DOMAIN": "wiser",
+            "DATA": "data",
+            "CONF_EQUIPMENT_SENSORS": "equipment_sensors",
             "CONF_REQUIRE_HTTPS": "require_https",
             "CONF_HTTPS_FINGERPRINT": "https_fingerprint",
             "CONF_HOST": "host",
@@ -221,13 +229,18 @@ class ConnectionSecurityTest(unittest.IsolatedAsyncioTestCase):
             )
         )
         self.namespace["WiserAPI"] = self.client
-        load_functions("connection.py", {"https_api_options"}, self.namespace)
+        load_functions("connection.py", {"https_api_options", "hub_supports_https"}, self.namespace)
         self.functions = load_functions(
             "config_flow.py",
-            {"_https_schema", "_validated_https_options", "validate_input", "async_step_connection_security"},
+            {
+                "_https_schema", "_validated_https_options", "validate_input",
+                "_connection_security_available", "async_step_init",
+                "async_step_connection_security",
+            },
             self.namespace,
         )
         self.entry = SimpleNamespace(
+            entry_id="hub",
             data={"host": "wiser.local", "port": 443, "password": "existing"},
             options={"scan_interval": 60},
         )
@@ -235,12 +248,44 @@ class ConnectionSecurityTest(unittest.IsolatedAsyncioTestCase):
         self.flow = SimpleNamespace(
             config_entry=self.entry,
             hass=SimpleNamespace(
+                data={},
                 config=SimpleNamespace(config_dir="/config"),
                 config_entries=SimpleNamespace(async_update_entry=self.update_entry),
             ),
             async_create_entry=lambda **kwargs: kwargs,
             async_show_form=lambda **kwargs: kwargs,
+            async_show_menu=lambda **kwargs: kwargs,
+            _opentherm=lambda: None,
+            _equipment_available=lambda: False,
         )
+        self.flow._connection_security_available = (
+            lambda: self.functions._connection_security_available(self.flow)
+        )
+
+    async def test_connection_security_is_offered_per_hub_firmware(self):
+        for generation, firmware, visible in (
+            (1, "4.52.3", False),
+            (2, "4.42.21", False),
+            (2, "unknown", False),
+            (2, "4.42.22-abcdef", True),
+            (2, "4.52.3", True),
+        ):
+            with self.subTest(generation=generation, firmware=firmware):
+                system = SimpleNamespace(
+                    hardware_generation=generation, active_system_version=firmware
+                )
+                coordinator = SimpleNamespace(wiserhub=SimpleNamespace(system=system))
+                self.flow.hass.data = {"wiser": {"hub": {"data": coordinator}}}
+                result = await self.functions.async_step_init(self.flow)
+                self.assertEqual("connection_security" in result["menu_options"], visible)
+
+    async def test_active_verified_https_can_be_reconfigured_without_hub_data(self):
+        result = await self.functions.async_step_init(self.flow)
+        self.assertNotIn("connection_security", result["menu_options"])
+
+        self.entry.data["require_https"] = True
+        result = await self.functions.async_step_init(self.flow)
+        self.assertIn("connection_security", result["menu_options"])
 
     async def test_pinned_connection_uses_saved_credentials_and_validates_before_persisting(self):
         user_input = {"require_https": True, "https_fingerprint": ":".join(["AB"] * 32)}

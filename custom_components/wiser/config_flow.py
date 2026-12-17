@@ -63,7 +63,7 @@ except ImportError:
             )
         )
 
-from .connection import https_api_options
+from .connection import https_api_options, hub_supports_https
 from .const import (
     CONF_ADDITIONAL_SENSORS,
     CONF_AUTOMATIONS_HW_AUTO_MODE,
@@ -585,6 +585,15 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 class WiserOptionsFlowHandler(config_entries.OptionsFlow):
     """Handle a option flow for wiser hub."""
 
+    def _connection_security_available(self) -> bool:
+        """Show HTTPS settings for supported hubs or an active configuration."""
+        if self.config_entry.data.get(CONF_REQUIRE_HTTPS):
+            return True
+        entry_data = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
+        return bool(
+            entry_data and hub_supports_https(entry_data[DATA].wiserhub.system)
+        )
+
     def _opentherm(self):
         """Return the loaded entry's OpenTherm model, if available."""
         entry_data = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
@@ -637,14 +646,12 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_init(self, user_input=None):
         """Handle options flow."""
-        menu_options = [
-            "main_params",
-            "connection_security",
-            "automation_params",
-            "external_room_control",
-            "ui_options",
-            "tariffs",
-        ]
+        menu_options = ["main_params"]
+        if self._connection_security_available():
+            menu_options.append("connection_security")
+        menu_options.extend(
+            ["automation_params", "external_room_control", "ui_options", "tariffs"]
+        )
         if self._opentherm() is not None:
             menu_options.append("opentherm")
         if self._equipment_available() or self.config_entry.options.get(
