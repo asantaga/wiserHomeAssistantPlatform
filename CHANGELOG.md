@@ -6,13 +6,13 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ## v4.2.0b5
 
-### Added
-
-- Enable Wiser climate controls by default for hubs without a saved preference. Each hub can still turn them off under **UI options**.
-
 ### Breaking changes
 
 - Wiser now requires Home Assistant 2026.7 or newer.
+
+### Added
+
+- Enable Wiser climate controls by default for hubs without a saved preference. Each hub can still turn them off under **UI options**.
 
 ## v4.2.0b4
 
