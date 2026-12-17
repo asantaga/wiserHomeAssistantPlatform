@@ -6,10 +6,6 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ## v4.2.0b4
 
-### Added
-
-- Add a per-hub command retry setting at the top of the OpenTherm options list. Choose zero to five retries for commands with setpoint feedback.
-
 ### Breaking changes
 
 - Schedule file import and export now require administrator access for user calls and use `<config>/wiser/schedules`. Both `wiser` and `wiser/schedules` must be real directories. Move existing schedule files there and update automations with explicit filenames. A relative filename is resolved within the new directory. See [#865](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/865).
@@ -31,6 +27,10 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 - Preserve translated errors through Wiser WebSocket responses and consuming panels. Use native Home Assistant labels for tab renaming and locale-aware formatting for hot-water preset temperatures and durations; keep diagnostic messages in English.
 - Translate remaining climate/hot-water control errors, schedule and card update failures, and hub command rejections in all supported languages. Reuse native Home Assistant select/number validation messages and locale-aware boost countdown units, retaining HA 2026.7 compatibility and preset IDs.
 - Translate boost calculation help, failure notification settings, preset validation and panel import/restore messages in every supported language. Reuse existing Wiser option labels and native Home Assistant UI and validation translations. - related to issue [#816](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/816).
+
+### Added
+
+- Add a per-hub command retry setting at the top of the OpenTherm options list. Choose zero to five retries for commands with setpoint feedback.
 
 ## v4.2.0b3
 
