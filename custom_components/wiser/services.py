@@ -97,12 +97,20 @@ async def _async_require_hotwater_control(hass, context, instance) -> None:
         return
 
     hotwater = instance.wiserhub.hotwater
-    device = dr.async_get(hass).async_get_device(
-        identifiers={(DOMAIN, get_identifier(instance, hotwater.id, "hot_water"))}
+    identifier = (DOMAIN, get_identifier(instance, hotwater.id, "hot_water"))
+    config_entry_id = instance.config_entry.entry_id
+    device_registry = dr.async_get(hass)
+    # Remove the fallback once the minimum supported Home Assistant is 2026.8.0.
+    get_by_identifier = getattr(
+        device_registry, "async_get_device_by_identifier", None
     )
+    if get_by_identifier:
+        device = get_by_identifier(identifier, config_entry_id)
+    else:
+        device = device_registry.async_get_device(identifiers={identifier})
     if device is not None and any(
         entry.platform == DOMAIN
-        and entry.config_entry_id == instance.config_entry.entry_id
+        and entry.config_entry_id == config_entry_id
         and entry.domain in {"climate", "select", "switch"}
         and user.permissions.check_entity(entry.entity_id, POLICY_CONTROL)
         for entry in er.async_entries_for_device(er.async_get(hass), device.id)

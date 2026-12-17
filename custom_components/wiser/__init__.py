@@ -1208,6 +1208,7 @@ def _confirmed_deleted_room_ids(
 
 def _device_by_identifier(device_registry, config_entry_id, identifier):
     """Return a device registry entry using current and older HA APIs."""
+    # Remove the fallback once the minimum supported Home Assistant is 2026.8.0.
     get_by_identifier = getattr(
         device_registry, "async_get_device_by_identifier", None
     )

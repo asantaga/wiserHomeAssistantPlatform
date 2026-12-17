@@ -104,7 +104,8 @@ class HotWaterBoostPermissionTest(unittest.IsolatedAsyncioTestCase):
             node for node in tree.body
             if getattr(node, "name", "") == "_async_require_hotwater_control"
         )
-        registry = Mock()
+        device = SimpleNamespace(id="hot-water-device")
+        registry = SimpleNamespace(async_get_device=Mock(return_value=device))
         entries = [
             SimpleNamespace(
                 domain="switch", entity_id="switch.other_hub", platform="wiser",
@@ -151,6 +152,18 @@ class HotWaterBoostPermissionTest(unittest.IsolatedAsyncioTestCase):
         registry.async_get_device.assert_called_with(
             identifiers={("wiser", "stored-hot-water-device")}
         )
+
+        registry.async_get_device.reset_mock()
+        registry.async_get_device_by_identifier = Mock(return_value=device)
+        await check(hass, context, instance)
+        registry.async_get_device_by_identifier.assert_called_once_with(
+            ("wiser", "stored-hot-water-device"), "selected"
+        )
+
+        registry.async_get_device_by_identifier.return_value = None
+        with self.assertRaises(PermissionError):
+            await check(hass, context, instance)
+        registry.async_get_device.assert_not_called()
 
 
 class HubReadPermissionTest(unittest.TestCase):
