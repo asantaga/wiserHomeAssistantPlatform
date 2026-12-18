@@ -3,12 +3,15 @@
 import ast
 import json
 from pathlib import Path
+import re
 import sys
 from types import ModuleType, SimpleNamespace
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import AsyncMock, Mock, patch
 
 import voluptuous as vol
+from awesomeversion import AwesomeVersion
+from awesomeversion.exceptions import AwesomeVersionException
 
 from test_ui_options import load_functions
 
@@ -191,6 +194,136 @@ class ConfigFlowCompatibilityTest(unittest.TestCase):
 
         manifest = json.loads((COMPONENT / "manifest.json").read_text())
         self.assertEqual(manifest["iot_class"], "local_polling")
+
+
+class ConnectionSecurityTest(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.connection_error = type("WiserHubConnectionError", (Exception,), {})
+        self.namespace = {
+            "re": re,
+            "vol": vol,
+            "AwesomeVersion": AwesomeVersion,
+            "AwesomeVersionException": AwesomeVersionException,
+            "HUB_GEN2_MIN_HTTPS_VERSION": SimpleNamespace(version="4.42.22"),
+            "DOMAIN": "wiser",
+            "DATA": "data",
+            "CONF_EQUIPMENT_SENSORS": "equipment_sensors",
+            "CONF_REQUIRE_HTTPS": "require_https",
+            "CONF_HTTPS_FINGERPRINT": "https_fingerprint",
+            "CONF_HOST": "host",
+            "CONF_PORT": "port",
+            "CONF_PASSWORD": "password",
+            "CUSTOM_DATA_STORE": "/wiser",
+            "BooleanSelector": lambda: bool,
+            "WiserHubConnectionError": self.connection_error,
+            "WiserHubAuthenticationError": type("AuthError", (Exception,), {}),
+            "WiserHubRESTError": type("RESTError", (Exception,), {}),
+            "get_unique_id": lambda name: f"wiser-{name}",
+        }
+        self.client = Mock(
+            return_value=SimpleNamespace(
+                read_hub_data=AsyncMock(), system=SimpleNamespace(name="WiserHeat123")
+            )
+        )
+        self.namespace["WiserAPI"] = self.client
+        load_functions("connection.py", {"https_api_options", "hub_supports_https"}, self.namespace)
+        self.functions = load_functions(
+            "config_flow.py",
+            {
+                "_https_schema", "_validated_https_options", "validate_input",
+                "_connection_security_available", "async_step_init",
+                "async_step_connection_security",
+            },
+            self.namespace,
+        )
+        self.entry = SimpleNamespace(
+            entry_id="hub",
+            data={"host": "wiser.local", "port": 443, "password": "existing"},
+            options={"scan_interval": 60},
+        )
+        self.update_entry = Mock()
+        self.flow = SimpleNamespace(
+            config_entry=self.entry,
+            hass=SimpleNamespace(
+                data={},
+                config=SimpleNamespace(config_dir="/config"),
+                config_entries=SimpleNamespace(async_update_entry=self.update_entry),
+            ),
+            async_create_entry=lambda **kwargs: kwargs,
+            async_show_form=lambda **kwargs: kwargs,
+            async_show_menu=lambda **kwargs: kwargs,
+            _opentherm=lambda: None,
+            _equipment_available=lambda: False,
+        )
+        self.flow._connection_security_available = (
+            lambda: self.functions._connection_security_available(self.flow)
+        )
+
+    async def test_connection_security_is_offered_per_hub_firmware(self):
+        for generation, firmware, visible in (
+            (1, "4.52.3", False),
+            (2, "4.42.21", False),
+            (2, "unknown", False),
+            (2, "4.42.22-abcdef", True),
+            (2, "4.52.3", True),
+        ):
+            with self.subTest(generation=generation, firmware=firmware):
+                system = SimpleNamespace(
+                    hardware_generation=generation, active_system_version=firmware
+                )
+                coordinator = SimpleNamespace(wiserhub=SimpleNamespace(system=system))
+                self.flow.hass.data = {"wiser": {"hub": {"data": coordinator}}}
+                result = await self.functions.async_step_init(self.flow)
+                self.assertEqual("connection_security" in result["menu_options"], visible)
+
+    async def test_active_verified_https_can_be_reconfigured_without_hub_data(self):
+        result = await self.functions.async_step_init(self.flow)
+        self.assertNotIn("connection_security", result["menu_options"])
+
+        self.entry.data["require_https"] = True
+        result = await self.functions.async_step_init(self.flow)
+        self.assertIn("connection_security", result["menu_options"])
+
+    async def test_pinned_connection_uses_saved_credentials_and_validates_before_persisting(self):
+        user_input = {"require_https": True, "https_fingerprint": ":".join(["AB"] * 32)}
+        result = await self.functions.async_step_connection_security(self.flow, user_input)
+
+        self.client.assert_called_once_with(
+            host="wiser.local", port=443, secret="existing",
+            extra_config_file="/config/wiser", enable_automations=False,
+            require_https=True, https_fingerprint="ab" * 32,
+        )
+        self.client.return_value.read_hub_data.assert_awaited_once()
+        self.update_entry.assert_called_once_with(self.entry, data=self.entry.data | user_input)
+        self.assertEqual(result["data"], self.entry.options)
+
+    async def test_connection_security_form_links_to_the_guide(self):
+        result = await self.functions.async_step_connection_security(self.flow)
+        self.assertEqual(
+            result["description_placeholders"]["documentation_url"],
+            "https://github.com/asantaga/wiserHomeAssistantPlatform/blob/dev/docs/verified-https.md",
+        )
+        for path in [COMPONENT / "strings.json", *(COMPONENT / "translations").glob("*.json")]:
+            description = json.loads(path.read_text())["options"]["step"]["connection_security"]["description"]
+            self.assertIn("]({documentation_url})", description, path.name)
+
+    async def test_invalid_or_untrusted_fingerprint_cannot_replace_settings(self):
+        bad_format = {"require_https": True, "https_fingerprint": "::"}
+        result = await self.functions.async_step_connection_security(self.flow, bad_format)
+        self.assertEqual(result["errors"], {"https_fingerprint": "invalid_https_fingerprint"})
+        self.client.assert_not_called()
+
+        self.client.return_value.read_hub_data.side_effect = self.connection_error()
+        wrong_pin = {"require_https": True, "https_fingerprint": "aa" * 32}
+        result = await self.functions.async_step_connection_security(self.flow, wrong_pin)
+        self.assertEqual(result["errors"], {"base": "verified_https_failed"})
+        self.update_entry.assert_not_called()
+
+    def test_default_and_disabled_modes_use_legacy_transport(self):
+        options = self.functions.https_api_options
+        self.assertEqual(options(self.entry.data), {})
+        self.assertEqual(options({"require_https": False, "https_fingerprint": "ab" * 32}), {})
+        self.assertEqual(options({"require_https": True}), {"require_https": True})
 
 
 if __name__ == "__main__":

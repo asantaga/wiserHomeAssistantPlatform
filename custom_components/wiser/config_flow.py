@@ -47,6 +47,7 @@ from homeassistant.helpers.selector import (
 )
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
 
+from .connection import https_api_options, hub_supports_https
 from .const import (
     CONF_ADDITIONAL_SENSORS,
     CONF_AUTOMATIONS_HW_AUTO_MODE,
@@ -75,6 +76,7 @@ from .const import (
     CONF_HEATING_BOOST_TEMP,
     CONF_HEATING_BOOST_TIME,
     CONF_HOSTNAME,
+    CONF_HTTPS_FINGERPRINT,
     CONF_HW_BOOST_TIME,
     CONF_LEGACY_NAMING,
     CONF_OPENTHERM_COMMAND_RETRIES,
@@ -84,6 +86,7 @@ from .const import (
     CONF_OPENTHERM_HOT_WATER_SENSOR_ENTITY_ID,
     CONF_OPENTHERM_SENSORS,
     CONF_RESTORE_MANUAL_TEMP_OPTION,
+    CONF_REQUIRE_HTTPS,
     CONF_SCHEDULE_SETPOINT_ROOMS,
     CONF_SETPOINT_MODE,
     CONF_SHOW_WISER_SIDEBAR,
@@ -289,26 +292,45 @@ class ExternalTemperatureCalculationSelector(Selector):
         return _validate_external_temperature_calculation(data)
 
 
+def _https_schema(data):
+    """Build the connection security fields for a hub."""
+    return {
+        vol.Optional(
+            CONF_REQUIRE_HTTPS, default=data.get(CONF_REQUIRE_HTTPS, False)
+        ): BooleanSelector(),
+        vol.Optional(
+            CONF_HTTPS_FINGERPRINT, default=data.get(CONF_HTTPS_FINGERPRINT, "")
+        ): str,
+    }
+
+
 DATA_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_HOST): str,
         vol.Optional(CONF_PORT, default=80): int,
         vol.Required(CONF_PASSWORD): str,
+        **_https_schema({}),
     }
 )
 
 
-async def validate_input(hass: HomeAssistant, data):
-    """Validate the user input allows us to connect.
+def _validated_https_options(data):
+    """Report malformed fingerprints as form validation errors."""
+    try:
+        return https_api_options(data)
+    except ValueError as err:
+        raise vol.Invalid("invalid_https_fingerprint") from err
 
-    Data has the keys from DATA_SCHEMA with values provided by the user.
-    """
+
+async def validate_input(hass: HomeAssistant, data):
+    """Validate the user input allows us to connect."""
     wiserhub = WiserAPI(
         host=data[CONF_HOST],
-        port=data[CONF_PORT],
-        secret=data[CONF_PASSWORD],
+        port=data.get(CONF_PORT, 80),
+        secret=data[CONF_PASSWORD].strip(),
         extra_config_file=hass.config.config_dir + CUSTOM_DATA_STORE,
         enable_automations=False,
+        **_validated_https_options(data),
     )
 
     await wiserhub.read_hub_data()
@@ -402,10 +424,16 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             try:
                 validated = await validate_input(self.hass, user_input)
+            except vol.Invalid:
+                errors[CONF_HTTPS_FINGERPRINT] = "invalid_https_fingerprint"
             except WiserHubAuthenticationError:
                 errors["base"] = "auth_failure"
             except WiserHubConnectionError:
-                errors["base"] = "timeout_error"
+                errors["base"] = (
+                    "verified_https_failed"
+                    if user_input.get(CONF_REQUIRE_HTTPS)
+                    else "timeout_error"
+                )
             except (
                 WiserHubRESTError,
                 RuntimeError,
@@ -413,7 +441,7 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 errors["base"] = "unknown"
                 _LOGGER.debug(ex)
 
-            if "base" not in errors:
+            if not errors:
                 await self.async_set_unique_id(validated["unique_id"])
                 self._abort_if_unique_id_configured()
 
@@ -430,7 +458,7 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
         return self.async_show_form(
             step_id="user",
-            data_schema=self.discovery_info or DATA_SCHEMA,
+            data_schema=DATA_SCHEMA.extend(_https_schema(user_input or {})),
             errors=errors,
         )
 
@@ -482,12 +510,18 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             try:
                 validated = await validate_input(self.hass, user_input)
+            except vol.Invalid:
+                errors[CONF_HTTPS_FINGERPRINT] = "invalid_https_fingerprint"
             except WiserHubAuthenticationError:
                 _LOGGER.warning("Authentication failure connecting to Wiser Hub")
                 errors["base"] = "auth_failure"
             except WiserHubConnectionError:
                 _LOGGER.warning("Connection timout error connecting to Wiser Hub")
-                errors["base"] = "timeout_error_discovery"
+                errors["base"] = (
+                    "verified_https_failed"
+                    if user_input.get(CONF_REQUIRE_HTTPS)
+                    else "timeout_error_discovery"
+                )
             except (
                 WiserHubRESTError,
                 RuntimeError,
@@ -496,7 +530,7 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 _LOGGER.debug(ex)
                 errors["base"] = "unknown"
 
-            if "base" not in errors:
+            if not errors:
                 # Add hub name to config
                 user_input[CONF_NAME] = validated["title"]
                 return self.async_create_entry(
@@ -524,6 +558,7 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_PORT, default=self.discovery_info[CONF_PORT]
                     ): int,
                     vol.Required(CONF_PASSWORD): str,
+                    **_https_schema(user_input or {}),
                 }
             ),
             errors=errors,
@@ -532,6 +567,15 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
 class WiserOptionsFlowHandler(config_entries.OptionsFlow):
     """Handle a option flow for wiser hub."""
+
+    def _connection_security_available(self) -> bool:
+        """Show HTTPS settings for supported hubs or an active configuration."""
+        if self.config_entry.data.get(CONF_REQUIRE_HTTPS):
+            return True
+        entry_data = self.hass.data.get(DOMAIN, {}).get(self.config_entry.entry_id)
+        return bool(
+            entry_data and hub_supports_https(entry_data[DATA].wiserhub.system)
+        )
 
     def _opentherm(self):
         """Return the loaded entry's OpenTherm model, if available."""
@@ -585,13 +629,12 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_init(self, user_input=None):
         """Handle options flow."""
-        menu_options = [
-            "main_params",
-            "automation_params",
-            "external_room_control",
-            "ui_options",
-            "tariffs",
-        ]
+        menu_options = ["main_params"]
+        if self._connection_security_available():
+            menu_options.append("connection_security")
+        menu_options.extend(
+            ["automation_params", "external_room_control", "ui_options", "tariffs"]
+        )
         if self._opentherm() is not None:
             menu_options.append("opentherm")
         if self._equipment_available() or self.config_entry.options.get(
@@ -601,6 +644,44 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
         return self.async_show_menu(
             step_id="init",
             menu_options=menu_options,
+        )
+
+    async def async_step_connection_security(self, user_input=None):
+        """Validate and save HTTPS settings for the selected hub."""
+        errors = {}
+        entry = self.config_entry
+        if user_input is not None:
+            data = {
+                **entry.data,
+                CONF_REQUIRE_HTTPS: user_input.get(CONF_REQUIRE_HTTPS, False),
+                CONF_HTTPS_FINGERPRINT: user_input.get(CONF_HTTPS_FINGERPRINT, ""),
+            }
+            try:
+                if data[CONF_REQUIRE_HTTPS]:
+                    await validate_input(self.hass, data)
+                else:
+                    _validated_https_options(data)
+            except vol.Invalid:
+                errors[CONF_HTTPS_FINGERPRINT] = "invalid_https_fingerprint"
+            except WiserHubAuthenticationError:
+                errors["base"] = "auth_failure"
+            except (WiserHubConnectionError, WiserHubRESTError, RuntimeError):
+                errors["base"] = "verified_https_failed"
+
+            if not errors:
+                self.hass.config_entries.async_update_entry(entry, data=data)
+                return self.async_create_entry(data=dict(entry.options))
+
+        return self.async_show_form(
+            step_id="connection_security",
+            data_schema=vol.Schema(_https_schema(user_input or entry.data)),
+            errors=errors,
+            description_placeholders={
+                "documentation_url": (
+                    "https://github.com/asantaga/wiserHomeAssistantPlatform/"
+                    "blob/dev/docs/verified-https.md"
+                ),
+            },
         )
 
     async def async_step_tariffs(self, user_input=None):

@@ -8,7 +8,13 @@
         "data": {
           "host": "IP Address or Hostname",
           "port": "Port number",
-          "password": "Secret Key"
+          "password": "Secret Key",
+          "require_https": "Require verified HTTPS",
+          "https_fingerprint": "SHA-256 certificate fingerprint"
+        },
+        "data_description": {
+          "require_https": "Start with HTTPS and verify the hub certificate.",
+          "https_fingerprint": "For a self-signed hub certificate, enter its trusted SHA-256 fingerprint. When verified HTTPS is enabled, leaving this blank uses the system trust store."
         }
       },
       "zeroconf_confirm": {
@@ -17,7 +23,13 @@
         "data": {
           "host": "IP Address or Hostname",
           "port": "Port number",
-          "password": "Secret Key"
+          "password": "Secret Key",
+          "require_https": "Require verified HTTPS",
+          "https_fingerprint": "SHA-256 certificate fingerprint"
+        },
+        "data_description": {
+          "require_https": "Start with HTTPS and verify the hub certificate.",
+          "https_fingerprint": "For a self-signed hub certificate, enter its trusted SHA-256 fingerprint. When verified HTTPS is enabled, leaving this blank uses the system trust store."
         }
       }
     },
@@ -29,6 +41,8 @@
     "error": {
       "invalid_hot_water_presets": "One or more hot-water presets are invalid.",
       "auth_failure": "Unable to authenticate with the Wiser hub. Check the secret key and try again.",
+      "invalid_https_fingerprint": "Enter 64 hexadecimal digits, with or without colon separators.",
+      "verified_https_failed": "Could not connect with verified HTTPS. Check the hub address, port, and certificate or fingerprint.",
       "timeout_error": "Timed out trying to connect to the Wiser hub. Check the IP address and try again.",
       "timeout_error_discovery": "Timed out trying to connect to the Wiser hub. Check that your hub is still online and try again.",
       "unknown": "Unknown error connecting to the Wiser hub. Please check the logs."
@@ -41,6 +55,7 @@
         "description": "Select parameters to amend",
         "menu_options": {
           "main_params": "Main Parameters",
+          "connection_security": "Connection Security",
           "automation_params": "Automation Parameters",
           "external_room_control": "External Room Control",
           "opentherm": "OpenTherm",
@@ -93,6 +108,18 @@
           "load_dashboard_cards": "Automatically load Wiser cards on dashboards. Turn off to remove their dashboard resources. Sidebar panels remain available. Reload the browser after changing this option.",
           "wiser_climate_controls": "Apply Wiser demand and passive-mode styling to Wiser room Thermostat cards and the climate control inside More Info, using the same theme variables. Home Assistant's native temperature handling, dialog, history and settings are retained.",
           "pre_cache_resource_images": "Download shared Wiser device images in advance. Turn off to load images only when needed. Reload the browser after changing this option."
+        }
+      },
+      "connection_security": {
+        "title": "Connection Security",
+        "description": "Configure how Home Assistant verifies this hub’s HTTPS connection. Home Assistant tests the connection before enabling verified HTTPS.\n\n[Learn about verified HTTPS and how to set it up.]({documentation_url})",
+        "data": {
+          "require_https": "Require verified HTTPS",
+          "https_fingerprint": "SHA-256 certificate fingerprint"
+        },
+        "data_description": {
+          "require_https": "Start with HTTPS and verify the hub certificate.",
+          "https_fingerprint": "For a self-signed hub certificate, enter its trusted SHA-256 fingerprint. When verified HTTPS is enabled, leaving this blank uses the system trust store."
         }
       },
       "main_params": {
@@ -308,6 +335,9 @@
     },
     "error": {
       "invalid_hot_water_presets": "One or more hot-water presets are invalid.",
+      "auth_failure": "Unable to authenticate with the Wiser hub. Check the configured secret key.",
+      "invalid_https_fingerprint": "Enter 64 hexadecimal digits, with or without colon separators.",
+      "verified_https_failed": "Could not connect with verified HTTPS. Check the hub address, port, and certificate or fingerprint.",
       "external_climate_must_not_be_wiser": "Select an external climate entity. A Wiser climate entity cannot be controlled as an external device.",
       "external_climate_duplicate_assignment": "An external climate entity can only be assigned to one Wiser room.",
       "external_sensor_must_not_be_wiser": "Select an external temperature sensor. A Wiser entity cannot be used as external feedback.",

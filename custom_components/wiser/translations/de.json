@@ -8,7 +8,13 @@
         "data": {
           "host": "IP-Adresse oder Hostname",
           "port": "Portnummer",
-          "password": "Geheimer Schlüssel"
+          "password": "Geheimer Schlüssel",
+          "require_https": "Verifiziertes HTTPS erzwingen",
+          "https_fingerprint": "SHA-256-Zertifikatfingerabdruck"
+        },
+        "data_description": {
+          "require_https": "Die Verbindung über HTTPS herstellen und das Hub-Zertifikat überprüfen.",
+          "https_fingerprint": "Gib bei einem selbstsignierten Hub-Zertifikat dessen vertrauenswürdigen SHA-256-Fingerabdruck ein. Bleibt das Feld bei aktiviertem verifiziertem HTTPS leer, wird der System-Vertrauensspeicher verwendet."
         }
       },
       "zeroconf_confirm": {
@@ -17,7 +23,13 @@
         "data": {
           "host": "IP-Adresse oder Hostname",
           "port": "Portnummer",
-          "password": "Geheimer Schlüssel"
+          "password": "Geheimer Schlüssel",
+          "require_https": "Verifiziertes HTTPS erzwingen",
+          "https_fingerprint": "SHA-256-Zertifikatfingerabdruck"
+        },
+        "data_description": {
+          "require_https": "Die Verbindung über HTTPS herstellen und das Hub-Zertifikat überprüfen.",
+          "https_fingerprint": "Gib bei einem selbstsignierten Hub-Zertifikat dessen vertrauenswürdigen SHA-256-Fingerabdruck ein. Bleibt das Feld bei aktiviertem verifiziertem HTTPS leer, wird der System-Vertrauensspeicher verwendet."
         }
       }
     },
@@ -31,7 +43,9 @@
       "auth_failure": "Authentifizierung beim Wiser Heat Hub fehlgeschlagen. Überprüfen Sie den geheimen Schlüssel und versuchen Sie es erneut.",
       "timeout_error": "Zeitüberschreitung bei der Verbindung zum Wiser Heat Hub. Überprüfen Sie die IP-Adresse und versuchen Sie es erneut.",
       "timeout_error_discovery": "Zeitüberschreitung bei der Verbindung zum Wiser Heat Hub. Überprüfen Sie, ob Ihr Hub noch online ist, und versuchen Sie es erneut.",
-      "unknown": "Unbekannter Fehler beim Verbinden mit dem Wiser Heat Hub. Bitte überprüfen Sie die Protokolle."
+      "unknown": "Unbekannter Fehler beim Verbinden mit dem Wiser Heat Hub. Bitte überprüfen Sie die Protokolle.",
+      "invalid_https_fingerprint": "Gib 64 Hexadezimalzeichen mit oder ohne Doppelpunkte ein.",
+      "verified_https_failed": "Verbindung mit verifiziertem HTTPS fehlgeschlagen. Überprüfe Adresse, Port und Zertifikat oder Fingerabdruck des Hubs."
     }
   },
   "options": {
@@ -46,7 +60,8 @@
           "opentherm": "OpenTherm",
           "equipment_sensors": "Gerätesensoren",
           "ui_options": "UI-Optionen",
-          "tariffs": "Tarife"
+          "tariffs": "Tarife",
+          "connection_security": "Verbindungssicherheit"
         }
       },
       "external_room_control": {
@@ -304,6 +319,18 @@
         "data_description": {
           "tariff_currency": "Leer lassen, um die Währung von Home Assistant zu verwenden. Andernfalls den dreistelligen Währungscode des Hubs eingeben (z. B. EUR oder GBP). Ändert nur die Beschriftung, nicht die Preise."
         }
+      },
+      "connection_security": {
+        "title": "Verbindungssicherheit",
+        "description": "Lege fest, wie Home Assistant die Verbindung zu diesem Hub überprüft. Die Verbindung wird vor dem Aktivieren von verifiziertem HTTPS getestet.\n\n[Erfahren Sie, was verifiziertes HTTPS ist und wie Sie es einrichten.]({documentation_url})",
+        "data": {
+          "require_https": "Verifiziertes HTTPS erzwingen",
+          "https_fingerprint": "SHA-256-Zertifikatfingerabdruck"
+        },
+        "data_description": {
+          "require_https": "Die Verbindung über HTTPS herstellen und das Hub-Zertifikat überprüfen.",
+          "https_fingerprint": "Gib bei einem selbstsignierten Hub-Zertifikat dessen vertrauenswürdigen SHA-256-Fingerabdruck ein. Bleibt das Feld bei aktiviertem verifiziertem HTTPS leer, wird der System-Vertrauensspeicher verwendet."
+        }
       }
     },
     "error": {
@@ -314,7 +341,10 @@
       "external_sensor_duplicate_assignment": "Ein externer Temperatursensor kann nur einem Wiser-Raum zugewiesen werden.",
       "external_sensor_requires_no_wiser_thermostat": "Ein externer Temperatursensor kann nur für einen Raum ohne Wiser-Raumthermostat ausgewählt werden.",
       "external_room_control_conflicting_assignment": "Wählen Sie für jeden Wiser-Raum entweder externe Klimageräte oder einen externen Temperatursensor, nicht beides.",
-      "invalid_tariff_currency": "Geben Sie einen dreistelligen Währungscode ein, zum Beispiel EUR oder GBP."
+      "invalid_tariff_currency": "Geben Sie einen dreistelligen Währungscode ein, zum Beispiel EUR oder GBP.",
+      "auth_failure": "Authentifizierung beim Wiser Heat Hub fehlgeschlagen. Überprüfen Sie den geheimen Schlüssel und versuchen Sie es erneut.",
+      "invalid_https_fingerprint": "Gib 64 Hexadezimalzeichen mit oder ohne Doppelpunkte ein.",
+      "verified_https_failed": "Verbindung mit verifiziertem HTTPS fehlgeschlagen. Überprüfe Adresse, Port und Zertifikat oder Fingerabdruck des Hubs."
     },
     "abort": {
       "opentherm_not_available": "Für diesen Wiser Heat Hub sind keine OpenTherm-Daten verfügbar.",

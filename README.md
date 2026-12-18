@@ -15,6 +15,8 @@ For the latest version of the Wiser Home Assistant Platform please install via H
 
 Detailed information about this integration has now been moved to our [Wiki pages](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki)
 
+[Get your hub’s certificate fingerprint and set up verified HTTPS](docs/verified-https.md).
+
 For more information checkout the AMAZING community thread available on
 [https://community.home-assistant.io/t/drayton-wiser-home-assistant-integration/80965](https://community.home-assistant.io/t/drayton-wiser-home-assistant-integration/80965)
 
