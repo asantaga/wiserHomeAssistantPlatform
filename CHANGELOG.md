@@ -15,6 +15,10 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 - Add per-hub verified HTTPS under Connection Security. For a hub with a self-signed certificate, enter its trusted SHA-256 fingerprint.
 - Enable Wiser climate controls by default for hubs without a saved preference. Each hub can still turn them off under **UI options**.
 
+### Fixed
+
+- Require a reported PCM version and each sensor's own boolean field before enabling PCM online, PCM device limit reached and Can activate PCM. Recheck previously saved PCM support so unsupported entities are disabled while preserving their IDs and history.
+
 ## v4.2.0b4
 
 ### Breaking changes

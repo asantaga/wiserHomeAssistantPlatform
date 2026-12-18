@@ -99,13 +99,11 @@ def _supports_summer_comfort_available(data) -> bool:
 
 
 def _supports_pcm_binary_sensor(data) -> bool:
-    """Return whether the hub supplies PCM system data."""
+    """Return whether the hub reports a PCM version."""
     if data.hub_version < 2:
         return False
-    return getattr(data.wiserhub.system, "pcm_version", TEXT_UNKNOWN) not in (
-        None,
-        TEXT_UNKNOWN,
-    )
+    version = getattr(data.wiserhub.system, "pcm_version", None)
+    return isinstance(version, str) and version.strip() not in ("", TEXT_UNKNOWN)
 
 def _supports_rmb_follow_smart(data) -> bool:
     """Return whether the hub supplies RMB follow smart data."""
@@ -151,6 +149,9 @@ def _supports_energy_management_property(data, key):
     """Distinguish actual reported flags from the API's false defaults."""
     if data.hub_version < 2:
         return False
+    is_pcm = key.startswith("pcm_") or key == "can_activate_pcm"
+    if is_pcm and not _supports_pcm_binary_sensor(data):
+        return False
     raw = getattr(data.wiserhub, "raw_hub_data", None)
     if isinstance(raw, dict):
         domain = raw.get("Domain")
@@ -165,8 +166,8 @@ def _supports_energy_management_property(data, key):
         }[key]
         return isinstance(system.get(raw_key), bool)
     # Compatibility with API versions that do not expose a raw snapshot.
-    if key.startswith("pcm_") or key == "can_activate_pcm":
-        return _supports_pcm_binary_sensor(data) and _supports_v2_system_property(data, key)
+    if is_pcm:
+        return _supports_v2_system_property(data, key)
     return _supports_rmb_follow_smart(data)
 
 
@@ -178,16 +179,18 @@ def _energy_management_binary_sensors(hass, config_entry, data):
         WiserCanActivatePCM(data, 0, CAN_ACTIVATE_PCM),
         WiserRMBFollowSmart(data, 0, RMB_FOLLOW_SMART),
     ]
-    capability_keys = {
-        "pcm_device_limit_reached": "pcm.device_limit_reached",
-        "pcm_online": "pcm.online",
-        "can_activate_pcm": "pcm.can_activate",
-        "rmb_follow_smart": "rmb.follow_smart",
+    # Reconfirm PCM support recorded before discovery required a PCM version.
+    pcm_capabilities = {
+        "pcm_device_limit_reached": "pcm.device_limit_reporting",
+        "pcm_online": "pcm.online_reporting",
+        "can_activate_pcm": "pcm.activation_reporting",
     }
+    capability_keys = {**pcm_capabilities, "rmb_follow_smart": "rmb.follow_smart"}
     track_optional_entities(
         hass, config_entry, data, entities, "binary_sensor",
         group="energy_management",
         capability_key=lambda entity: capability_keys[entity._attr_translation_key],
+        rediscover=pcm_capabilities.values(),
         detect=lambda: {
             capability for key, capability in capability_keys.items()
             if _supports_energy_management_property(data, key)

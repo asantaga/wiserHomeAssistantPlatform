@@ -24,7 +24,8 @@ def sync_optional_entities(hass, config_entry, entities, domain, is_supported) -
 
 
 def track_optional_entities(
-    hass, config_entry, coordinator, entities, domain, *, group, capability_key, detect
+    hass, config_entry, coordinator, entities, domain, *, group, capability_key,
+    detect, rediscover=(),
 ) -> None:
     """Bind optional entities to the hub's remembered capabilities."""
     from .capabilities import get_capability_tracker
@@ -38,6 +39,10 @@ def track_optional_entities(
             lambda entity: tracker.supports(capability_key(entity)),
         )
 
-    tracker.register(group, detect, sync, {
-        f"{domain}:{entity.unique_id}": capability_key(entity) for entity in entities
-    })
+    legacy_aliases = {}
+    for entity in entities:
+        capability = capability_key(entity)
+        legacy_aliases[f"{domain}:{entity.unique_id}"] = (
+            None if capability in rediscover else capability
+        )
+    tracker.register(group, detect, sync, legacy_aliases)
