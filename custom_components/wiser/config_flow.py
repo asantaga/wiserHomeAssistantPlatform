@@ -661,6 +661,7 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
         area_registry = ar.async_get(self.hass)
         entries = list(entity_registry.entities.values())
         entities_by_room = {}
+        # Remove the fallback once the minimum supported Home Assistant is 2026.9.0.
         get_effective_area_id = getattr(er, "async_get_effective_area_id", None)
 
         def entity_area_id(entry):
@@ -681,12 +682,7 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
                 )
             return bool(
                 entry.entity_id.startswith("sensor.")
-                and getattr(
-                    entry,
-                    "original_device_class",
-                    getattr(entry, "device_class", None),
-                )
-                == "temperature"
+                and entry.original_device_class == "temperature"
             )
 
         for room in self._wiser_rooms():

@@ -94,6 +94,8 @@ conversion suite runs the production delta sensor through Home Assistant's real
 `SensorEntity.state`, checking positive, negative and zero differences in °F,
 native °C values and unavailable readings. It also checks removal/reassignment against the real entity registry, preserving one entry without delete/create events. CI runs this suite in its own Python
 3.14 environment so the stubs cannot replace Home Assistant's converters.
+CI runs these tests against both the minimum supported Home Assistant release
+declared in `hacs.json` and the newer version pinned in the runtime requirements.
 
 ```sh
 python3.14 -m venv /tmp/wiser-ha-runtime
