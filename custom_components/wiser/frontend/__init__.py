@@ -90,6 +90,12 @@ class JSModuleRegistration:
             card_version, Path(__file__).parent / "wiser-icons.js"
         )
         add_extra_js_url(self.hass, f"{URL_BASE}/wiser-icons.js?v={icon_version}")
+        help_version = await self.hass.async_add_executor_job(
+            card_version, Path(__file__).parent / "wiser-connection-security-help.js"
+        )
+        add_extra_js_url(
+            self.hass, f"{URL_BASE}/wiser-connection-security-help.js?v={help_version}"
+        )
         hot_water_version = await self.hass.async_add_executor_job(
             card_version, Path(__file__).parent / "wiser-hot-water-control.js"
         )

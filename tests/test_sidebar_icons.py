@@ -43,6 +43,7 @@ class SidebarIconsTest(unittest.IsolatedAsyncioTestCase):
             version.call_args_list,
             [
                 call(ROOT / "wiser-icons.js"),
+                call(ROOT / "wiser-connection-security-help.js"),
                 call(ROOT / "wiser-hot-water-control.js"),
                 call(ROOT / "wiser-climate-controls.js"),
             ],
@@ -51,6 +52,7 @@ class SidebarIconsTest(unittest.IsolatedAsyncioTestCase):
             register.call_args_list,
             [
                 call(host.hass, "/wiser/wiser-icons.js?v=sha256-icons"),
+                call(host.hass, "/wiser/wiser-connection-security-help.js?v=sha256-icons"),
                 call(
                     host.hass,
                     "/wiser/wiser-hot-water-control.js?v=sha256-icons",
@@ -71,6 +73,7 @@ class SidebarIconsTest(unittest.IsolatedAsyncioTestCase):
             register.call_args_list,
             [
                 call(host.hass, "/wiser/wiser-icons.js?v=sha256-icons"),
+                call(host.hass, "/wiser/wiser-connection-security-help.js?v=sha256-icons"),
                 call(host.hass, "/wiser/wiser-hot-water-control.js?v=sha256-icons"),
             ],
         )

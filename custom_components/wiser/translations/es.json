@@ -322,7 +322,7 @@
       },
       "connection_security": {
         "title": "Seguridad de la conexión",
-        "description": "Configura cómo verifica Home Assistant la conexión con este hub. La conexión se prueba antes de activar HTTPS verificado.",
+        "description": "Configura cómo verifica Home Assistant la conexión con este hub. La conexión se prueba antes de activar HTTPS verificado.\n\n[Más información sobre HTTPS verificado y cómo configurarlo.]({documentation_url})",
         "data": {
           "require_https": "Requerir HTTPS verificado",
           "https_fingerprint": "Huella digital SHA-256 del certificado"

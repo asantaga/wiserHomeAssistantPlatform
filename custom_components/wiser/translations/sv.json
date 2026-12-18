@@ -322,7 +322,7 @@
       },
       "connection_security": {
         "title": "Anslutningssäkerhet",
-        "description": "Välj hur Home Assistant verifierar anslutningen till den här hubben. Anslutningen testas innan verifierad HTTPS aktiveras.",
+        "description": "Välj hur Home Assistant verifierar anslutningen till den här hubben. Anslutningen testas innan verifierad HTTPS aktiveras.\n\n[Läs om verifierad HTTPS och hur du konfigurerar det.]({documentation_url})",
         "data": {
           "require_https": "Kräv verifierad HTTPS",
           "https_fingerprint": "Certifikatets SHA-256-fingeravtryck"

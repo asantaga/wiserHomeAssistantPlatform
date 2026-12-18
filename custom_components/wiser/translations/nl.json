@@ -322,7 +322,7 @@
       },
       "connection_security": {
         "title": "Verbindingsbeveiliging",
-        "description": "Stel in hoe Home Assistant de verbinding met deze hub verifieert. De verbinding wordt getest voordat geverifieerde HTTPS wordt ingeschakeld.",
+        "description": "Stel in hoe Home Assistant de verbinding met deze hub verifieert. De verbinding wordt getest voordat geverifieerde HTTPS wordt ingeschakeld.\n\n[Lees meer over geverifieerde HTTPS en hoe u dit instelt.]({documentation_url})",
         "data": {
           "require_https": "Geverifieerde HTTPS vereisen",
           "https_fingerprint": "SHA-256-vingerafdruk van het certificaat"

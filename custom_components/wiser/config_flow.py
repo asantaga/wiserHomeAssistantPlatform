@@ -693,6 +693,12 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
             step_id="connection_security",
             data_schema=vol.Schema(_https_schema(user_input or entry.data)),
             errors=errors,
+            description_placeholders={
+                "documentation_url": (
+                    "https://github.com/asantaga/wiserHomeAssistantPlatform/"
+                    "blob/dev/docs/verified-https.md"
+                ),
+            },
         )
 
     async def async_step_tariffs(self, user_input=None):

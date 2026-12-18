@@ -112,7 +112,7 @@
       },
       "connection_security": {
         "title": "Connection Security",
-        "description": "Configure how Home Assistant verifies this hub’s HTTPS connection. Home Assistant tests the connection before enabling verified HTTPS.",
+        "description": "Configure how Home Assistant verifies this hub’s HTTPS connection. Home Assistant tests the connection before enabling verified HTTPS.\n\n[Learn about verified HTTPS and how to set it up.]({documentation_url})",
         "data": {
           "require_https": "Require verified HTTPS",
           "https_fingerprint": "SHA-256 certificate fingerprint"

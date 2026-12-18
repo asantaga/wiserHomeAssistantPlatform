@@ -322,7 +322,7 @@
       },
       "connection_security": {
         "title": "Yhteyden suojaus",
-        "description": "Valitse, miten Home Assistant varmentaa yhteyden tähän keskittimeen. Yhteys testataan ennen varmennetun HTTPS:n käyttöönottoa.",
+        "description": "Valitse, miten Home Assistant varmentaa yhteyden tähän keskittimeen. Yhteys testataan ennen varmennetun HTTPS:n käyttöönottoa.\n\n[Lue, mitä varmennettu HTTPS tarkoittaa ja miten se otetaan käyttöön.]({documentation_url})",
         "data": {
           "require_https": "Vaadi varmennettu HTTPS",
           "https_fingerprint": "Varmenteen SHA-256-sormenjälki"

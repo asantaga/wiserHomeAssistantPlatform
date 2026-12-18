@@ -300,6 +300,16 @@ class ConnectionSecurityTest(unittest.IsolatedAsyncioTestCase):
         self.update_entry.assert_called_once_with(self.entry, data=self.entry.data | user_input)
         self.assertEqual(result["data"], self.entry.options)
 
+    async def test_connection_security_form_links_to_the_guide(self):
+        result = await self.functions.async_step_connection_security(self.flow)
+        self.assertEqual(
+            result["description_placeholders"]["documentation_url"],
+            "https://github.com/asantaga/wiserHomeAssistantPlatform/blob/dev/docs/verified-https.md",
+        )
+        for path in [COMPONENT / "strings.json", *(COMPONENT / "translations").glob("*.json")]:
+            description = json.loads(path.read_text())["options"]["step"]["connection_security"]["description"]
+            self.assertIn("]({documentation_url})", description, path.name)
+
     async def test_invalid_or_untrusted_fingerprint_cannot_replace_settings(self):
         bad_format = {"require_https": True, "https_fingerprint": "::"}
         result = await self.functions.async_step_connection_security(self.flow, bad_format)

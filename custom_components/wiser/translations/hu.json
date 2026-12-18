@@ -322,7 +322,7 @@
       },
       "connection_security": {
         "title": "Kapcsolatbiztonság",
-        "description": "Adja meg, hogyan ellenőrizze a Home Assistant a kapcsolatot ezzel a központtal. Az ellenőrzött HTTPS bekapcsolása előtt a rendszer teszteli a kapcsolatot.",
+        "description": "Adja meg, hogyan ellenőrizze a Home Assistant a kapcsolatot ezzel a központtal. Az ellenőrzött HTTPS bekapcsolása előtt a rendszer teszteli a kapcsolatot.\n\n[Tudjon meg többet az ellenőrzött HTTPS-ről és annak beállításáról.]({documentation_url})",
         "data": {
           "require_https": "Ellenőrzött HTTPS megkövetelése",
           "https_fingerprint": "A tanúsítvány SHA-256-ujjlenyomata"

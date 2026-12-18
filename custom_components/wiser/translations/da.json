@@ -322,7 +322,7 @@
       },
       "connection_security": {
         "title": "Forbindelsessikkerhed",
-        "description": "Vælg, hvordan Home Assistant verificerer forbindelsen til denne hub. Forbindelsen testes, før verificeret HTTPS aktiveres.",
+        "description": "Vælg, hvordan Home Assistant verificerer forbindelsen til denne hub. Forbindelsen testes, før verificeret HTTPS aktiveres.\n\n[Læs om verificeret HTTPS og hvordan du konfigurerer det.]({documentation_url})",
         "data": {
           "require_https": "Kræv verificeret HTTPS",
           "https_fingerprint": "SHA-256-certifikatfingeraftryk"

@@ -322,7 +322,7 @@
       },
       "connection_security": {
         "title": "Sécurité de la connexion",
-        "description": "Choisissez comment Home Assistant vérifie la connexion à cette passerelle. La connexion est testée avant d’activer le mode HTTPS vérifié.",
+        "description": "Choisissez comment Home Assistant vérifie la connexion à cette passerelle. La connexion est testée avant d’activer le mode HTTPS vérifié.\n\n[Comprendre et configurer le HTTPS vérifié.]({documentation_url})",
         "data": {
           "require_https": "Exiger une connexion HTTPS vérifiée",
           "https_fingerprint": "Empreinte SHA-256 du certificat"
