@@ -42,26 +42,10 @@ from homeassistant.helpers.selector import (
     SelectSelectorConfig,
     SelectSelectorMode,
     Selector,
+    make_selector_config_schema,
     selector,
 )
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
-
-try:
-    from homeassistant.helpers.selector import make_selector_config_schema
-except ImportError:
-    # Home Assistant 2025.5 predates the shared selector schema helper.
-    def make_selector_config_schema(schema_dict: dict | None = None) -> vol.Schema:
-        """Build a selector schema compatible with older Home Assistant."""
-        def none_to_empty_dict(value: Any) -> Any:
-            """Accept selectors constructed without configuration."""
-            return {} if value is None else value
-
-        return vol.Schema(
-            vol.All(
-                none_to_empty_dict,
-                {vol.Optional("read_only"): bool, **(schema_dict or {})},
-            )
-        )
 
 from .const import (
     CONF_ADDITIONAL_SENSORS,
@@ -126,7 +110,6 @@ from .const import (
     EXTERNAL_TEMPERATURE_BOOST_PROPORTIONAL,
     WISER_RESTORE_TEMP_DEFAULT_OPTIONS,
     WISER_SETPOINT_MODES,
-    WISER_CLIMATE_CONTROLS_MIN_HA_VERSION,
     HWCycleModes,
     MAX_OPENTHERM_COMMAND_RETRIES,
     MAX_OPENTHERM_HOT_WATER_PRESETS,
@@ -678,6 +661,7 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
         area_registry = ar.async_get(self.hass)
         entries = list(entity_registry.entities.values())
         entities_by_room = {}
+        # Remove the fallback once the minimum supported Home Assistant is 2026.9.0.
         get_effective_area_id = getattr(er, "async_get_effective_area_id", None)
 
         def entity_area_id(entry):
@@ -698,12 +682,7 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
                 )
             return bool(
                 entry.entity_id.startswith("sensor.")
-                and getattr(
-                    entry,
-                    "original_device_class",
-                    getattr(entry, "device_class", None),
-                )
-                == "temperature"
+                and entry.original_device_class == "temperature"
             )
 
         for room in self._wiser_rooms():
@@ -1154,13 +1133,7 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_ui_options(self, user_input=None):
         """Configure Wiser UI options, including legacy naming and sidebar panels."""
-        supports_climate_controls = (
-            MAJOR_VERSION, MINOR_VERSION
-        ) >= WISER_CLIMATE_CONTROLS_MIN_HA_VERSION
         if user_input is not None:
-            if not supports_climate_controls:
-                user_input = dict(user_input)
-                user_input.pop(CONF_WISER_CLIMATE_CONTROLS, None)
             return self.async_create_entry(data=self.config_entry.options | user_input)
 
         schema = {
@@ -1176,24 +1149,19 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
                 CONF_LOAD_DASHBOARD_CARDS,
                 default=self.config_entry.options.get(CONF_LOAD_DASHBOARD_CARDS, True),
             ): BooleanSelector(),
-        }
-        if supports_climate_controls:
-            schema[
-                vol.Optional(
-                    CONF_WISER_CLIMATE_CONTROLS,
-                    default=self.config_entry.options.get(
-                        CONF_WISER_CLIMATE_CONTROLS, False
-                    ),
-                )
-            ] = BooleanSelector()
-        schema[
+            vol.Optional(
+                CONF_WISER_CLIMATE_CONTROLS,
+                default=self.config_entry.options.get(
+                    CONF_WISER_CLIMATE_CONTROLS, True
+                ),
+            ): BooleanSelector(),
             vol.Optional(
                 CONF_PRE_CACHE_RESOURCE_IMAGES,
                 default=self.config_entry.options.get(
                     CONF_PRE_CACHE_RESOURCE_IMAGES, False
                 ),
-            )
-        ] = BooleanSelector()
+            ): BooleanSelector(),
+        }
         multiple_hubs = len(loaded_wiser_entries(self.hass)) > 1
         return self.async_show_form(
             step_id="ui_options_multi_hub" if multiple_hubs else "ui_options",

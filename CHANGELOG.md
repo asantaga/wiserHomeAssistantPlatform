@@ -4,6 +4,16 @@ All notable changes to the Wiser Home Assistant integration, newest release firs
 
 For releases before v3.3.5, see the [Full Change Log](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki/Full-Change-Log) on our wiki.
 
+## v4.2.0b5
+
+### Breaking changes
+
+- Wiser now requires Home Assistant 2026.7 or newer.
+
+### Added
+
+- Enable Wiser climate controls by default for hubs without a saved preference. Each hub can still turn them off under **UI options**.
+
 ## v4.2.0b4
 
 ### Breaking changes

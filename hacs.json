@@ -1,6 +1,6 @@
 {
   "name": "Drayton Wiser Integration for Home Assistant",
-  "homeassistant": "2025.5",
+  "homeassistant": "2026.7",
   "render_readme": true,
   "zip_release": true,
   "filename": "wiser.zip"

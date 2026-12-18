@@ -16,20 +16,28 @@ from test_ui_options import load_functions
 COMPONENT = Path(__file__).parents[1] / "custom_components/wiser"
 
 
-class SelectorCompatibilityTest(unittest.TestCase):
-    """Exercise selector imports and configuration on old and new HA."""
+def make_selector_config_schema(schema_dict=None):
+    """Model the schema helper provided by Home Assistant."""
+    return vol.Schema(
+        vol.All(
+            lambda value: {} if value is None else value,
+            {vol.Optional("read_only"): bool, **(schema_dict or {})},
+        )
+    )
 
-    def _load(self, native_helper=None):
-        """Execute the real selector imports and compatibility block."""
+
+class SelectorConfigTest(unittest.TestCase):
+    """Exercise the Wiser selectors using Home Assistant's schema contract."""
+
+    def _load(self, native_helper=make_selector_config_schema):
         selector_module = ModuleType("homeassistant.helpers.selector")
-        if native_helper is not None:
-            selector_module.make_selector_config_schema = native_helper
+        selector_module.make_selector_config_schema = native_helper
 
         class Selector:
-            """Model the configuration contract of HA 2025.5 selectors."""
+            """Validate selector configuration during construction."""
 
             def __init__(self, config=None):
-                self.config = self.CONFIG_SCHEMA({} if config is None else config)
+                self.config = self.CONFIG_SCHEMA(config)
 
         selector_module.Selector = Selector
         selector_module.SELECTORS = SimpleNamespace(register=lambda _key: lambda cls: cls)
@@ -44,13 +52,6 @@ class SelectorCompatibilityTest(unittest.TestCase):
             if (
                 isinstance(node, ast.ImportFrom)
                 and node.module == "homeassistant.helpers.selector"
-            ) or (
-                isinstance(node, ast.Try)
-                and any(
-                    isinstance(child, ast.ImportFrom)
-                    and child.module == "homeassistant.helpers.selector"
-                    for child in node.body
-                )
             ) or (
                 isinstance(node, ast.ClassDef)
                 and node.name in {
@@ -70,8 +71,7 @@ class SelectorCompatibilityTest(unittest.TestCase):
             exec(compile(ast.Module(body=nodes, type_ignores=[]), "config_flow.py", "exec"), namespace)
         return SimpleNamespace(**namespace)
 
-    def test_legacy_selectors_accept_empty_config_and_preserve_defaults(self):
-        """Both editors can be constructed without the newer HA helper."""
+    def test_selectors_accept_empty_config_and_preserve_defaults(self):
         flow = self._load()
         for config in (None, {}):
             with self.subTest(config=config):
@@ -80,10 +80,8 @@ class SelectorCompatibilityTest(unittest.TestCase):
                     {"minimum": 35.0, "maximum": 55.0},
                 )
                 self.assertEqual(flow.ExternalTemperatureCalculationSelector(config).config, {})
-        # Newer Selector constructors pass None directly into CONFIG_SCHEMA.
-        self.assertEqual(flow.ExternalTemperatureCalculationSelector.CONFIG_SCHEMA(None), {})
 
-    def test_legacy_config_validates_bounds_and_read_only(self):
+    def test_config_validates_bounds_and_read_only(self):
         """Retain configuration coercion and reject invalid editor options."""
         flow = self._load()
         self.assertEqual(
@@ -96,8 +94,7 @@ class SelectorCompatibilityTest(unittest.TestCase):
             with self.subTest(config=config), self.assertRaises(vol.Invalid):
                 flow.OpenThermPresetsSelector(config)
 
-    def test_current_home_assistant_uses_native_helper(self):
-        """Do not replace the native schema factory on newer HA."""
+    def test_selectors_use_home_assistant_schema_helper(self):
         native = Mock(return_value=vol.Schema({}))
         flow = self._load(native)
         self.assertIs(flow.make_selector_config_schema, native)

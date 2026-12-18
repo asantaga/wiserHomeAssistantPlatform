@@ -21,8 +21,6 @@ from homeassistant.const import (
     CONF_PASSWORD,
     CONF_PORT,
     CONF_SCAN_INTERVAL,
-    MAJOR_VERSION,
-    MINOR_VERSION,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_send
@@ -60,7 +58,6 @@ from .const import (
     DEFAULT_SETPOINT_MODE,
     DOMAIN,
     MIN_SCAN_INTERVAL,
-    WISER_CLIMATE_CONTROLS_MIN_HA_VERSION,
 )
 from .external_room_control import ExternalRoomControlController
 from .tariffs import async_prepare_tariff_timezones
@@ -109,6 +106,7 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=config_entry,
             name=f"{DOMAIN} ({config_entry.unique_id})",
             update_method=self.async_update_data,
             update_interval=timedelta(
@@ -126,9 +124,8 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
 
         self.legacy_naming = config_entry.options.get(CONF_LEGACY_NAMING, True)
         self.tariff_currency_override = config_entry.options.get("tariff_currency")
-        self.wiser_climate_controls = (
-            (MAJOR_VERSION, MINOR_VERSION) >= WISER_CLIMATE_CONTROLS_MIN_HA_VERSION
-            and config_entry.options.get(CONF_WISER_CLIMATE_CONTROLS, False)
+        self.wiser_climate_controls = config_entry.options.get(
+            CONF_WISER_CLIMATE_CONTROLS, True
         )
 
         # Main option params
