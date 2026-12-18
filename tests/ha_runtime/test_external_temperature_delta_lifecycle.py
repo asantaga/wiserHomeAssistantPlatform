@@ -7,6 +7,7 @@ from types import SimpleNamespace
 import unittest
 
 from homeassistant.config_entries import ConfigEntries
+from homeassistant.const import EntityStateAttribute
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
@@ -43,6 +44,7 @@ class ExternalTemperatureDeltaLifecycleTest(unittest.IsolatedAsyncioTestCase):
                     and node.name == "_external_temperature_delta_sensors")
         namespace = {
             "DOMAIN": "wiser",
+            "EntityStateAttribute": EntityStateAttribute,
             "active_wiser_rooms": lambda _data: [SimpleNamespace(id=1)],
             "get_room_entity_unique_id": lambda *_args: self.unique_id,
             "WiserExternalTemperatureDeltaSensor": lambda *_args: object(),
@@ -62,10 +64,11 @@ class ExternalTemperatureDeltaLifecycleTest(unittest.IsolatedAsyncioTestCase):
             self.assertIsNotNone(self.registry.async_get(self.entry.entity_id))
 
         self.hass.bus.async_listen(er.EVENT_ENTITY_REGISTRY_UPDATED, record)
-        # Simulate the restored state left by a normal platform unload.
-        self.entry.write_unavailable_state(self.hass)
         config_entry = SimpleNamespace(entry_id=None)
         for _ in range(2):
+            # Simulate the restored state left by a normal platform unload.
+            entry = self.registry.async_get(self.entry.entity_id)
+            entry.write_unavailable_state(self.hass)
             self.assigned = False
             self.assertEqual(self.create_sensors(self.hass, config_entry, self.data), [])
             disabled = self.registry.async_get(self.entry.entity_id)

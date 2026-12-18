@@ -703,6 +703,7 @@ def get_hub_device_info(data):
 
 def get_hub_via_device_info(data):
     """Return the HeatHub parent supported by this Home Assistant version."""
+    # Home Assistant 2026.8 introduced via_device_id for device creation.
     if (MAJOR_VERSION, MINOR_VERSION) >= (2026, 8):
         hub_device_id = getattr(data, "hub_device_id", None)
         if hub_device_id is not None:

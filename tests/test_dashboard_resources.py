@@ -41,7 +41,7 @@ class DashboardResourcesTest(unittest.IsolatedAsyncioTestCase):
             async_update_item=AsyncMock(),
         )
         self.hass = SimpleNamespace(
-            data={"lovelace": SimpleNamespace(mode="storage", resources=self.resources), "wiser": {"hub": {}}},
+            data={"lovelace": SimpleNamespace(resource_mode="storage", resources=self.resources), "wiser": {"hub": {}}},
             config_entries=SimpleNamespace(async_entries=lambda domain: self.entries),
         )
         self.manifest = [
@@ -53,7 +53,7 @@ class DashboardResourcesTest(unittest.IsolatedAsyncioTestCase):
         namespace = {
             "loaded_wiser_entries": loaded_wiser_entries,
             "asyncio": asyncio, "HomeAssistant": object, "LovelaceData": object,
-            "Path": Path, "MAJOR_VERSION": 2025, "MINOR_VERSION": 5,
+            "Path": Path,
             "MODE_STORAGE": "storage", "URL_BASE": "/wiser", "DOMAIN": "wiser",
             "CONF_LOAD_DASHBOARD_CARDS": "load_dashboard_cards",
             "CARD_CACHE_URL": "/wiser/cards", "_LOGGER": Mock(),

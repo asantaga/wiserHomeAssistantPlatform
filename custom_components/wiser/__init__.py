@@ -1376,13 +1376,8 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry):
     """Unload a config entry."""
     _LOGGER.debug("Unload Wiser integration platforms")
     # Unload a config entry
-    unload_ok = all(
-        await asyncio.gather(
-            *[
-                hass.config_entries.async_forward_entry_unload(config_entry, platform)
-                for platform in WISER_PLATFORMS
-            ]
-        )
+    unload_ok = await hass.config_entries.async_unload_platforms(
+        config_entry, WISER_PLATFORMS
     )
 
     _LOGGER.debug("Detach config update listener")

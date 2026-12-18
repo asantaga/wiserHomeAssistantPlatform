@@ -11,7 +11,6 @@ from urllib.parse import parse_qs, urlsplit
 from homeassistant.components.frontend import add_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.lovelace import MODE_STORAGE, LovelaceData
-from homeassistant.const import MAJOR_VERSION, MINOR_VERSION
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.event import async_call_later
 
@@ -22,7 +21,6 @@ from .registry import async_load_registry, get_manifest
 from ..const import (  # noqa: TID252
     CONF_LOAD_DASHBOARD_CARDS,
     URL_BASE,
-    WISER_CLIMATE_CONTROLS_MIN_HA_VERSION,
 )
 from ..helpers import loaded_wiser_entries  # noqa: TID252
 
@@ -71,15 +69,9 @@ class JSModuleRegistration:
         """Initialise."""
         self.hass = hass
         self.lovelace: LovelaceData = self.hass.data.get("lovelace")
-        if self.lovelace is None:
-            self.resource_mode = None
-            return
-
-        # Fix for change to name of mode to resource_mode in 2026.2
-        if (MAJOR_VERSION, MINOR_VERSION) >= (2026, 2):
-            self.resource_mode = self.lovelace.resource_mode
-        else:
-            self.resource_mode = self.lovelace.mode
+        self.resource_mode = (
+            self.lovelace.resource_mode if self.lovelace is not None else None
+        )
 
     async def async_register(self):
         """Register Wiser static paths, icons, and card resources."""
@@ -103,14 +95,13 @@ class JSModuleRegistration:
             self.hass,
             f"{URL_BASE}/wiser-hot-water-control.js?v={hot_water_version}",
         )
-        if (MAJOR_VERSION, MINOR_VERSION) >= WISER_CLIMATE_CONTROLS_MIN_HA_VERSION:
-            climate_controls_version = await self.hass.async_add_executor_job(
-                card_version, Path(__file__).parent / "wiser-climate-controls.js"
-            )
-            add_extra_js_url(
-                self.hass,
-                f"{URL_BASE}/wiser-climate-controls.js?v={climate_controls_version}",
-            )
+        climate_controls_version = await self.hass.async_add_executor_job(
+            card_version, Path(__file__).parent / "wiser-climate-controls.js"
+        )
+        add_extra_js_url(
+            self.hass,
+            f"{URL_BASE}/wiser-climate-controls.js?v={climate_controls_version}",
+        )
 
         if self.lovelace and self.resource_mode == MODE_STORAGE:
             await self._async_wait_for_lovelace_resources()

@@ -56,6 +56,7 @@ def _load_sensor_module() -> ModuleType:
         "homeassistant.components.sensor",
         SensorDeviceClass=SimpleNamespace(
             TEMPERATURE="temperature",
+            TEMPERATURE_DELTA="temperature_delta",
             PRESSURE="pressure",
             POWER="power",
             VOLUME_FLOW_RATE="volume_flow_rate",
@@ -68,6 +69,7 @@ def _load_sensor_module() -> ModuleType:
     _module(
         "homeassistant.const",
         ATTR_BATTERY_LEVEL="battery_level",
+        EntityStateAttribute=SimpleNamespace(RESTORED="restored"),
         LIGHT_LUX="lx",
         STATE_UNAVAILABLE="unavailable",
         STATE_UNKNOWN="unknown",
