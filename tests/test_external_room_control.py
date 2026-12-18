@@ -328,6 +328,7 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
         self.state = SimpleNamespace(
             state="heat",
             attributes={"temperature": 25.0, "min_temp": 5.0, "max_temp": 30.0},
+            last_reported=FakeDateTimeUtil.utcnow(),
         )
         self.hass = SimpleNamespace(
             states=SimpleNamespace(get=lambda _entity_id: self.state),
@@ -1034,6 +1035,7 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
     async def test_external_sensor_accepts_a_recent_unchanged_report(self):
         self._use_external_temperature_sensor(17.0)
         self.state.last_updated = FakeDateTimeUtil.utcnow() - timedelta(hours=1)
+        self.state.last_reported = self.state.last_updated
 
         await self.controller.async_update()
         self.room.boost.assert_not_awaited()

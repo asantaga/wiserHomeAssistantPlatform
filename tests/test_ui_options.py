@@ -9,6 +9,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import ANY, AsyncMock, Mock
 
+import voluptuous as vol
+
 COMPONENT = Path(__file__).parents[1] / "custom_components/wiser"
 
 
@@ -144,7 +146,6 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             "CONF_PRE_CACHE_RESOURCE_IMAGES": "pre_cache_resource_images",
             "CONF_SHOW_WISER_SIDEBAR": "show_wiser_sidebar",
             "CONF_WISER_CLIMATE_CONTROLS": "wiser_climate_controls",
-            "WISER_CLIMATE_CONTROLS_MIN_HA_VERSION": (2026, 7),
             "CONF_NAME": "name",
             "DATA": "data",
             "DOMAIN": "wiser",
@@ -362,6 +363,38 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
                 opentherm,
             )
         )
+
+    async def test_opentherm_retry_option_defaults_to_one_and_saves_zero(self):
+        retry_key = "opentherm_command_retries"
+        self.namespace.update(
+            CONF_OPENTHERM_COMMAND_RETRIES=retry_key,
+            DEFAULT_OPENTHERM_COMMAND_RETRIES=1,
+            MAX_OPENTHERM_COMMAND_RETRIES=5,
+            vol=vol,
+        )
+        functions = load_functions(
+            "config_flow.py",
+            {"async_step_opentherm_command_retries"},
+            self.namespace,
+        )
+        flow = SimpleNamespace(
+            config_entry=SimpleNamespace(options={"scan_interval": 30}),
+            _opentherm=object,
+            async_show_form=lambda **kwargs: kwargs,
+            async_create_entry=lambda **kwargs: kwargs,
+        )
+        form = await functions.async_step_opentherm_command_retries(flow)
+        schema = form["data_schema"]
+        self.assertEqual(schema({}), {retry_key: "1"})
+        with self.assertRaises(vol.Invalid):
+            schema({retry_key: "6"})
+        result = await functions.async_step_opentherm_command_retries(
+            flow, schema({retry_key: "0"})
+        )
+        self.assertEqual(result["data"], {"scan_interval": 30, retry_key: 0})
+        flow.config_entry.options = result["data"]
+        form = await functions.async_step_opentherm_command_retries(flow)
+        self.assertEqual(form["data_schema"]({}), {retry_key: "0"})
 
     async def test_hot_water_presets_follow_boiler_limits(self):
         self.namespace.update(
@@ -1040,6 +1073,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
     async def test_menu_available_without_opentherm(self):
         functions = load_functions("config_flow.py", {"async_step_init"}, self.namespace)
         flow = SimpleNamespace(
+            _connection_security_available=lambda: False,
             _opentherm=lambda: None,
             _equipment_available=lambda: False,
             config_entry=SimpleNamespace(options={}),
@@ -1919,6 +1953,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             "config_flow.py", {"async_step_init"}, self.namespace
         )
         flow = SimpleNamespace(
+            _connection_security_available=lambda: False,
             _opentherm=lambda: object(),
             _equipment_available=lambda: True,
             config_entry=SimpleNamespace(options={}),
@@ -1946,7 +1981,11 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(result["step_id"], "opentherm")
         self.assertEqual(
             result["menu_options"],
-            ["opentherm_hot_water_control", "opentherm_sensors"],
+            [
+                "opentherm_command_retries",
+                "opentherm_hot_water_control",
+                "opentherm_sensors",
+            ],
         )
 
     async def test_opentherm_menu_hides_unsupported_hot_water_control(self):
@@ -1962,13 +2001,16 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             async_show_menu=lambda **kwargs: kwargs,
         )
         result = await functions.async_step_opentherm(flow)
-        self.assertEqual(result["menu_options"], ["opentherm_sensors"])
+        self.assertEqual(
+            result["menu_options"], ["opentherm_command_retries", "opentherm_sensors"]
+        )
 
     async def test_equipment_menu_does_not_require_opentherm(self):
         functions = load_functions(
             "config_flow.py", {"async_step_init"}, self.namespace
         )
         flow = SimpleNamespace(
+            _connection_security_available=lambda: False,
             _opentherm=lambda: None,
             _equipment_available=lambda: True,
             config_entry=SimpleNamespace(options={}),
@@ -1992,6 +2034,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             self.namespace,
         )
         flow = SimpleNamespace(
+            _connection_security_available=lambda: False,
             _opentherm=lambda: None,
             _equipment_available=lambda: False,
             config_entry=SimpleNamespace(options={"equipment_sensors": True}),
@@ -2166,38 +2209,6 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
                 ("wiser_climate_controls", enabled), result["data_schema"]
             )
 
-    async def test_climate_controls_option_requires_home_assistant_2026_7(self):
-        self.namespace.update(
-            MINOR_VERSION=6,
-            vol=SimpleNamespace(Optional=lambda key, default: (key, default), Schema=lambda data: data),
-            BooleanSelector=lambda: bool,
-        )
-        functions = load_functions("config_flow.py", {"async_step_ui_options"}, self.namespace)
-        flow = SimpleNamespace(
-            hass=SimpleNamespace(config_entries=SimpleNamespace(async_entries=lambda domain: [object()])),
-            config_entry=SimpleNamespace(options={"wiser_climate_controls": True}),
-            async_show_form=lambda **kwargs: kwargs,
-            async_create_entry=lambda **kwargs: kwargs,
-        )
-        form = await functions.async_step_ui_options(flow)
-        self.assertIn(("load_dashboard_cards", True), form["data_schema"])
-        self.assertIn(("pre_cache_resource_images", False), form["data_schema"])
-        self.assertEqual(
-            [key for key, default in form["data_schema"]][-2:],
-            ["load_dashboard_cards", "pre_cache_resource_images"],
-        )
-        self.assertNotIn(("wiser_climate_controls", True), form["data_schema"])
-        result = await functions.async_step_ui_options(
-            flow, {"wiser_climate_controls": False, "show_wiser_sidebar": True}
-        )
-        self.assertEqual(
-            result["data"], {"wiser_climate_controls": True, "show_wiser_sidebar": True}
-        )
-        self.namespace["MINOR_VERSION"] = 7
-        form = await functions.async_step_ui_options(flow)
-        self.assertIn(("wiser_climate_controls", True), form["data_schema"])
-
-
     async def test_ui_descriptions_follow_configured_hub_count(self):
         self.namespace.update(
             vol=SimpleNamespace(Optional=lambda key, default: (key, default), Schema=lambda data: data),
@@ -2215,6 +2226,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             flow.async_step_ui_options = lambda user_input=None: functions.async_step_ui_options(flow, user_input)
             form = await flow.async_step_ui_options()
             self.assertEqual(form["step_id"], "ui_options" if count == 1 else "ui_options_multi_hub")
+            self.assertIn(("wiser_climate_controls", True), form["data_schema"])
             self.assertEqual(
                 [key for key, default in form["data_schema"]],
                 ["legacy_naming", "show_wiser_sidebar", "load_dashboard_cards",

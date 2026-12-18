@@ -11,9 +11,11 @@ It also supports some European versions of the Wiser Hub under the Schneider Ele
 
 For the latest version of the Wiser Home Assistant Platform please install via HACS. If you want bleeding edge then checkout the dev branch, or look out for beta releases via HACS. Depending on what you choose you may need to use the Manual Code Installation as described in the Wiki.
 
-**This integration requires a minimum HA version of 2025.5.**
+**This integration requires Home Assistant 2026.7 or newer.**
 
 Detailed information about this integration has now been moved to our [Wiki pages](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki)
+
+[Get your hub’s certificate fingerprint and set up verified HTTPS](docs/verified-https.md).
 
 For more information checkout the AMAZING community thread available on
 [https://community.home-assistant.io/t/drayton-wiser-home-assistant-integration/80965](https://community.home-assistant.io/t/drayton-wiser-home-assistant-integration/80965)
@@ -40,7 +42,7 @@ Away Mode must actively control a room's setpoint for either behaviour to apply.
 This release expands room control, improves the Wiser interface and adds more controls for supported devices.
 
 - **External Room Control and Passive Mode:** Compatible Home Assistant heating devices can follow Wiser rooms, with external temperature sensor feedback, modulating or temperature-limiter strategies, and scheduled lower and upper limits.
-- **Improved heating and hot water controls:** On Home Assistant 2026.7 and later, enable **Wiser climate controls** under **UI options** to show room demand, Passive Mode colours and boost countdowns in native Thermostat cards and More Info. OpenTherm hot water gains editable timed presets and clearer boost information.
+- **Improved heating and hot water controls:** Wiser climate controls are on by default and show room demand, Passive Mode colours and boost countdowns in native Thermostat cards and More Info. You can turn them off under **UI options**. OpenTherm hot water gains editable timed presets and clearer boost information.
 - **More panel features:** Export and restore Wiser panel settings, and use the new Notifications tab to manage supported Wiser notifications and automations.
 - **Expanded device controls:** More light configuration options, smart-plug LED controls, heating-actuator output types and equipment information, with translated option labels.
 - **Circuit activity and signal sensors:** New **Heating active** and **Hot water active** binary sensors provide on/off history alongside the existing circuit text sensors. Heating activity follows the boiler's central-heating status on OpenTherm systems. Optional Zigbee signal strength (dBm), link quality and hub Wi-Fi signal strength (dBm) diagnostic sensors are disabled by default and can be enabled in Home Assistant.

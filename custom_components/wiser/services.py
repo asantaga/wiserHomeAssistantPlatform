@@ -24,8 +24,10 @@ from .const import (
     ATTR_SCHEDULE_NAME,
     ATTR_TIME_PERIOD,
     ATTR_TO_ENTITY_ID,
+    CONF_OPENTHERM_COMMAND_RETRIES,
     DATA,
     DEFAULT_BOOST_TEMP_TIME,
+    DEFAULT_OPENTHERM_COMMAND_RETRIES,
     DOMAIN,
     EVENT_OPENTHERM_COMMAND_FAILED,
     WISER_SERVICES,
@@ -95,12 +97,20 @@ async def _async_require_hotwater_control(hass, context, instance) -> None:
         return
 
     hotwater = instance.wiserhub.hotwater
-    device = dr.async_get(hass).async_get_device(
-        identifiers={(DOMAIN, get_identifier(instance, hotwater.id, "hot_water"))}
+    identifier = (DOMAIN, get_identifier(instance, hotwater.id, "hot_water"))
+    config_entry_id = instance.config_entry.entry_id
+    device_registry = dr.async_get(hass)
+    # Remove the fallback once the minimum supported Home Assistant is 2026.8.0.
+    get_by_identifier = getattr(
+        device_registry, "async_get_device_by_identifier", None
     )
+    if get_by_identifier:
+        device = get_by_identifier(identifier, config_entry_id)
+    else:
+        device = device_registry.async_get_device(identifiers={identifier})
     if device is not None and any(
         entry.platform == DOMAIN
-        and entry.config_entry_id == instance.config_entry.entry_id
+        and entry.config_entry_id == config_entry_id
         and entry.domain in {"climate", "select", "switch"}
         and user.permissions.check_entity(entry.entity_id, POLICY_CONTROL)
         for entry in er.async_entries_for_device(er.async_get(hass), device.id)
@@ -578,6 +588,10 @@ async def async_write_opentherm_parameter(
 
     if not instance.wiserhub.system.opentherm:
         raise _opentherm_validation_error("opentherm_not_supported")
+    config_entry = instance.config_entry
+    max_retries = config_entry.options.get(
+        CONF_OPENTHERM_COMMAND_RETRIES, DEFAULT_OPENTHERM_COMMAND_RETRIES
+    )
     lock = getattr(instance, "_opentherm_write_lock", None)
     if lock is None:
         lock = instance._opentherm_write_lock = asyncio.Lock()
@@ -613,7 +627,7 @@ async def async_write_opentherm_parameter(
     async def verify_on_next_update():
         update_received = asyncio.Event()
         remove_listener = instance.async_add_listener(update_received.set)
-        retry_sent = False
+        retries_attempted = 0
         retry_error = None
         notification_id = (
             f"wiser_opentherm_"
@@ -652,16 +666,17 @@ async def async_write_opentherm_parameter(
             requested = parse_parameter_value(value) / 10
             if retry_error is None:
                 _LOGGER.warning(
-                    "OpenTherm parameter %s still does not match after "
-                    "retry and confirmation window: requested=%s reported=%s",
+                    "OpenTherm parameter %s still does not match after %s "
+                    "retries: requested=%s reported=%s",
                     param,
+                    retries_attempted,
                     requested,
                     reported,
                 )
                 message = await localized_message(
                     "opentherm_confirmation_failed",
                     "OpenTherm parameter {parameter} did not remain at "
-                    "{requested} °C after one retry and the "
+                    "{requested} °C after the final "
                     "{window}-second confirmation window. Wiser reports "
                     "{reported} °C. No further retry will be sent.",
                     parameter=param,
@@ -751,41 +766,46 @@ async def async_write_opentherm_parameter(
                 if matches is None:
                     return
                 if matches:
-                    if retry_sent or timed_out:
+                    if retries_attempted or timed_out:
                         await dismiss_previous_failure()
                         return
                     continue
 
-                if retry_sent:
-                    # A slow hub may still apply the retry. Keep observing
-                    # until the deadline instead of warning on this update.
-                    if timed_out:
-                        await report_failure_if_still_mismatched()
-                        return
+                # Let each retry settle before acting on another mismatch.
+                if not timed_out and (retries_attempted or max_retries == 0):
                     continue
+                if retries_attempted >= max_retries:
+                    await report_failure_if_still_mismatched()
+                    return
 
                 async with lock:
                     if instance._opentherm_write_revision != revision:
                         return
+                    retries_attempted += 1
                     _LOGGER.warning(
                         "OpenTherm parameter %s did not match after writing; "
-                        "retrying once",
+                        "retry %s of %s",
                         param,
+                        retries_attempted,
+                        max_retries,
                     )
-                    retry_sent = True
                     try:
                         await write_parameter()
                     except HomeAssistantError as err:
                         # This verifier runs after the service call has
                         # returned, so surface a failed retry through the
                         # same event and notification as a rejected value.
-                        # Keep watching until the original deadline in case
-                        # the first write was merely slow to settle.
                         # Keep the transport detail machine-readable in the
                         # event and notification. The translated wrapper is
                         # intended for the original foreground action only.
                         retry_error = err.__cause__ or err
+                        if retries_attempted < max_retries:
+                            deadline = (
+                                asyncio.get_running_loop().time()
+                                + OPENTHERM_CONFIRMATION_WINDOW
+                            )
                         continue
+                    retry_error = None
                     # Give the retry its own complete confirmation window.
                     # Time spent confirming the original write must not
                     # shorten the period in which the retry may settle.
@@ -819,7 +839,11 @@ async def async_write_opentherm_parameter(
             instance.wiserhub.system, endpoint, param, value
         )
         if matches is not None:
-            instance._opentherm_verification_task = hass.async_create_task(
-                verify_on_next_update(),
-                f"Wiser OpenTherm confirmation: {param}",
+            instance._opentherm_verification_task = (
+                config_entry.async_create_background_task(
+                    hass,
+                    verify_on_next_update(),
+                    f"Wiser OpenTherm confirmation: {param}",
+                    eager_start=False,
+                )
             )

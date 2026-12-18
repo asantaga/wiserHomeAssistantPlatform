@@ -22,6 +22,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import (
     ATTR_BATTERY_LEVEL,
     EntityCategory,
+    EntityStateAttribute,
     LIGHT_LUX,
     STATE_OFF,
     STATE_ON,
@@ -199,6 +200,12 @@ def _external_temperature_delta_sensors(hass, config_entry, data):
             registry.async_update_entity(
                 entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
             )
+            # HA 2026.7 leaves restored states in place when an entry is disabled.
+            state = hass.states.get(entity_id)
+            if state is not None and state.attributes.get(
+                EntityStateAttribute.RESTORED
+            ):
+                hass.states.async_remove(entity_id)
     return sensors
 
 
@@ -1464,6 +1471,12 @@ class WiserSystemOperationModeSensor(WiserSensor):
         return normalize_wiser_attributes(attrs)
 
 
+def _equipment_rms_voltage(power) -> int | float | None:
+    """Read RMS voltage from either form of the API accessor."""
+    voltage = power.rms_voltage
+    return voltage() if callable(voltage) else voltage
+
+
 class WiserCurrentVoltageSensor(WiserSensor):
     """Sensor for voltage of equipment devices"""
 
@@ -1491,10 +1504,10 @@ class WiserCurrentVoltageSensor(WiserSensor):
         return "mdi:lightning-bolt-circle"
 
     @property
-    def state(self) -> float:
+    def state(self) -> float | None:
         """Return the state of the entity."""
         if self._sensor_type == "Voltage":
-            return self._device.equipment.power.rms_voltage
+            return _equipment_rms_voltage(self._device.equipment.power)
         if self._sensor_type == "Current":
             return self._device.equipment.power.rms_current
 
@@ -1608,9 +1621,7 @@ class WiserExternalTemperatureDeltaSensor(
     _attr_translation_key = "temperature_delta"
     _attr_icon = "mdi:delta"
     _attr_entity_category = EntityCategory.DIAGNOSTIC
-    # Older HA versions have no delta class: keep Celsius without applying an
-    # absolute-temperature conversion (which would incorrectly add 32 in °F).
-    _attr_device_class = getattr(SensorDeviceClass, "TEMPERATURE_DELTA", None)
+    _attr_device_class = SensorDeviceClass.TEMPERATURE_DELTA
     _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
     _attr_state_class = SensorStateClass.MEASUREMENT
     _attr_suggested_display_precision = 2
@@ -2999,7 +3010,7 @@ class WiserEquipmentSensor(WiserSensor):
             attrs["self_consumption"] = getattr(self._device, "self_consumption", None)
 
             attrs["rms_current"] = power.rms_current
-            attrs["rms_voltage"] = power.rms_voltage
+            attrs["rms_voltage"] = _equipment_rms_voltage(power)
             attrs["energy_received"] = power.current_summation_received
 
         # PowerTagE and SmartPlug attributes

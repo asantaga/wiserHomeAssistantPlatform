@@ -713,23 +713,26 @@ class OpenThermActionTest(unittest.IsolatedAsyncioTestCase):
                 return remove_listener
 
             return SimpleNamespace(
+                config_entry=SimpleNamespace(
+                    options={}, async_create_background_task=create_task
+                ),
                 wiserhub=SimpleNamespace(system=_system()),
                 async_refresh=AsyncMock(),
                 async_add_listener=add_listener,
                 last_update_status="Success",
             )
 
-        self.first = coordinator("first")
-        self.second = coordinator("second")
         self.tasks = []
 
-        def create_task(coro, _name):
+        def create_task(_hass, coro, _name, *, eager_start):
+            self.assertFalse(eager_start)
             task = __import__("asyncio").create_task(coro)
             self.tasks.append(task)
             return task
 
+        self.first = coordinator("first")
+        self.second = coordinator("second")
         self.hass = SimpleNamespace(
-            async_create_task=create_task,
             bus=SimpleNamespace(async_fire=Mock()),
             services=SimpleNamespace(async_call=AsyncMock()),
             config=SimpleNamespace(language="en"),
@@ -752,6 +755,8 @@ class OpenThermActionTest(unittest.IsolatedAsyncioTestCase):
             "ATTR_OPENTHERM_PARAM_VALUE": "parameter_value", "ATTR_HUB": "hub",
             "ATTR_OPENTHERM_TEMPERATURE": "temperature",
             "ATTR_OPENTHERM_REQUEST_ID": "request_id",
+            "CONF_OPENTHERM_COMMAND_RETRIES": "opentherm_command_retries",
+            "DEFAULT_OPENTHERM_COMMAND_RETRIES": 1,
             "EVENT_OPENTHERM_COMMAND_FAILED": "wiser_opentherm_command_failed",
             "get_instance_count": lambda hass: len(hass.data["wiser"]),
             "is_wiser_config_id": lambda hass, hub: hub in hass.data["wiser"],
@@ -890,6 +895,24 @@ class OpenThermActionTest(unittest.IsolatedAsyncioTestCase):
             blocking=False,
         )
         self.hass.bus.async_fire.assert_not_called()
+
+    async def test_retry_limits_follow_the_target_hubs_options(self):
+        self.env["OPENTHERM_CONFIRMATION_WINDOW"] = 0.01
+        for hub, instance, limit in (
+            ("first", self.first, 0),
+            ("second", self.second, 2),
+        ):
+            with self.subTest(hub=hub, limit=limit):
+                instance.config_entry.options["opentherm_command_retries"] = limit
+                instance.wiserhub.system.opentherm.hw_flow_setpoint = 35
+                self.hass.bus.async_fire.reset_mock()
+                await self.call(hub)
+                await self.tasks[-1]
+
+                transport = instance.wiserhub.system.opentherm._wiser_rest_controller
+                self.assertEqual(transport._do_hub_action.await_count, 1 + limit)
+                self.assertEqual(instance.async_refresh.await_count, 1 + limit)
+                self.hass.bus.async_fire.assert_called_once()
 
     async def test_matching_feedback_is_not_retried(self):
         del self.hass.data["wiser"]["second"]

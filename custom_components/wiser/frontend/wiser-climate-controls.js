@@ -1,4 +1,4 @@
-/*! WISER-CARD-VERSION wiser-climate-controls 1.7.3-dev.2 */
+/*! WISER-CARD-VERSION wiser-climate-controls 1.7.3-dev.5 */
 
 // The structure and behaviour in this control deliberately follow Home
 // Assistant's native MoreInfoClimate and HaStateControlClimateTemperature:
@@ -49,9 +49,6 @@ const titleCase = (value) =>
     .replaceAll("_", " ")
     .replace(/\b\w/g, (character) => character.toUpperCase());
 
-const cssString = (value) =>
-  String(value).replaceAll("\\", "\\\\").replaceAll('"', '\\"');
-
 const climateStyleGenerations = new WeakMap();
 const originalClimateModeColors = new WeakMap();
 
@@ -81,17 +78,21 @@ const nativeWaterHeaterStateColor = (state) =>
 const climateStatusForState = (stateObj, hass) => {
   const attributes = stateObj?.attributes;
   if (attributes?.wiser_hot_water) {
-    if (stateObj.state === "off") return hass?.formatEntityState?.(stateObj) || stateObj.state;
-    return hass?.formatEntityAttributeValue?.(
+    if (stateObj.state === "off") {
+      return { value: hass?.formatEntityState?.(stateObj) || stateObj.state };
+    }
+    return { value: hass?.formatEntityAttributeValue?.(
       stateObj, "hvac_action", attributes.is_heating ? "heating" : "idle"
-    ) || "";
+    ) || "" };
   }
-  if (attributes?.is_passive) {
-    const controlType = hass?.formatEntityAttributeValue?.(stateObj, "passive_control_type") || "";
-    return `${controlType} · ${demandForState(stateObj)}%`;
-  }
-  const label = hass?.formatEntityAttributeName?.(stateObj, "percentage_demand") || "";
-  return `${label} · ${demandForState(stateObj)}%`;
+  const label = attributes?.is_passive
+    ? hass?.formatEntityAttributeValue?.(stateObj, "passive_control_type")
+    : hass?.formatEntityAttributeName?.(stateObj, "percentage_demand");
+  return {
+    label: label?.trim(),
+    value: `${demandForState(stateObj)}%`,
+    separator: Boolean(attributes?.is_passive),
+  };
 };
 
 const wiserClimateControlsEnabled = (stateObj) =>
@@ -143,6 +144,7 @@ const clearWiserClimateStyle = (control) => {
   const injectedStyle = control.shadowRoot?.querySelector(
     "style[data-wiser-theme]"
   );
+  control.shadowRoot?.querySelector("wiser-climate-status")?.remove();
   if (
     !climateStyleGenerations.has(control) &&
     !injectedStyle &&
@@ -159,7 +161,6 @@ const clearWiserClimateStyle = (control) => {
     "--wiser-slider-color",
     "--wiser-slider-opacity",
     "--wiser-label-color",
-    "--wiser-extra-info-text",
   ]) {
     control.style.removeProperty(property);
   }
@@ -171,7 +172,9 @@ const clearWiserClimateStyle = (control) => {
     ?.remove();
 };
 
-const applyWiserClimateStyle = async (control, stateObj, hass = control?.hass || control?._hass) => {
+const applyWiserClimateStyle = async (
+  control, stateObj, hass = control?._formatters ?? control?.hass ?? control?._hass
+) => {
   if (!control || !wiserClimateControlsEnabled(stateObj)) {
     if (control) clearWiserClimateStyle(control);
     return;
@@ -224,11 +227,6 @@ const applyWiserClimateStyle = async (control, stateObj, hass = control?.hass ||
     ? undefined
     : `--state-climate-${state}-color`;
   setWiserModeColor(control, modeProperty, modeColor);
-  control.style.setProperty(
-    "--wiser-extra-info-text",
-    `"${cssString(climateStatusForState(stateObj, hass))}"`
-  );
-
   let style = control.shadowRoot.querySelector("style[data-wiser-theme]");
   if (!style) {
     style = document.createElement("style");
@@ -240,18 +238,42 @@ const applyWiserClimateStyle = async (control, stateObj, hass = control?.hass ||
     .label, .info, .info > p {
       color: var(--thermostat-primary-text-color, var(--primary-text-color)) !important;
     }
-    .info::after {
+    .container:not(.xs) .info { translate: 0 -1em; }
+    .info > wiser-climate-status {
+      position: relative;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: flex-start;
+      column-gap: .3em;
       color: var(--extra-info-text-color, var(--action-color));
-      content: var(--wiser-extra-info-text);
       font-weight: var(--ha-font-weight-medium, 500);
-      line-height: var(--ha-line-height-normal, 1.5);
+      line-height: 1.25;
       margin-top: var(--extra-info-margin-top, -6px);
-      max-width: 90%;
-      overflow: visible;
+      max-inline-size: 72%;
+      overflow-wrap: anywhere;
       text-align: center;
-      white-space: nowrap;
+      text-wrap: balance;
     }
-    .container.xs .info::after { display: none; }
+    .info > wiser-climate-status[data-wrapped] {
+      margin-bottom: -1lh;
+    }
+    .info > wiser-climate-status[data-separator] { column-gap: .8em; }
+    .info > wiser-climate-status > span {
+      position: relative;
+      flex: 0 0 auto;
+      max-inline-size: 100%;
+      pointer-events: none;
+    }
+    .info > wiser-climate-status { pointer-events: none; }
+    wiser-climate-status[data-separator]:not([data-wrapped]) > span:last-child::before {
+      content: "·";
+      position: absolute;
+      inset-inline-end: 100%;
+      inline-size: .8em;
+      text-align: center;
+    }
+    .container.xs .info > wiser-climate-status { display: none; }
     .container .label { color: var(--wiser-label-color) !important; }
     ${
       highlighted
@@ -269,6 +291,16 @@ const applyWiserClimateStyle = async (control, stateObj, hass = control?.hass ||
       --control-circular-slider-background-opacity: var(--wiser-slider-opacity) !important;
     }
   `;
+
+  const info = control.shadowRoot.querySelector(".info");
+  if (info) {
+    let status = info.querySelector("wiser-climate-status");
+    if (!status) {
+      status = document.createElement("wiser-climate-status");
+      info.append(status);
+    }
+    status.setStatus(climateStatusForState(stateObj, hass));
+  }
 
   const slider = control.shadowRoot.querySelector("ha-control-circular-slider");
   if (!slider) return;
@@ -306,6 +338,38 @@ const applyWiserClimateStyle = async (control, stateObj, hass = control?.hass ||
     }
   `;
 };
+
+class WiserClimateStatus extends HTMLElement {
+  connectedCallback() {
+    this._resizeObserver = new ResizeObserver(() => this._updateSeparator());
+    this._resizeObserver.observe(this);
+  }
+
+  disconnectedCallback() {
+    this._resizeObserver?.disconnect();
+  }
+
+  setStatus({ label, value, separator }) {
+    if (!this._label) {
+      this._label = document.createElement("span");
+      this._value = document.createElement("span");
+      this.append(this._label, this._value);
+    }
+    this._label.hidden = !label;
+    this._label.textContent = label || "";
+    this._value.textContent = value;
+    this.toggleAttribute("data-separator", Boolean(label && separator));
+    this._updateSeparator();
+  }
+
+  _updateSeparator() {
+    this.toggleAttribute("data-wrapped", this._value?.offsetTop > this._label?.offsetTop);
+  }
+}
+
+if (!customElements.get("wiser-climate-status")) {
+  customElements.define("wiser-climate-status", WiserClimateStatus);
+}
 
 class WiserClimateMoreInfo extends HTMLElement {
   constructor() {

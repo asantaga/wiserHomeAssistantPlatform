@@ -8,7 +8,13 @@
         "data": {
           "host": "IP-cím vagy állomásnév",
           "port": "Portszám",
-          "password": "Titkos kulcs"
+          "password": "Titkos kulcs",
+          "require_https": "Ellenőrzött HTTPS megkövetelése",
+          "https_fingerprint": "A tanúsítvány SHA-256-ujjlenyomata"
+        },
+        "data_description": {
+          "require_https": "A kapcsolat HTTPS-sel indul, a központ tanúsítványának ellenőrzésével.",
+          "https_fingerprint": "Önaláírt tanúsítvány esetén adja meg a központ megbízható SHA-256-ujjlenyomatát. Bekapcsolt ellenőrzött HTTPS esetén az üres mező a rendszer megbízható tanúsítványtárát használja."
         }
       },
       "zeroconf_confirm": {
@@ -17,7 +23,13 @@
         "data": {
           "host": "IP-cím vagy állomásnév",
           "port": "Portszám",
-          "password": "Titkos kulcs"
+          "password": "Titkos kulcs",
+          "require_https": "Ellenőrzött HTTPS megkövetelése",
+          "https_fingerprint": "A tanúsítvány SHA-256-ujjlenyomata"
+        },
+        "data_description": {
+          "require_https": "A kapcsolat HTTPS-sel indul, a központ tanúsítványának ellenőrzésével.",
+          "https_fingerprint": "Önaláírt tanúsítvány esetén adja meg a központ megbízható SHA-256-ujjlenyomatát. Bekapcsolt ellenőrzött HTTPS esetén az üres mező a rendszer megbízható tanúsítványtárát használja."
         }
       }
     },
@@ -31,7 +43,9 @@
       "auth_failure": "Nem sikerült hitelesíteni a Wiser központnál. Ellenőrizze a titkos kulcsot, majd próbálja újra.",
       "timeout_error": "Időtúllépés történt a Wiser központhoz való csatlakozáskor. Ellenőrizze az IP-címet, majd próbálja újra.",
       "timeout_error_discovery": "Időtúllépés történt a Wiser központhoz való csatlakozáskor. Ellenőrizze, hogy a központ továbbra is elérhető-e, majd próbálja újra.",
-      "unknown": "Ismeretlen hiba történt a Wiser központhoz való csatlakozáskor. Ellenőrizze a naplókat."
+      "unknown": "Ismeretlen hiba történt a Wiser központhoz való csatlakozáskor. Ellenőrizze a naplókat.",
+      "invalid_https_fingerprint": "Adjon meg 64 hexadecimális számjegyet kettőspontokkal vagy azok nélkül.",
+      "verified_https_failed": "Nem sikerült ellenőrzött HTTPS-kapcsolatot létesíteni. Ellenőrizze a központ címét, portját és tanúsítványát vagy ujjlenyomatát."
     }
   },
   "options": {
@@ -46,7 +60,8 @@
           "opentherm": "OpenTherm",
           "equipment_sensors": "Berendezésérzékelők",
           "ui_options": "Felhasználói felület beállításai",
-          "tariffs": "Tarifák"
+          "tariffs": "Tarifák",
+          "connection_security": "Kapcsolatbiztonság"
         }
       },
       "external_room_control": {
@@ -174,8 +189,16 @@
         "title": "OpenTherm",
         "description": "OpenTherm funkciók beállítása.",
         "menu_options": {
+          "opentherm_command_retries": "Parancsok újrapróbálkozásai",
           "opentherm_hot_water_control": "Melegvíz-vezérlés",
           "opentherm_sensors": "Érzékelők"
+        }
+      },
+      "opentherm_command_retries": {
+        "title": "Parancsok újrapróbálkozásai",
+        "description": "A további próbálkozások száma, ha a jelentett célérték eltér a kérttől. Az újrapróbálkozások kikapcsolásához válassza a 0 értéket.",
+        "data": {
+          "opentherm_command_retries": "Parancsok újrapróbálkozásai"
         }
       },
       "opentherm_sensors": {
@@ -296,6 +319,18 @@
         "data_description": {
           "tariff_currency": "Hagyja üresen a Home Assistant pénznemének használatához. Egyébként adja meg a központ hárombetűs pénznemkódját (pl. EUR vagy GBP). Csak a címkéket módosítja, az árakat nem."
         }
+      },
+      "connection_security": {
+        "title": "Kapcsolatbiztonság",
+        "description": "Adja meg, hogyan ellenőrizze a Home Assistant a kapcsolatot ezzel a központtal. Az ellenőrzött HTTPS bekapcsolása előtt a rendszer teszteli a kapcsolatot.\n\n[Tudjon meg többet az ellenőrzött HTTPS-ről és annak beállításáról.]({documentation_url})",
+        "data": {
+          "require_https": "Ellenőrzött HTTPS megkövetelése",
+          "https_fingerprint": "A tanúsítvány SHA-256-ujjlenyomata"
+        },
+        "data_description": {
+          "require_https": "A kapcsolat HTTPS-sel indul, a központ tanúsítványának ellenőrzésével.",
+          "https_fingerprint": "Önaláírt tanúsítvány esetén adja meg a központ megbízható SHA-256-ujjlenyomatát. Bekapcsolt ellenőrzött HTTPS esetén az üres mező a rendszer megbízható tanúsítványtárát használja."
+        }
       }
     },
     "abort": {
@@ -311,7 +346,10 @@
       "external_sensor_duplicate_assignment": "Egy külső hőmérséklet-érzékelő csak egy Wiser-helyiséghez rendelhető.",
       "external_sensor_requires_no_wiser_thermostat": "Külső hőmérséklet-érzékelő csak Wiser szobatermosztát nélküli helyiséghez választható.",
       "external_room_control_conflicting_assignment": "Minden Wiser-helyiséghez külső klímaszabályozó eszközöket vagy külső hőmérséklet-érzékelőt válasszon, ne mindkettőt.",
-      "invalid_tariff_currency": "Adjon meg egy hárombetűs pénznemkódot, például EUR vagy GBP."
+      "invalid_tariff_currency": "Adjon meg egy hárombetűs pénznemkódot, például EUR vagy GBP.",
+      "auth_failure": "Nem sikerült hitelesíteni a Wiser központnál. Ellenőrizze a titkos kulcsot, majd próbálja újra.",
+      "invalid_https_fingerprint": "Adjon meg 64 hexadecimális számjegyet kettőspontokkal vagy azok nélkül.",
+      "verified_https_failed": "Nem sikerült ellenőrzött HTTPS-kapcsolatot létesíteni. Ellenőrizze a központ címét, portját és tanúsítványát vagy ujjlenyomatát."
     }
   },
   "services": {
@@ -374,7 +412,7 @@
       "message": "Nem sikerült beállítani az OpenTherm-paramétert ({parameter}): {error}"
     },
     "opentherm_confirmation_failed": {
-      "message": "Az OpenTherm-paraméter ({parameter}) egy újrapróbálkozás és a {window} másodperces ellenőrzési időablak után sem maradt a kért {requested} °C értéken. A Wiser által jelentett érték: {reported} °C. Nem történik további újrapróbálkozás."
+      "message": "Az OpenTherm-paraméter ({parameter}) az utolsó {window} másodperces ellenőrzési időablak után sem maradt a kért {requested} °C értéken. A Wiser által jelentett érték: {reported} °C. Nem történik további újrapróbálkozás."
     },
     "opentherm_retry_failed": {
       "message": "Az OpenTherm-paraméter ({parameter}) nem maradt a kért {requested} °C értéken, és az újrapróbálkozást nem sikerült elküldeni: {error}. A Wiser által jelentett érték: {reported} °C. Nem történik további újrapróbálkozás."

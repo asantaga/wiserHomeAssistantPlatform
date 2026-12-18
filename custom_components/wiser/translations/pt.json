@@ -8,7 +8,13 @@
         "data": {
           "host": "Endereço IP ou nome de host",
           "port": "Número da porta",
-          "password": "Chave secreta"
+          "password": "Chave secreta",
+          "require_https": "Exigir HTTPS verificado",
+          "https_fingerprint": "Impressão digital SHA-256 do certificado"
+        },
+        "data_description": {
+          "require_https": "Iniciar a ligação por HTTPS e verificar o certificado do hub.",
+          "https_fingerprint": "Se o certificado do hub for autoassinado, introduza a respetiva impressão digital SHA-256 de confiança. Quando HTTPS verificado está ativo, deixar este campo vazio utiliza o repositório de confiança do sistema."
         }
       },
       "zeroconf_confirm": {
@@ -17,7 +23,13 @@
         "data": {
           "host": "Endereço IP ou nome de host",
           "port": "Número da porta",
-          "password": "Chave secreta"
+          "password": "Chave secreta",
+          "require_https": "Exigir HTTPS verificado",
+          "https_fingerprint": "Impressão digital SHA-256 do certificado"
+        },
+        "data_description": {
+          "require_https": "Iniciar a ligação por HTTPS e verificar o certificado do hub.",
+          "https_fingerprint": "Se o certificado do hub for autoassinado, introduza a respetiva impressão digital SHA-256 de confiança. Quando HTTPS verificado está ativo, deixar este campo vazio utiliza o repositório de confiança do sistema."
         }
       }
     },
@@ -31,7 +43,9 @@
       "auth_failure": "Não foi possível autenticar no hub Wiser. Verifique a chave secreta e tente novamente.",
       "timeout_error": "O tempo limite foi excedido ao estabelecer ligação ao hub Wiser. Verifique o endereço IP e tente novamente.",
       "timeout_error_discovery": "O tempo limite foi excedido ao estabelecer ligação ao hub Wiser. Verifique se o hub continua online e tente novamente.",
-      "unknown": "Ocorreu um erro desconhecido ao estabelecer ligação ao hub Wiser. Consulte os registos."
+      "unknown": "Ocorreu um erro desconhecido ao estabelecer ligação ao hub Wiser. Consulte os registos.",
+      "invalid_https_fingerprint": "Introduza 64 algarismos hexadecimais, com ou sem dois-pontos como separadores.",
+      "verified_https_failed": "Não foi possível estabelecer ligação por HTTPS verificado. Verifique o endereço, a porta e o certificado ou a impressão digital do hub."
     }
   },
   "options": {
@@ -46,7 +60,8 @@
           "opentherm": "OpenTherm",
           "equipment_sensors": "Sensores de equipamento",
           "ui_options": "Opções da interface do utilizador",
-          "tariffs": "Tarifas"
+          "tariffs": "Tarifas",
+          "connection_security": "Segurança da ligação"
         }
       },
       "external_room_control": {
@@ -174,8 +189,16 @@
         "title": "OpenTherm",
         "description": "Configure as funcionalidades OpenTherm.",
         "menu_options": {
+          "opentherm_command_retries": "Novas tentativas de comandos",
           "opentherm_hot_water_control": "Controle de água quente",
           "opentherm_sensors": "Sensores"
+        }
+      },
+      "opentherm_command_retries": {
+        "title": "Novas tentativas de comandos",
+        "description": "Número de tentativas adicionais se a temperatura-alvo indicada for diferente da pedida. Selecione 0 para desativar as novas tentativas.",
+        "data": {
+          "opentherm_command_retries": "Novas tentativas de comandos"
         }
       },
       "opentherm_sensors": {
@@ -296,6 +319,18 @@
         "data_description": {
           "tariff_currency": "Deixe em branco para usar a moeda do Home Assistant. Caso contrário, introduza o código de três letras da moeda do hub (p. ex., EUR ou GBP). Altera apenas os rótulos, não os preços."
         }
+      },
+      "connection_security": {
+        "title": "Segurança da ligação",
+        "description": "Configure como o Home Assistant verifica a ligação a este hub. A ligação é testada antes de ativar HTTPS verificado.\n\n[Saiba o que é HTTPS verificado e como configurá-lo.]({documentation_url})",
+        "data": {
+          "require_https": "Exigir HTTPS verificado",
+          "https_fingerprint": "Impressão digital SHA-256 do certificado"
+        },
+        "data_description": {
+          "require_https": "Iniciar a ligação por HTTPS e verificar o certificado do hub.",
+          "https_fingerprint": "Se o certificado do hub for autoassinado, introduza a respetiva impressão digital SHA-256 de confiança. Quando HTTPS verificado está ativo, deixar este campo vazio utiliza o repositório de confiança do sistema."
+        }
       }
     },
     "abort": {
@@ -311,7 +346,10 @@
       "external_sensor_duplicate_assignment": "Um sensor de temperatura externo só pode ser atribuído a uma divisão Wiser.",
       "external_sensor_requires_no_wiser_thermostat": "Um sensor de temperatura externo só pode ser selecionado para uma divisão sem termóstato de divisão Wiser.",
       "external_room_control_conflicting_assignment": "Escolha dispositivos de climatização externos ou um sensor de temperatura externo para cada divisão Wiser, não ambos.",
-      "invalid_tariff_currency": "Introduza um código de moeda de três letras, por exemplo EUR ou GBP."
+      "invalid_tariff_currency": "Introduza um código de moeda de três letras, por exemplo EUR ou GBP.",
+      "auth_failure": "Não foi possível autenticar no hub Wiser. Verifique a chave secreta e tente novamente.",
+      "invalid_https_fingerprint": "Introduza 64 algarismos hexadecimais, com ou sem dois-pontos como separadores.",
+      "verified_https_failed": "Não foi possível estabelecer ligação por HTTPS verificado. Verifique o endereço, a porta e o certificado ou a impressão digital do hub."
     }
   },
   "services": {
@@ -374,7 +412,7 @@
       "message": "Não é possível definir o parâmetro OpenTherm {parameter}: {error}"
     },
     "opentherm_confirmation_failed": {
-      "message": "O parâmetro OpenTherm {parameter} não permaneceu em {requested} °C após uma nova tentativa e o período de confirmação de {window} segundos. O Wiser indica {reported} °C. Não serão efetuadas mais tentativas."
+      "message": "O parâmetro OpenTherm {parameter} não permaneceu em {requested} °C após o último período de confirmação de {window} segundos. O Wiser indica {reported} °C. Não serão efetuadas mais tentativas."
     },
     "opentherm_retry_failed": {
       "message": "O parâmetro OpenTherm {parameter} não permaneceu em {requested} °C e não foi possível enviar a nova tentativa: {error}. O Wiser indica {reported} °C. Não serão efetuadas mais tentativas."

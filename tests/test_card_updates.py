@@ -457,11 +457,10 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
             async_items=lambda: [resource], async_update_item=AsyncMock(),
             async_create_item=AsyncMock(), async_delete_item=AsyncMock(),
         )
-        self.hass.data["lovelace"] = SimpleNamespace(mode="storage", resources=resources)
+        self.hass.data["lovelace"] = SimpleNamespace(resource_mode="storage", resources=resources)
         namespace = {
             "asyncio": __import__("asyncio"),
             "HomeAssistant": object, "LovelaceData": object, "Path": Path,
-            "MAJOR_VERSION": 2025, "MINOR_VERSION": 5,
             "MODE_STORAGE": "storage", "URL_BASE": "/wiser",
             "dashboard_cards_enabled": lambda hass: True,
             "CARD_CACHE_URL": "/wiser/cards", "_LOGGER": Mock(),
@@ -489,12 +488,11 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
             async_items=lambda: [], async_update_item=AsyncMock(),
             async_create_item=AsyncMock(), async_delete_item=AsyncMock(),
         )
-        self.hass.data["lovelace"] = SimpleNamespace(mode="storage", resources=resources)
+        self.hass.data["lovelace"] = SimpleNamespace(resource_mode="storage", resources=resources)
         resolve = AsyncMock()
         namespace = {
             "asyncio": __import__("asyncio"),
             "HomeAssistant": object, "LovelaceData": object, "Path": Path,
-            "MAJOR_VERSION": 2025, "MINOR_VERSION": 5,
             "MODE_STORAGE": "storage", "URL_BASE": "/wiser",
             "dashboard_cards_enabled": lambda hass: True,
             "CARD_CACHE_URL": "/wiser/cards", "_LOGGER": Mock(),
@@ -523,11 +521,10 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
             async_update_item=AsyncMock(), async_create_item=AsyncMock(),
             async_delete_item=AsyncMock(),
         )
-        self.hass.data["lovelace"] = SimpleNamespace(mode="storage", resources=resources)
+        self.hass.data["lovelace"] = SimpleNamespace(resource_mode="storage", resources=resources)
         namespace = {
             "asyncio": __import__("asyncio"),
             "HomeAssistant": object, "LovelaceData": object, "Path": Path,
-            "MAJOR_VERSION": 2025, "MINOR_VERSION": 5,
             "MODE_STORAGE": "storage", "URL_BASE": "/wiser",
             "dashboard_cards_enabled": lambda hass: True,
             "CARD_CACHE_URL": "/wiser/cards", "_LOGGER": Mock(),
@@ -552,11 +549,10 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
             async_items=lambda: [resource], async_update_item=AsyncMock(),
             async_create_item=AsyncMock(), async_delete_item=AsyncMock(),
         )
-        self.hass.data["lovelace"] = SimpleNamespace(mode="storage", resources=resources)
+        self.hass.data["lovelace"] = SimpleNamespace(resource_mode="storage", resources=resources)
         namespace = {
             "asyncio": __import__("asyncio"),
             "HomeAssistant": object, "LovelaceData": object, "Path": Path,
-            "MAJOR_VERSION": 2025, "MINOR_VERSION": 5,
             "MODE_STORAGE": "storage", "URL_BASE": "/wiser",
             "dashboard_cards_enabled": lambda hass: True,
             "CARD_CACHE_URL": "/wiser/cards", "_LOGGER": Mock(),

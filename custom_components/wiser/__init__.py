@@ -1208,6 +1208,7 @@ def _confirmed_deleted_room_ids(
 
 def _device_by_identifier(device_registry, config_entry_id, identifier):
     """Return a device registry entry using current and older HA APIs."""
+    # Remove the fallback once the minimum supported Home Assistant is 2026.8.0.
     get_by_identifier = getattr(
         device_registry, "async_get_device_by_identifier", None
     )
@@ -1375,13 +1376,8 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry):
     """Unload a config entry."""
     _LOGGER.debug("Unload Wiser integration platforms")
     # Unload a config entry
-    unload_ok = all(
-        await asyncio.gather(
-            *[
-                hass.config_entries.async_forward_entry_unload(config_entry, platform)
-                for platform in WISER_PLATFORMS
-            ]
-        )
+    unload_ok = await hass.config_entries.async_unload_platforms(
+        config_entry, WISER_PLATFORMS
     )
 
     _LOGGER.debug("Detach config update listener")
