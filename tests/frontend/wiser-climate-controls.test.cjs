@@ -52,6 +52,91 @@ const enabledState = () => ({entity_id: "climate.wiser", state: "auto", attribut
   preset_modes: ["advance_schedule", "boost_30m", "boost_1h", "boost_2h", "boost_3h"],
 }});
 
+async function setupPassiveSummary() {
+  const template = (strings, values) => Object.freeze({
+    _$litType$: 1, strings: Object.freeze(strings), values: Object.freeze(values),
+  });
+  class NativeSummary {
+    render() {
+      this.nativeTemplate = template(["<div>", "</div>"], [
+        template(["<span>", " - ", "</span>", ""], [
+          "Idle (Auto)",
+          template(["", ""], [this._formatters.formatEntityAttributeValue(this.stateObj, "preset_mode")]),
+          "19 °C–22 °C; currently 19.1 °C / 57%",
+        ]),
+      ]);
+      return this.nativeTemplate;
+    }
+  }
+  const registry = new Map([["ha-climate-state", NativeSummary]]);
+  const context = vm.createContext({
+    HTMLElement: class {}, window: {},
+    document: {querySelectorAll: () => []},
+    customElements: {
+      get: name => registry.get(name), define: (name, value) => registry.set(name, value),
+      whenDefined: name => registry.has(name) ? Promise.resolve() : new Promise(() => {}),
+    },
+  });
+  vm.runInContext(source + "globalThis.installSummary = installPassiveSummaryLabel;", context);
+  await context.installSummary();
+  const installedRender = NativeSummary.prototype.render;
+  await context.installSummary();
+  assert.equal(NativeSummary.prototype.render, installedRender);
+  const summary = new NativeSummary();
+  summary.stateObj = Object.freeze({...enabledState(), attributes: Object.freeze({
+    ...enabledState().attributes, preset_mode: "passive", is_passive: true,
+    passive_control_type: "temperature_limiter",
+  })});
+  summary.labels = {passive: "Passive mode", temperature_limiter: "Limiter", modulating: "Modulation"};
+  summary._formatters = Object.freeze({
+    formatEntityAttributeValue: (state, attribute, value = state.attributes[attribute]) => summary.labels[value] || value,
+  });
+  return summary;
+}
+
+test("native passive summary changes only display text and follows strategy and language changes", async () => {
+  const summary = await setupPassiveSummary();
+  const state = summary.stateObj;
+  const formatters = summary._formatters;
+  const label = rendered => rendered.values[0].values[1].values[0];
+  let rendered = summary.render();
+  assert.equal(label(rendered), "Limiter");
+  assert.equal(label(summary.nativeTemplate), "Passive mode");
+  assert.equal(rendered.values[0].values[0], "Idle (Auto)");
+  assert.equal(rendered.values[0].values[2], "19 °C–22 °C; currently 19.1 °C / 57%");
+  assert.equal(summary.stateObj, state);
+  assert.equal(summary._formatters, formatters);
+  assert.equal(state.attributes.preset_mode, "passive");
+  assert.equal(state.attributes.passive_control_type, "temperature_limiter");
+  assert.deepEqual(state.attributes.preset_modes, enabledState().attributes.preset_modes);
+
+  summary.stateObj = {...state, attributes: {...state.attributes, passive_control_type: "modulating"}};
+  assert.equal(label(summary.render()), "Modulation");
+  summary.labels = {passive: "Mode passif", temperature_limiter: "Limiteur", modulating: "Modulation"};
+  summary.stateObj = state;
+  assert.equal(label(summary.render()), "Limiteur");
+  assert.equal(label(summary.nativeTemplate), "Mode passif");
+});
+
+test("native summary leaves unrelated presets, disabled controls and missing strategy translations alone", async () => {
+  const summary = await setupPassiveSummary();
+  const state = summary.stateObj;
+  for (const patch of [
+    {custom_ui_more_info: undefined}, {is_passive: false}, {preset_mode: "boost"},
+    {passive_control_type: undefined}, {passive_control_type: "future_strategy"},
+  ]) {
+    summary.stateObj = {...state, attributes: {...state.attributes, ...patch}};
+    assert.equal(summary.render(), summary.nativeTemplate);
+  }
+  for (const value of ["unknown", "unavailable"]) {
+    summary.stateObj = {...state, state: value};
+    assert.equal(summary.render(), summary.nativeTemplate);
+  }
+  summary.stateObj = state;
+  summary.labels = {passive: "Passive mode"};
+  assert.equal(summary.render(), summary.nativeTemplate);
+});
+
 async function setupIcons() {
   class NativeFeature {
     constructor() {this._renderMenuIcon = value => ({nativeMenu: value});}

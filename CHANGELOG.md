@@ -4,6 +4,12 @@ All notable changes to the Wiser Home Assistant integration, newest release firs
 
 For releases before v3.3.5, see the [Full Change Log](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki/Full-Change-Log) on our wiki.
 
+## Unreleased
+
+### Changed
+
+- With Wiser climate controls enabled, show the active Passive Mode strategy as **Limiter** or **Modulation** in native climate summaries. This changes only the displayed label: `preset_mode` remains `passive`, preserving automations, and the strategy selector retains its full labels.
+
 ## v4.2.0b5
 
 ### Breaking changes

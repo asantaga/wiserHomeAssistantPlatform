@@ -476,7 +476,9 @@
               "away_boost": "Boost i bortaläge",
               "away_override": "Åsidosättning i bortaläge",
               "override": "Åsidosättning",
-              "passive": "Passivt läge"
+              "passive": "Passivt läge",
+              "modulating": "Modulering",
+              "temperature_limiter": "Begränsare"
             }
           },
           "percentage_demand": {

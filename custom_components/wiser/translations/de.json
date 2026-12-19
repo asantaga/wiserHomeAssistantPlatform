@@ -476,7 +476,9 @@
               "away_boost": "Boost im Abwesenheitsmodus",
               "away_override": "Übersteuerung im Abwesenheitsmodus",
               "override": "Übersteuerung",
-              "passive": "Passivmodus"
+              "passive": "Passivmodus",
+              "modulating": "Modulation",
+              "temperature_limiter": "Begrenzer"
             }
           },
           "percentage_demand": {

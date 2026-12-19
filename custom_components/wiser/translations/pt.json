@@ -476,7 +476,9 @@
               "away_boost": "Reforço no modo ausente",
               "away_override": "Substituição no modo ausente",
               "override": "Substituição",
-              "passive": "Modo passivo"
+              "passive": "Modo passivo",
+              "modulating": "Modulação",
+              "temperature_limiter": "Limitador"
             }
           },
           "percentage_demand": {

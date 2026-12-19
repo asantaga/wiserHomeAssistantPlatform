@@ -476,7 +476,9 @@
               "away_boost": "Rásegítés távollét módban",
               "away_override": "Felülbírálás távollét módban",
               "override": "Felülbírálás",
-              "passive": "Passzív mód"
+              "passive": "Passzív mód",
+              "modulating": "Moduláció",
+              "temperature_limiter": "Korlátozó"
             }
           },
           "percentage_demand": {

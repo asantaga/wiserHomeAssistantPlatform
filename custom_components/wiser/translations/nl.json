@@ -476,7 +476,9 @@
               "away_boost": "Boost in afwezigheidsmodus",
               "away_override": "Tijdelijke aanpassing in afwezigheidsmodus",
               "override": "Tijdelijke wijziging",
-              "passive": "Passieve modus"
+              "passive": "Passieve modus",
+              "modulating": "Modulatie",
+              "temperature_limiter": "Begrenzer"
             }
           },
           "percentage_demand": {

@@ -1,4 +1,4 @@
-/*! WISER-CARD-VERSION wiser-climate-controls 1.7.3-dev.5 */
+/*! WISER-CARD-VERSION wiser-climate-controls 1.7.3-dev.6 */
 
 // The structure and behaviour in this control deliberately follow Home
 // Assistant's native MoreInfoClimate and HaStateControlClimateTemperature:
@@ -14,6 +14,7 @@ const NATIVE_TEMPERATURE_CONTROL = "ha-state-control-climate-temperature";
 const NATIVE_THERMOSTAT_CARD = "hui-thermostat-card";
 const NATIVE_THERMOSTAT_EDITOR = "hui-thermostat-card-editor";
 const NATIVE_PRESET_FEATURE = "hui-climate-preset-modes-card-feature";
+const NATIVE_CLIMATE_STATE = "ha-climate-state";
 const THERMOSTAT_FEATURE_ROW_ATTRIBUTE = "data-wiser-feature-row";
 const THERMOSTAT_FEATURE_STYLE_ATTRIBUTE = "data-wiser-feature-layout";
 const THERMOSTAT_FEATURE_SLOT_ATTRIBUTE = "data-wiser-feature-slot";
@@ -97,6 +98,47 @@ const climateStatusForState = (stateObj, hass) => {
 
 const wiserClimateControlsEnabled = (stateObj) =>
   stateObj?.attributes?.custom_ui_more_info === WISER_MORE_INFO_TYPE;
+
+// Replace one translated text value in Lit's nested template output. Entity data,
+// native formatters and the original template are never modified.
+const replacePassivePresetLabel = (template, presetLabel, strategyLabel) => {
+  if (template === presetLabel) return strategyLabel;
+  if (Array.isArray(template)) {
+    return template.map(value => replacePassivePresetLabel(value, presetLabel, strategyLabel));
+  }
+  if (!template?.strings || !Array.isArray(template.values)) return template;
+  return {
+    ...template,
+    values: template.values.map(value => replacePassivePresetLabel(value, presetLabel, strategyLabel)),
+  };
+};
+
+const installPassiveSummaryLabel = async () => {
+  await customElements.whenDefined(NATIVE_CLIMATE_STATE);
+  const prototype = customElements.get(NATIVE_CLIMATE_STATE)?.prototype;
+  if (!prototype || prototype.__wiserPassiveSummaryInstalled || typeof prototype.render !== "function") return;
+  const originalRender = prototype.render;
+  prototype.render = function (...args) {
+    const template = originalRender.apply(this, args);
+    const stateObj = this.stateObj;
+    const attributes = stateObj?.attributes;
+    const strategy = attributes?.passive_control_type;
+    if (!wiserClimateControlsEnabled(stateObj)
+      || !attributes.is_passive || attributes.preset_mode !== "passive"
+      || !["modulating", "temperature_limiter"].includes(strategy)
+      || ["unknown", "unavailable"].includes(stateObj.state)
+      || typeof this._formatters?.formatEntityAttributeValue !== "function") return template;
+
+    // Explicit values select compact translated display labels; the actual
+    // preset remains passive and the strategy attribute keeps its full label.
+    const presetLabel = this._formatters.formatEntityAttributeValue(stateObj, "preset_mode");
+    const strategyLabel = this._formatters.formatEntityAttributeValue(stateObj, "preset_mode", strategy);
+    if (!presetLabel || !strategyLabel || strategyLabel === strategy) return template;
+    return replacePassivePresetLabel(template, presetLabel, strategyLabel);
+  };
+  prototype.__wiserPassiveSummaryInstalled = true;
+  refreshExistingElements(NATIVE_CLIMATE_STATE, element => element.requestUpdate());
+};
 
 const HEATING_PRESET_ICONS = {
   boost_30m: "wiser:boost-30",
@@ -1331,3 +1373,4 @@ const installThermostatEditorEnhancements = async () => {
 void installThermostatCardEnhancements();
 void installThermostatEditorEnhancements();
 void installBoostPresetEnhancement();
+void installPassiveSummaryLabel();
