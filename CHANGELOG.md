@@ -8,7 +8,12 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Added
 
+- Add per-card **Show heating background glow** (Off, Low or High) and **Show humidity** options to the native Thermostat card editor when Wiser climate controls are enabled. Control the existing thermostat glow without adding another layer; default to Low and humidity shown when available.
 - Show the room's current humidity in the top-left corner of native Thermostat cards when Wiser climate controls are enabled. Use Home Assistant's localized value formatting and hide the reading when humidity is unavailable.
+
+### Fixed
+
+- Keep thermostat editor controls in place during live updates, preserving hover and keyboard focus instead of restarting button animations.
 
 ### Changed
 

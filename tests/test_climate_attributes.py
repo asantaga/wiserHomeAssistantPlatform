@@ -208,7 +208,7 @@ class ClimateControlsFrontendTest(unittest.TestCase):
         self.assertIn(
             "component.wiser.common.climate_inline_layout_description", self.source
         )
-        self.assertIn("renderThermostatFeaturePositionEditor", self.source)
+        self.assertIn("renderThermostatSettingsEditor", self.source)
 
     def test_preserves_native_climate_actions(self) -> None:
         self.assertIn('"set_hvac_mode"', self.source)

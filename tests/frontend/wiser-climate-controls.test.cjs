@@ -181,18 +181,37 @@ async function setupIcons() {
   return {context, NativeFeature, MoreInfo: registry.get("wiser-climate-more-info")};
 }
 
-test("thermostat humidity uses its own room reading, updates in place and removes stale displays", () => {
-  class Element {
-    constructor(tagName) { this.tagName = tagName; this.attributes = {}; this.children = []; }
+class CardTestElement {
+    constructor(tagName) {
+      this.tagName = tagName; this.attributes = {}; this.children = []; this.listeners = {};
+      this.dataset = new Proxy({}, {set: (_target, key, value) => {
+        this.setAttribute(`data-${key.replace(/[A-Z]/g, match => `-${match.toLowerCase()}`)}`, value);
+        return true;
+      }});
+    }
+    get parentNode() { return this.parent; }
+    get nextSibling() { return this.parent?.children[this.parent.children.indexOf(this) + 1] || null; }
     setAttribute(key, value) { this.attributes[key] = value; }
-    append(...children) { for (const child of children) { child.parent = this; this.children.push(child); } }
-    remove() { this.parent.children = this.parent.children.filter(child => child !== this); }
+    append(...children) { for (const child of children) { child.remove(); child.parent = this; this.children.push(child); } }
+    before(child) {
+      child.remove();
+      child.parent = this.parent;
+      this.parent.children.splice(this.parent.children.indexOf(this), 0, child);
+    }
+    remove() {
+      if (this.parent) this.parent.children = this.parent.children.filter(child => child !== this);
+      this.parent = undefined;
+    }
+    addEventListener(type, handler) { this.listeners[type] = handler; }
+    dispatchEvent(event) { this.lastEvent = event; }
     querySelector(selector) {
-      const match = element => selector.startsWith("[")
-        ? Object.hasOwn(element.attributes, selector.slice(1, -1))
-        : selector.startsWith("style[")
-          ? element.tagName === "style" && Object.hasOwn(element.attributes, selector.slice(6, -1))
-          : element.tagName === selector;
+      if (selector === "ha-expansion-panel .content") return this.querySelector("ha-expansion-panel")?.querySelector(".content") || null;
+      const attribute = selector.match(/^([^\[]*)\[([^\]]+)\]$/);
+      const match = element => selector.startsWith("ha-form:not")
+        ? element.tagName === "ha-form" && !Object.hasOwn(element.attributes, "data-wiser-appearance") && !Object.hasOwn(element.attributes, "data-wiser-features-position")
+        : selector === ".content" ? element.attributes.class === "content" : attribute
+        ? (!attribute[1] || element.tagName === attribute[1]) && Object.hasOwn(element.attributes, attribute[2])
+        : element.tagName === selector;
       for (const child of this.children) {
         if (match(child)) return child;
         const nested = child.querySelector(selector);
@@ -200,16 +219,18 @@ test("thermostat humidity uses its own room reading, updates in place and remove
       }
       return null;
     }
-  }
+}
+
+test("thermostat humidity uses its own room reading, updates in place and removes stale displays", () => {
   const start = source.indexOf("const climateStateForCard =");
   const end = source.indexOf("const nativeFeatureDisplays =", start);
   const context = vm.createContext({
-    document: {createElement: tag => new Element(tag)},
+    document: {createElement: tag => new CardTestElement(tag)},
     wiserClimateControlsEnabled: state => state?.attributes?.custom_ui_more_info === "wiser-climate-more-info",
   });
   vm.runInContext(source.slice(start, end) + "globalThis.renderHumidity = renderThermostatHumidity;", context);
-  const root = new Element("shadow-root");
-  root.append(new Element("ha-card"));
+  const root = new CardTestElement("shadow-root");
+  root.append(new CardTestElement("ha-card"));
   const room = {...enabledState(), attributes: {...enabledState().attributes, current_humidity: 57}};
   const card = {
     _config: {entity: "climate.wiser"}, shadowRoot: root,
@@ -241,6 +262,10 @@ test("thermostat humidity uses its own room reading, updates in place and remove
     assert.equal(root.querySelector("style[data-wiser-humidity-style]"), null);
   }
   room.attributes.current_humidity = 57;
+  card._config.show_humidity = false;
+  context.renderHumidity(card);
+  assert.equal(root.querySelector("[data-wiser-humidity]"), null);
+  card._config.show_humidity = true;
   for (const patch of [
     {custom_ui_more_info: undefined}, {wiser_hot_water: true},
   ]) {
@@ -262,6 +287,158 @@ test("thermostat humidity uses its own room reading, updates in place and remove
   card._config.entity = "climate.missing";
   context.renderHumidity(card);
   assert.equal(root.querySelector("[data-wiser-humidity]"), null);
+});
+
+async function setupCardAppearance() {
+  class NativeEditor extends CardTestElement {
+    setConfig(config) { this.nativeConfig = {...config}; this._config = {...config}; }
+    _valueChanged(event) { this._config = event.detail.value; }
+  }
+  const registry = new Map([["hui-thermostat-card-editor", NativeEditor]]);
+  const context = vm.createContext({
+    HTMLElement: CardTestElement, window: {},
+    CustomEvent: class {constructor(type, options) {this.type = type; Object.assign(this, options);}},
+    document: {querySelectorAll: () => [], createElement: tag => new CardTestElement(tag)},
+    customElements: {
+      get: name => registry.get(name), define: (name, value) => registry.set(name, value),
+      whenDefined: name => registry.has(name) ? Promise.resolve() : new Promise(() => {}),
+    },
+  });
+  vm.runInContext(source + `
+    globalThis.installEditor = installThermostatEditorEnhancements;
+    globalThis.renderEditor = renderThermostatSettingsEditor;
+    globalThis.appearanceSchema = createThermostatAppearanceSchema;
+    globalThis.renderGlow = renderThermostatHeatingGlow;
+  `, context);
+  await context.installEditor();
+  return {context, NativeEditor};
+}
+
+test("glow setting controls native intensity, defaults to Low and adds no second glow", async () => {
+  const {context} = await setupCardAppearance();
+  const root = new CardTestElement("shadow-root");
+  root.append(new CardTestElement("ha-card"));
+  const room = {...enabledState(), attributes: {...enabledState().attributes, is_heating: true}};
+  const card = {_config: {entity: "climate.wiser"}, hass: {states: {"climate.wiser": room}}, shadowRoot: root};
+  context.renderGlow(card);
+  const style = root.querySelector("style[data-wiser-heating-glow-style]");
+  assert.ok(style.textContent.includes("--wiser-heating-glow-opacity: 0.15"));
+  for (const [intensity, opacity] of [["off", "0"], ["low", "0.15"], ["high", "0.3"]]) {
+    card._config.show_heating_glow = intensity;
+    context.renderGlow(card);
+    assert.equal(root.querySelector("style[data-wiser-heating-glow-style]"), style);
+    assert.ok(style.textContent.includes(`--wiser-heating-glow-opacity: ${opacity};`));
+    assert.equal(root.querySelector("[data-wiser-heating-glow]"), null);
+    assert.ok(!style.textContent.includes("radial-gradient"));
+    assert.ok(!style.textContent.includes("--action-color"));
+  }
+  // Native demand/activity handling decides when the existing glow is visible.
+  room.attributes.is_heating = false;
+  context.renderGlow(card);
+  assert.ok(style.textContent.includes("--wiser-heating-glow-opacity: 0.3"));
+  room.attributes.custom_ui_more_info = undefined;
+  context.renderGlow(card);
+  assert.equal(root.querySelector("style[data-wiser-heating-glow-style]"), null);
+});
+
+test("card editor exposes appearance options without features and preserves them through native edits", async () => {
+  const {context, NativeEditor} = await setupCardAppearance();
+  const translations = require("./catalogue-test-helpers.cjs");
+  const editor = new NativeEditor();
+  editor.shadowRoot = new CardTestElement("shadow-root");
+  const panel = new CardTestElement("ha-expansion-panel");
+  const content = new CardTestElement("div");
+  content.setAttribute("class", "content");
+  panel.append(content);
+  editor.shadowRoot.append(panel);
+  editor.hass = {
+    states: {"climate.wiser": enabledState()}, localize: translations.localizer("en"),
+    formatEntityState: (_state, value) => `HA ${value}`,
+  };
+  editor.setConfig({entity: "climate.wiser", type: "thermostat", show_humidity: false, show_heating_glow: "low"});
+  assert.equal(editor.nativeConfig.show_humidity, undefined);
+  assert.equal(editor.nativeConfig.show_heating_glow, undefined);
+  await context.renderEditor(editor);
+  const form = editor.shadowRoot.querySelector("ha-form[data-wiser-appearance]");
+  assert.deepEqual(Array.from(form.schema, field => field.name), ["show_heating_glow", "show_humidity"]);
+  assert.ok(editor.shadowRoot.children.indexOf(form) < editor.shadowRoot.children.indexOf(panel));
+  assert.equal(editor.shadowRoot.querySelector("ha-form[data-wiser-features-position]"), null);
+  assert.equal(form.data.show_humidity, false);
+  form.listeners["value-changed"]({stopPropagation() {}, detail: {value: {show_heating_glow: "high", show_humidity: true}}});
+  assert.equal(editor.lastEvent.detail.config.show_heating_glow, "high");
+  assert.equal(editor.lastEvent.detail.config.show_humidity, true);
+  editor._valueChanged({detail: {value: {entity: "climate.wiser", name: "Updated room"}}});
+  assert.equal(editor._config.show_heating_glow, "high");
+  assert.equal(editor._config.show_humidity, true);
+  assert.equal(editor._config.name, "Updated room");
+  editor.setConfig({entity: "climate.wiser", features: [{type: "climate-hvac-modes"}], features_position: "inline"});
+  await context.renderEditor(editor);
+  assert.equal(form.data.show_heating_glow, "low");
+  assert.equal(form.data.show_humidity, true);
+  const position = editor.shadowRoot.querySelector("ha-form[data-wiser-features-position]");
+  assert.equal(position.schema[0].name, "features_position");
+  assert.equal(position.parent, content);
+  assert.equal(position.data.features_position, "inline");
+  assert.equal(form.schema[0].name, "show_heating_glow");
+  editor.hass.states["climate.wiser"] = {attributes: {}};
+  await context.renderEditor(editor);
+  assert.equal(editor.shadowRoot.querySelector("ha-form[data-wiser-features-position]"), null);
+  assert.equal(editor.shadowRoot.querySelector("ha-form[data-wiser-appearance]"), null);
+  for (const language of translations.languages) {
+    const schema = context.appearanceSchema({localize: translations.localizer(language), formatEntityState: () => "HA off"}, enabledState());
+    assert.ok(schema[0].label);
+    assert.ok(schema[1].label);
+    assert.deepEqual(Array.from(schema[0].selector.button_toggle.options, option => option.value), ["off", "low", "high"]);
+    assert.ok(schema[0].selector.button_toggle.options.every(option => option.label));
+  }
+});
+
+test("editor keeps appearance above Features and layout inside its nested native form", async () => {
+  const {context, NativeEditor} = await setupCardAppearance();
+  const editor = new NativeEditor();
+  editor.shadowRoot = new CardTestElement("shadow-root");
+  const nativeForm = new CardTestElement("ha-form");
+  nativeForm.shadowRoot = new CardTestElement("shadow-root");
+  const features = new CardTestElement("ha-form-expandable");
+  features.shadowRoot = new CardTestElement("shadow-root");
+  const content = new CardTestElement("div");
+  content.setAttribute("class", "content");
+  features.shadowRoot.append(content);
+  nativeForm.shadowRoot.append(features);
+  editor.shadowRoot.append(nativeForm);
+  editor.hass = {
+    states: {"climate.wiser": enabledState()},
+    localize: require("./catalogue-test-helpers.cjs").localizer("en"),
+  };
+  editor.setConfig({entity: "climate.wiser", features: [{type: "climate-hvac-modes"}]});
+  await context.renderEditor(editor);
+  assert.deepEqual(nativeForm.shadowRoot.children, [editor.__wiserAppearanceForm, features]);
+  assert.equal(editor.__wiserPositionForm.parent, content);
+  assert.equal(editor.__wiserPositionForm.schema[0].name, "features_position");
+  const appearance = editor.__wiserAppearanceForm;
+  const appearanceSchema = appearance.schema;
+  const appearanceData = appearance.data;
+  const position = editor.__wiserPositionForm;
+  const positionSchema = position.schema;
+  const positionData = position.data;
+  // A no-op hass update must neither move forms nor rebuild selector schemas.
+  features.before = () => assert.fail("Unchanged appearance form was reinserted");
+  content.append = () => assert.fail("Unchanged position form was reinserted");
+  editor.hass = {...editor.hass};
+  await context.renderEditor(editor);
+  assert.equal(nativeForm.shadowRoot.children.length, 2);
+  assert.equal(content.children.length, 1);
+  assert.equal(appearance.schema, appearanceSchema);
+  assert.equal(appearance.data, appearanceData);
+  assert.equal(position.schema, positionSchema);
+  assert.equal(position.data, positionData);
+  editor.hass.localize = require("./catalogue-test-helpers.cjs").localizer("fr");
+  await context.renderEditor(editor);
+  assert.notEqual(appearance.schema, appearanceSchema);
+  assert.equal(appearance.data, appearanceData);
+  editor._config.show_heating_glow = "high";
+  await context.renderEditor(editor);
+  assert.equal(appearance.data.show_heating_glow, "high");
 });
 
 test("thermostat card and More Info render the same idle demand labels", async () => {
@@ -399,7 +576,7 @@ test("more-info presets keep native attribute labels and use custom icons only w
 
 test("feature-position help uses HA for the standard layout and Wiser wording for dynamic wrapping", () => {
   const start = source.indexOf("const createFeaturePositionSchema =");
-  const end = source.indexOf("const renderThermostatFeaturePositionEditor =", start);
+  const end = source.indexOf("const renderThermostatSettingsEditor =", start);
   const context = vm.createContext({});
   vm.runInContext(source.slice(start, end) + "globalThis.featureSchema=createFeaturePositionSchema;", context);
   const translations = require("./catalogue-test-helpers.cjs");
@@ -413,10 +590,10 @@ test("feature-position help uses HA for the standard layout and Wiser wording fo
 
 test("feature editor loads Wiser help before refreshing and tracks language changes", async () => {
   const start = source.indexOf("function frontendTranslationHass");
-  const end = source.indexOf("const renderThermostatFeaturePositionEditor =", start);
+  const end = source.indexOf("const renderThermostatSettingsEditor =", start);
   let updates = 0;
-  const context = vm.createContext({renderThermostatFeaturePositionEditor:()=>updates++});
-  vm.runInContext(source.slice(start, end) + "globalThis.editorHass=featureEditorHass;", context);
+  const context = vm.createContext({renderThermostatSettingsEditor:()=>updates++});
+  vm.runInContext(source.slice(start, end) + "globalThis.editorHass=thermostatEditorHass;", context);
   const translations = require("./catalogue-test-helpers.cjs");
   const editor = {};
   let loads = 0;

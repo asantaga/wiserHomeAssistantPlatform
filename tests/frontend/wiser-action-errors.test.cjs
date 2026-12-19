@@ -76,7 +76,7 @@ test("countdown uses translated preset labels and locale minute units without ch
 
 test("climate error text refreshes after translation loading and language changes",async()=>{
   const start=source.indexOf("function frontendTranslationHass");
-  const end=source.indexOf("const featureEditorHass =",start);
+  const end=source.indexOf("const thermostatEditorHass =",start);
   const context=vm.createContext({});
   vm.runInContext(source.slice(start,end)+"globalThis.translatedHass=frontendTranslationHass;",context);
   const owner={};

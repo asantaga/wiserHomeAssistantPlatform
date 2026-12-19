@@ -2744,6 +2744,10 @@
     "panel_tabs_save_error": "Die Anordnung der Wiser-Panel-Tabs konnte nicht gespeichert werden.",
     "panel_empty": "Es sind keine Wiser-Panels verfügbar.",
     "panel_load_error": "{panel} konnte nicht geladen werden.",
+    "climate_show_heating_glow": "Hintergrundglühen beim Heizen anzeigen",
+    "climate_glow_low": "Niedrig",
+    "climate_glow_high": "Hoch",
+    "climate_show_humidity": "Luftfeuchtigkeit anzeigen",
     "climate_inline_layout_description": "Nutzt die verfügbare Breite dynamisch und bricht bei Bedarf um",
     "climate_target_temperature_missing": "Dieser Wiser-Raum stellt keine Solltemperatur bereit.",
     "climate_control_load_failed": "Die Wiser-Klimasteuerung konnte nicht geladen werden."

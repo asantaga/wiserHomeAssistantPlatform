@@ -2744,6 +2744,10 @@
     "panel_tabs_save_error": "De indeling van de Wiser-paneeltabbladen kan niet worden opgeslagen.",
     "panel_empty": "Er zijn geen Wiser-panelen beschikbaar.",
     "panel_load_error": "{panel} kan niet worden geladen.",
+    "climate_show_heating_glow": "Achtergrondgloed tonen tijdens verwarmen",
+    "climate_glow_low": "Laag",
+    "climate_glow_high": "Hoog",
+    "climate_show_humidity": "Luchtvochtigheid tonen",
     "climate_inline_layout_description": "Gebruikt de beschikbare breedte dynamisch en loopt zo nodig door op een nieuwe regel",
     "climate_target_temperature_missing": "Deze Wiser-kamer biedt geen doeltemperatuur.",
     "climate_control_load_failed": "De Wiser-klimaatregeling kan niet worden geladen."
