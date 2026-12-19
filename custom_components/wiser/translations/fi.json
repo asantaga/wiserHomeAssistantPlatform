@@ -476,7 +476,9 @@
               "away_boost": "Tehostus poissaolotilassa",
               "away_override": "Ohitus poissaolotilassa",
               "override": "Ohitus",
-              "passive": "Passiivinen tila"
+              "passive": "Passiivinen tila",
+              "modulating": "Modulointi",
+              "temperature_limiter": "Rajoitin"
             }
           },
           "percentage_demand": {

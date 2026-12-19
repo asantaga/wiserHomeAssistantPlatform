@@ -15,6 +15,8 @@ ACTIONS = {
     'boost_30m': 'Boost 30m', 'boost_1h': 'Boost 1h', 'boost_2h': 'Boost 2h', 'boost_3h': 'Boost 3h',
 }
 CUSTOM = {'away_boost', 'away_override', 'override', 'passive'}
+# Display-only labels used by the native summary, never reported as preset values.
+PASSIVE_DISPLAY_LABELS = {'modulating', 'temperature_limiter'}
 
 
 def load_presets(class_name):
@@ -73,11 +75,21 @@ class ClimatePresetStatesTest(unittest.TestCase):
             for key in ['heating', 'hot_water']:
                 attributes = catalogue['entity']['climate'][key]['state_attributes']
                 labels = attributes['preset_mode']['state']
-                expected = CUSTOM if key == "heating" else CUSTOM - {"passive"}
+                expected = CUSTOM | PASSIVE_DISPLAY_LABELS if key == "heating" else CUSTOM - {"passive"}
                 self.assertEqual(set(labels), set(ACTIONS) | expected, path.name)
                 self.assertFalse(set(labels) & native)
                 self.assertTrue(all(labels[state].strip() for state in expected))
                 self.assertEqual(set(attributes['preset_modes']['state']), set(ACTIONS))
+
+    def test_compact_passive_labels_preserve_full_strategy_names(self):
+        for filename in ['strings.json', 'translations/en.json', 'translations/en-GB.json']:
+            attributes = json.loads((C / filename).read_text())['entity']['climate']['heating']['state_attributes']
+            labels = attributes['preset_mode']['state']
+            self.assertEqual(labels['passive'], 'Passive mode')
+            self.assertEqual(labels['temperature_limiter'], 'Limiter')
+            self.assertEqual(labels['modulating'], 'Modulation')
+            self.assertEqual(attributes['passive_control_type']['state']['temperature_limiter'], 'Temperature limiter')
+            self.assertEqual(attributes['passive_control_type']['state']['modulating'], 'Modulating')
 
 
 class HotWaterPresetActionsTest(unittest.IsolatedAsyncioTestCase):

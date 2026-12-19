@@ -476,7 +476,9 @@
               "away_boost": "Away boost",
               "away_override": "Away override",
               "override": "Override",
-              "passive": "Passive mode"
+              "passive": "Passive mode",
+              "modulating": "Modulation",
+              "temperature_limiter": "Limiter"
             }
           },
           "percentage_demand": {

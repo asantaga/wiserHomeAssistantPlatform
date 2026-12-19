@@ -52,6 +52,91 @@ const enabledState = () => ({entity_id: "climate.wiser", state: "auto", attribut
   preset_modes: ["advance_schedule", "boost_30m", "boost_1h", "boost_2h", "boost_3h"],
 }});
 
+async function setupPassiveSummary() {
+  const template = (strings, values) => Object.freeze({
+    _$litType$: 1, strings: Object.freeze(strings), values: Object.freeze(values),
+  });
+  class NativeSummary {
+    render() {
+      this.nativeTemplate = template(["<div>", "</div>"], [
+        template(["<span>", " - ", "</span>", ""], [
+          "Idle (Auto)",
+          template(["", ""], [this._formatters.formatEntityAttributeValue(this.stateObj, "preset_mode")]),
+          "19 °C–22 °C; currently 19.1 °C / 57%",
+        ]),
+      ]);
+      return this.nativeTemplate;
+    }
+  }
+  const registry = new Map([["ha-climate-state", NativeSummary]]);
+  const context = vm.createContext({
+    HTMLElement: class {}, window: {},
+    document: {querySelectorAll: () => []},
+    customElements: {
+      get: name => registry.get(name), define: (name, value) => registry.set(name, value),
+      whenDefined: name => registry.has(name) ? Promise.resolve() : new Promise(() => {}),
+    },
+  });
+  vm.runInContext(source + "globalThis.installSummary = installPassiveSummaryLabel;", context);
+  await context.installSummary();
+  const installedRender = NativeSummary.prototype.render;
+  await context.installSummary();
+  assert.equal(NativeSummary.prototype.render, installedRender);
+  const summary = new NativeSummary();
+  summary.stateObj = Object.freeze({...enabledState(), attributes: Object.freeze({
+    ...enabledState().attributes, preset_mode: "passive", is_passive: true,
+    passive_control_type: "temperature_limiter",
+  })});
+  summary.labels = {passive: "Passive mode", temperature_limiter: "Limiter", modulating: "Modulation"};
+  summary._formatters = Object.freeze({
+    formatEntityAttributeValue: (state, attribute, value = state.attributes[attribute]) => summary.labels[value] || value,
+  });
+  return summary;
+}
+
+test("native passive summary changes only display text and follows strategy and language changes", async () => {
+  const summary = await setupPassiveSummary();
+  const state = summary.stateObj;
+  const formatters = summary._formatters;
+  const label = rendered => rendered.values[0].values[1].values[0];
+  let rendered = summary.render();
+  assert.equal(label(rendered), "Limiter");
+  assert.equal(label(summary.nativeTemplate), "Passive mode");
+  assert.equal(rendered.values[0].values[0], "Idle (Auto)");
+  assert.equal(rendered.values[0].values[2], "19 °C–22 °C; currently 19.1 °C / 57%");
+  assert.equal(summary.stateObj, state);
+  assert.equal(summary._formatters, formatters);
+  assert.equal(state.attributes.preset_mode, "passive");
+  assert.equal(state.attributes.passive_control_type, "temperature_limiter");
+  assert.deepEqual(state.attributes.preset_modes, enabledState().attributes.preset_modes);
+
+  summary.stateObj = {...state, attributes: {...state.attributes, passive_control_type: "modulating"}};
+  assert.equal(label(summary.render()), "Modulation");
+  summary.labels = {passive: "Mode passif", temperature_limiter: "Limiteur", modulating: "Modulation"};
+  summary.stateObj = state;
+  assert.equal(label(summary.render()), "Limiteur");
+  assert.equal(label(summary.nativeTemplate), "Mode passif");
+});
+
+test("native summary leaves unrelated presets, disabled controls and missing strategy translations alone", async () => {
+  const summary = await setupPassiveSummary();
+  const state = summary.stateObj;
+  for (const patch of [
+    {custom_ui_more_info: undefined}, {is_passive: false}, {preset_mode: "boost"},
+    {passive_control_type: undefined}, {passive_control_type: "future_strategy"},
+  ]) {
+    summary.stateObj = {...state, attributes: {...state.attributes, ...patch}};
+    assert.equal(summary.render(), summary.nativeTemplate);
+  }
+  for (const value of ["unknown", "unavailable"]) {
+    summary.stateObj = {...state, state: value};
+    assert.equal(summary.render(), summary.nativeTemplate);
+  }
+  summary.stateObj = state;
+  summary.labels = {passive: "Passive mode"};
+  assert.equal(summary.render(), summary.nativeTemplate);
+});
+
 async function setupIcons() {
   class NativeFeature {
     constructor() {this._renderMenuIcon = value => ({nativeMenu: value});}
@@ -95,6 +180,89 @@ async function setupIcons() {
   await context.installPresetIcons();
   return {context, NativeFeature, MoreInfo: registry.get("wiser-climate-more-info")};
 }
+
+test("thermostat humidity uses its own room reading, updates in place and removes stale displays", () => {
+  class Element {
+    constructor(tagName) { this.tagName = tagName; this.attributes = {}; this.children = []; }
+    setAttribute(key, value) { this.attributes[key] = value; }
+    append(...children) { for (const child of children) { child.parent = this; this.children.push(child); } }
+    remove() { this.parent.children = this.parent.children.filter(child => child !== this); }
+    querySelector(selector) {
+      const match = element => selector.startsWith("[")
+        ? Object.hasOwn(element.attributes, selector.slice(1, -1))
+        : selector.startsWith("style[")
+          ? element.tagName === "style" && Object.hasOwn(element.attributes, selector.slice(6, -1))
+          : element.tagName === selector;
+      for (const child of this.children) {
+        if (match(child)) return child;
+        const nested = child.querySelector(selector);
+        if (nested) return nested;
+      }
+      return null;
+    }
+  }
+  const start = source.indexOf("const climateStateForCard =");
+  const end = source.indexOf("const nativeFeatureDisplays =", start);
+  const context = vm.createContext({
+    document: {createElement: tag => new Element(tag)},
+    wiserClimateControlsEnabled: state => state?.attributes?.custom_ui_more_info === "wiser-climate-more-info",
+  });
+  vm.runInContext(source.slice(start, end) + "globalThis.renderHumidity = renderThermostatHumidity;", context);
+  const root = new Element("shadow-root");
+  root.append(new Element("ha-card"));
+  const room = {...enabledState(), attributes: {...enabledState().attributes, current_humidity: 57}};
+  const card = {
+    _config: {entity: "climate.wiser"}, shadowRoot: root,
+    hass: {states: {"climate.wiser": room, "sensor.other_room_humidity": {state: "99"}}},
+    _formatters: {
+      formatEntityAttributeValue(state, attribute) {
+        assert.equal(state, room);
+        assert.equal(attribute, "current_humidity");
+        return `${state.attributes[attribute]} %`;
+      },
+      formatEntityAttributeName: () => "Humidité actuelle",
+    },
+  };
+  context.renderHumidity(card);
+  const reading = root.querySelector("[data-wiser-humidity]");
+  assert.equal(reading.querySelector("span").textContent, "57 %");
+  assert.equal(reading.attributes["aria-label"], "Humidité actuelle: 57 %");
+  assert.equal(reading.querySelector("ha-icon").attributes["aria-hidden"], "true");
+  for (const humidity of [0, 48.5, 100]) {
+    room.attributes.current_humidity = humidity;
+    context.renderHumidity(card);
+    assert.equal(root.querySelector("[data-wiser-humidity]"), reading);
+    assert.equal(reading.querySelector("span").textContent, `${humidity} %`);
+  }
+  for (const humidity of [null, undefined, NaN, Infinity, -1, 101, "unknown"]) {
+    room.attributes.current_humidity = humidity;
+    context.renderHumidity(card);
+    assert.equal(root.querySelector("[data-wiser-humidity]"), null);
+    assert.equal(root.querySelector("style[data-wiser-humidity-style]"), null);
+  }
+  room.attributes.current_humidity = 57;
+  for (const patch of [
+    {custom_ui_more_info: undefined}, {wiser_hot_water: true},
+  ]) {
+    const original = {...room.attributes};
+    context.renderHumidity(card);
+    Object.assign(room.attributes, patch);
+    context.renderHumidity(card);
+    assert.equal(root.querySelector("[data-wiser-humidity]"), null);
+    room.attributes = original;
+  }
+  for (const state of ["unknown", "unavailable"]) {
+    context.renderHumidity(card);
+    room.state = state;
+    context.renderHumidity(card);
+    assert.equal(root.querySelector("[data-wiser-humidity]"), null);
+    room.state = "auto";
+  }
+  context.renderHumidity(card);
+  card._config.entity = "climate.missing";
+  context.renderHumidity(card);
+  assert.equal(root.querySelector("[data-wiser-humidity]"), null);
+});
 
 test("thermostat card and More Info render the same idle demand labels", async () => {
   const { context } = await setupIcons();

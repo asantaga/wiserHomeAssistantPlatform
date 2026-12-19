@@ -476,7 +476,9 @@
               "away_boost": "Marche forcée en mode absence",
               "away_override": "Dérogation en mode absence",
               "override": "Dérogation",
-              "passive": "Mode passif"
+              "passive": "Mode passif",
+              "modulating": "Modulation",
+              "temperature_limiter": "Limiteur"
             }
           },
           "percentage_demand": {

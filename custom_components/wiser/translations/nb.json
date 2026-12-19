@@ -476,7 +476,9 @@
               "away_boost": "Boost i bortemodus",
               "away_override": "Overstyring i bortemodus",
               "override": "Overstyring",
-              "passive": "Passiv modus"
+              "passive": "Passiv modus",
+              "modulating": "Modulering",
+              "temperature_limiter": "Begrenser"
             }
           },
           "percentage_demand": {

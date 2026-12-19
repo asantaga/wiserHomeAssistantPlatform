@@ -476,7 +476,9 @@
               "away_boost": "Boost i fraværstilstand",
               "away_override": "Tilsidesættelse i fraværstilstand",
               "override": "Tilsidesættelse",
-              "passive": "Passiv tilstand"
+              "passive": "Passiv tilstand",
+              "modulating": "Modulering",
+              "temperature_limiter": "Begrænser"
             }
           },
           "percentage_demand": {
