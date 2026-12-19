@@ -181,6 +181,89 @@ async function setupIcons() {
   return {context, NativeFeature, MoreInfo: registry.get("wiser-climate-more-info")};
 }
 
+test("thermostat humidity uses its own room reading, updates in place and removes stale displays", () => {
+  class Element {
+    constructor(tagName) { this.tagName = tagName; this.attributes = {}; this.children = []; }
+    setAttribute(key, value) { this.attributes[key] = value; }
+    append(...children) { for (const child of children) { child.parent = this; this.children.push(child); } }
+    remove() { this.parent.children = this.parent.children.filter(child => child !== this); }
+    querySelector(selector) {
+      const match = element => selector.startsWith("[")
+        ? Object.hasOwn(element.attributes, selector.slice(1, -1))
+        : selector.startsWith("style[")
+          ? element.tagName === "style" && Object.hasOwn(element.attributes, selector.slice(6, -1))
+          : element.tagName === selector;
+      for (const child of this.children) {
+        if (match(child)) return child;
+        const nested = child.querySelector(selector);
+        if (nested) return nested;
+      }
+      return null;
+    }
+  }
+  const start = source.indexOf("const climateStateForCard =");
+  const end = source.indexOf("const nativeFeatureDisplays =", start);
+  const context = vm.createContext({
+    document: {createElement: tag => new Element(tag)},
+    wiserClimateControlsEnabled: state => state?.attributes?.custom_ui_more_info === "wiser-climate-more-info",
+  });
+  vm.runInContext(source.slice(start, end) + "globalThis.renderHumidity = renderThermostatHumidity;", context);
+  const root = new Element("shadow-root");
+  root.append(new Element("ha-card"));
+  const room = {...enabledState(), attributes: {...enabledState().attributes, current_humidity: 57}};
+  const card = {
+    _config: {entity: "climate.wiser"}, shadowRoot: root,
+    hass: {states: {"climate.wiser": room, "sensor.other_room_humidity": {state: "99"}}},
+    _formatters: {
+      formatEntityAttributeValue(state, attribute) {
+        assert.equal(state, room);
+        assert.equal(attribute, "current_humidity");
+        return `${state.attributes[attribute]} %`;
+      },
+      formatEntityAttributeName: () => "Humidité actuelle",
+    },
+  };
+  context.renderHumidity(card);
+  const reading = root.querySelector("[data-wiser-humidity]");
+  assert.equal(reading.querySelector("span").textContent, "57 %");
+  assert.equal(reading.attributes["aria-label"], "Humidité actuelle: 57 %");
+  assert.equal(reading.querySelector("ha-icon").attributes["aria-hidden"], "true");
+  for (const humidity of [0, 48.5, 100]) {
+    room.attributes.current_humidity = humidity;
+    context.renderHumidity(card);
+    assert.equal(root.querySelector("[data-wiser-humidity]"), reading);
+    assert.equal(reading.querySelector("span").textContent, `${humidity} %`);
+  }
+  for (const humidity of [null, undefined, NaN, Infinity, -1, 101, "unknown"]) {
+    room.attributes.current_humidity = humidity;
+    context.renderHumidity(card);
+    assert.equal(root.querySelector("[data-wiser-humidity]"), null);
+    assert.equal(root.querySelector("style[data-wiser-humidity-style]"), null);
+  }
+  room.attributes.current_humidity = 57;
+  for (const patch of [
+    {custom_ui_more_info: undefined}, {wiser_hot_water: true},
+  ]) {
+    const original = {...room.attributes};
+    context.renderHumidity(card);
+    Object.assign(room.attributes, patch);
+    context.renderHumidity(card);
+    assert.equal(root.querySelector("[data-wiser-humidity]"), null);
+    room.attributes = original;
+  }
+  for (const state of ["unknown", "unavailable"]) {
+    context.renderHumidity(card);
+    room.state = state;
+    context.renderHumidity(card);
+    assert.equal(root.querySelector("[data-wiser-humidity]"), null);
+    room.state = "auto";
+  }
+  context.renderHumidity(card);
+  card._config.entity = "climate.missing";
+  context.renderHumidity(card);
+  assert.equal(root.querySelector("[data-wiser-humidity]"), null);
+});
+
 test("thermostat card and More Info render the same idle demand labels", async () => {
   const { context } = await setupIcons();
   const room = enabledState();

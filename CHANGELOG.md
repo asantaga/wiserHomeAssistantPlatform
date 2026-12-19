@@ -6,6 +6,10 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ## Unreleased
 
+### Added
+
+- Show the room's current humidity in the top-left corner of native Thermostat cards when Wiser climate controls are enabled. Use Home Assistant's localized value formatting and hide the reading when humidity is unavailable.
+
 ### Changed
 
 - With Wiser climate controls enabled, show the active Passive Mode strategy as **Limiter** or **Modulation** in native climate summaries. This changes only the displayed label: `preset_mode` remains `passive`, preserving automations, and the strategy selector retains its full labels.

@@ -1,4 +1,4 @@
-/*! WISER-CARD-VERSION wiser-climate-controls 1.7.3-dev.6 */
+/*! WISER-CARD-VERSION wiser-climate-controls 1.7.3-dev.7 */
 
 // The structure and behaviour in this control deliberately follow Home
 // Assistant's native MoreInfoClimate and HaStateControlClimateTemperature:
@@ -841,6 +841,61 @@ const climateStateForCard = (element) =>
     ? element.hass?.states?.[element._config.entity]
     : undefined;
 
+const renderThermostatHumidity = (card) => {
+  const root = card.shadowRoot;
+  const container = root?.querySelector("ha-card");
+  const stateObj = climateStateForCard(card);
+  const humidity = stateObj?.attributes?.current_humidity;
+  const formatters = card._formatters ?? card.hass;
+  let reading = root?.querySelector("[data-wiser-humidity]");
+  let style = root?.querySelector("style[data-wiser-humidity-style]");
+  if (!container || !wiserClimateControlsEnabled(stateObj)
+    || stateObj.attributes.wiser_hot_water
+    || ["unknown", "unavailable"].includes(stateObj.state)
+    || typeof humidity !== "number" || !Number.isFinite(humidity)
+    || humidity < 0 || humidity > 100
+    || typeof formatters?.formatEntityAttributeValue !== "function") {
+    reading?.remove();
+    style?.remove();
+    return;
+  }
+  if (!style) {
+    style = document.createElement("style");
+    style.setAttribute("data-wiser-humidity-style", "");
+    style.textContent = `
+      [data-wiser-humidity] {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--secondary-text-color);
+        font-size: var(--ha-font-size-l, 18px);
+        line-height: 28px;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      [data-wiser-humidity] ha-icon { --mdc-icon-size: 24px; }
+      ha-card:has([data-wiser-humidity]) > .title { padding-inline: 100px; }
+    `;
+    root.append(style);
+  }
+  if (!reading) {
+    reading = document.createElement("div");
+    reading.setAttribute("data-wiser-humidity", "");
+    const icon = document.createElement("ha-icon");
+    icon.setAttribute("icon", "mdi:water-percent");
+    icon.setAttribute("aria-hidden", "true");
+    reading.append(icon, document.createElement("span"));
+    container.append(reading);
+  }
+  const value = formatters.formatEntityAttributeValue(stateObj, "current_humidity");
+  const label = formatters.formatEntityAttributeName?.(stateObj, "current_humidity");
+  reading.querySelector("span").textContent = value;
+  reading.setAttribute("aria-label", label ? `${label}: ${value}` : value);
+};
+
 const nativeFeatureDisplays = new WeakMap();
 
 const restoreNativeThermostatFeatures = (card) => {
@@ -1173,9 +1228,10 @@ const installThermostatCardEnhancements = async () => {
     const previousUpdated = prototype.updated;
     prototype.updated = function (...args) {
       const result = previousUpdated?.apply(this, args);
-      Promise.resolve(this.updateComplete).then(() =>
-        this.__wiserRenderInlineFeatures?.()
-      );
+      Promise.resolve(this.updateComplete).then(() => {
+        this.__wiserRenderInlineFeatures?.();
+        renderThermostatHumidity(this);
+      });
       return result;
     };
     prototype.__wiserInlineLayoutUpdateInstalled = true;
@@ -1210,7 +1266,10 @@ const installThermostatCardEnhancements = async () => {
 
   refreshExistingElements(
     NATIVE_THERMOSTAT_CARD,
-    renderInlineThermostatFeatures
+    element => {
+      renderInlineThermostatFeatures(element);
+      renderThermostatHumidity(element);
+    }
   );
 };
 
