@@ -4,6 +4,12 @@ All notable changes to the Wiser Home Assistant integration, newest release firs
 
 For releases before v3.3.5, see the [Full Change Log](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki/Full-Change-Log) on our wiki.
 
+## v4.2.0b6
+
+### Fixed
+
+- Reconnect to configured Wiser hubs when Zeroconf advertises a changed address or port, preserving credentials and options. [#664](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/664).
+
 ## v4.2.0b5
 
 ### Breaking changes

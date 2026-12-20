@@ -770,7 +770,8 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         flow = SimpleNamespace(
             hass=SimpleNamespace(
                 config_entries=SimpleNamespace(
-                    async_entries=lambda _domain: [entry]
+                    async_entries=lambda _domain: [entry],
+                    async_update_entry=Mock(),
                 )
             ),
             discovery_info={},
@@ -818,7 +819,8 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         flow = SimpleNamespace(
             hass=SimpleNamespace(
                 config_entries=SimpleNamespace(
-                    async_entries=lambda _domain: [entry]
+                    async_entries=lambda _domain: [entry],
+                    async_update_entry=Mock(),
                 )
             ),
             discovery_info={},
