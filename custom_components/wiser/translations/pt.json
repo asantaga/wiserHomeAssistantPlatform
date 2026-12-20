@@ -1391,6 +1391,81 @@
       }
     },
     "sensor": {
+      "hub_successful_internal_pings": {
+        "name": "Pings internos bem-sucedidos"
+      },
+      "hub_successful_external_pings": {
+        "name": "Pings externos bem-sucedidos"
+      },
+      "hub_successful_dns_checks": {
+        "name": "Consultas DNS bem-sucedidas"
+      },
+      "hub_tcp_segments_sent": {
+        "name": "Segmentos TCP enviados"
+      },
+      "hub_tcp_retransmissions": {
+        "name": "Retransmissões TCP"
+      },
+      "hub_wifi_reconnection_fixes": {
+        "name": "Correções de reconexão Wi-Fi"
+      },
+      "hub_network_stack_recoveries": {
+        "name": "Recuperações da pilha de rede"
+      },
+      "hub_wifi_ap_not_found": {
+        "name": "Ponto de acesso Wi-Fi não encontrado"
+      },
+      "hub_wifi_authentication_failures": {
+        "name": "Falhas de autenticação Wi-Fi"
+      },
+      "hub_wifi_association_failures": {
+        "name": "Falhas de associação Wi-Fi"
+      },
+      "hub_wifi_link_losses": {
+        "name": "Perdas de ligação Wi-Fi"
+      },
+      "hub_wifi_disconnections": {
+        "name": "Desligações Wi-Fi"
+      },
+      "hub_wifi_connections": {
+        "name": "Ligações Wi-Fi"
+      },
+      "hub_cloud_connection_drops": {
+        "name": "Interrupções da ligação à nuvem"
+      },
+      "hub_internal_ping_checks": {
+        "name": "Testes de ping interno"
+      },
+      "hub_external_ping_checks": {
+        "name": "Testes de ping externo"
+      },
+      "hub_dns_checks": {
+        "name": "Testes DNS"
+      },
+      "hub_internal_ping_failures": {
+        "name": "Falhas de ping interno"
+      },
+      "hub_external_ping_failures": {
+        "name": "Falhas de ping externo"
+      },
+      "hub_dns_test_failures": {
+        "name": "Falhas de resolução DNS"
+      },
+      "hub_tcp_stack_restarts": {
+        "name": "Reinícios da pilha TCP"
+      },
+      "hub_tcp_socket_timeouts": {
+        "name": "Tempos de espera excedidos em sockets TCP"
+      },
+      "hub_wifi_channel": {
+        "name": "Canal Wi-Fi"
+      },
+      "hub_uptime": {
+        "name": "Tempo de atividade do concentrador"
+      },
+      "hub_last_reset_reason": {
+        "name": "Motivo do último reinício do concentrador"
+      },
       "weather_temperature": {
         "name": "Temperatura meteorológica"
       },

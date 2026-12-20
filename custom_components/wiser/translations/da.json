@@ -1391,6 +1391,81 @@
       }
     },
     "sensor": {
+      "hub_successful_internal_pings": {
+        "name": "Vellykkede interne ping"
+      },
+      "hub_successful_external_pings": {
+        "name": "Vellykkede eksterne ping"
+      },
+      "hub_successful_dns_checks": {
+        "name": "Vellykkede DNS-opslag"
+      },
+      "hub_tcp_segments_sent": {
+        "name": "Sendte TCP-segmenter"
+      },
+      "hub_tcp_retransmissions": {
+        "name": "TCP-gentransmissioner"
+      },
+      "hub_wifi_reconnection_fixes": {
+        "name": "Rettelser af Wi-Fi-genoprettelse"
+      },
+      "hub_network_stack_recoveries": {
+        "name": "Gendannelser af netværksstakken"
+      },
+      "hub_wifi_ap_not_found": {
+        "name": "Wi-Fi-adgangspunkt ikke fundet"
+      },
+      "hub_wifi_authentication_failures": {
+        "name": "Wi-Fi-godkendelsesfejl"
+      },
+      "hub_wifi_association_failures": {
+        "name": "Wi-Fi-tilknytningsfejl"
+      },
+      "hub_wifi_link_losses": {
+        "name": "Tab af Wi-Fi-forbindelse"
+      },
+      "hub_wifi_disconnections": {
+        "name": "Wi-Fi-afbrydelser"
+      },
+      "hub_wifi_connections": {
+        "name": "Wi-Fi-forbindelser"
+      },
+      "hub_cloud_connection_drops": {
+        "name": "Afbrudte cloudforbindelser"
+      },
+      "hub_internal_ping_checks": {
+        "name": "Interne pingtest"
+      },
+      "hub_external_ping_checks": {
+        "name": "Eksterne pingtest"
+      },
+      "hub_dns_checks": {
+        "name": "DNS-test"
+      },
+      "hub_internal_ping_failures": {
+        "name": "Mislykkede interne ping"
+      },
+      "hub_external_ping_failures": {
+        "name": "Mislykkede eksterne ping"
+      },
+      "hub_dns_test_failures": {
+        "name": "Mislykkede DNS-opslag"
+      },
+      "hub_tcp_stack_restarts": {
+        "name": "Genstarter af TCP-stakken"
+      },
+      "hub_tcp_socket_timeouts": {
+        "name": "Timeout for TCP-sockets"
+      },
+      "hub_wifi_channel": {
+        "name": "Wi-Fi-kanal"
+      },
+      "hub_uptime": {
+        "name": "Hubbens driftstid"
+      },
+      "hub_last_reset_reason": {
+        "name": "Årsag til seneste nulstilling af hubben"
+      },
       "weather_temperature": {
         "name": "Vejrtemperatur"
       },
