@@ -1391,6 +1391,81 @@
       }
     },
     "sensor": {
+      "hub_successful_internal_pings": {
+        "name": "Vellykkede interne ping"
+      },
+      "hub_successful_external_pings": {
+        "name": "Vellykkede eksterne ping"
+      },
+      "hub_successful_dns_checks": {
+        "name": "Vellykkede DNS-oppslag"
+      },
+      "hub_tcp_segments_sent": {
+        "name": "Sendte TCP-segmenter"
+      },
+      "hub_tcp_retransmissions": {
+        "name": "TCP-retransmisjoner"
+      },
+      "hub_wifi_reconnection_fixes": {
+        "name": "Korrigeringer ved Wi-Fi-gjentilkobling"
+      },
+      "hub_network_stack_recoveries": {
+        "name": "Gjenopprettinger av nettverksstakken"
+      },
+      "hub_wifi_ap_not_found": {
+        "name": "Fant ikke Wi-Fi-tilgangspunkt"
+      },
+      "hub_wifi_authentication_failures": {
+        "name": "Wi-Fi-autentiseringsfeil"
+      },
+      "hub_wifi_association_failures": {
+        "name": "Wi-Fi-tilknytningsfeil"
+      },
+      "hub_wifi_link_losses": {
+        "name": "Tap av Wi-Fi-forbindelse"
+      },
+      "hub_wifi_disconnections": {
+        "name": "Wi-Fi-frakoblinger"
+      },
+      "hub_wifi_connections": {
+        "name": "Wi-Fi-tilkoblinger"
+      },
+      "hub_cloud_connection_drops": {
+        "name": "Brudd i skytilkoblingen"
+      },
+      "hub_internal_ping_checks": {
+        "name": "Interne pingtester"
+      },
+      "hub_external_ping_checks": {
+        "name": "Eksterne pingtester"
+      },
+      "hub_dns_checks": {
+        "name": "DNS-tester"
+      },
+      "hub_internal_ping_failures": {
+        "name": "Mislykkede interne ping"
+      },
+      "hub_external_ping_failures": {
+        "name": "Mislykkede eksterne ping"
+      },
+      "hub_dns_test_failures": {
+        "name": "Mislykkede DNS-oppslag"
+      },
+      "hub_tcp_stack_restarts": {
+        "name": "Omstarter av TCP-stakken"
+      },
+      "hub_tcp_socket_timeouts": {
+        "name": "Tidsavbrudd for TCP-sokler"
+      },
+      "hub_wifi_channel": {
+        "name": "Wi-Fi-kanal"
+      },
+      "hub_uptime": {
+        "name": "Hubens oppetid"
+      },
+      "hub_last_reset_reason": {
+        "name": "Årsak til siste tilbakestilling av huben"
+      },
       "weather_temperature": {
         "name": "Værtemperatur"
       },
