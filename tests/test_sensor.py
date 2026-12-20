@@ -2195,7 +2195,7 @@ class WiserHubDiagnosticSensorTest(unittest.TestCase):
                 "Station": {"Channel": 11, "SSID": "private"},
                 "TcpStats_SinceBoot": {"StackRespawns_Count": 3},
             },
-            "Status": {"uptime": 106205, "lastResetReason": "SOFT_RST"},
+            "Status": {"uptime": 106205, "freeHeap": 63240, "lastResetReason": "SOFT_RST"},
         }
         self.data = SimpleNamespace(
             hub_version=1,
@@ -2212,8 +2212,8 @@ class WiserHubDiagnosticSensorTest(unittest.TestCase):
 
     def test_registration(self) -> None:
         """Use opt-in, per-hub diagnostics and skip other generations."""
-        self.assertEqual(len(self.entities), 25)
-        self.assertEqual(len({e._sensor_type for e in self.entities.values()}), 25)
+        self.assertEqual(len(self.entities), 27)
+        self.assertEqual(len({e._sensor_type for e in self.entities.values()}), 27)
         for key, sensor in self.entities.items():
             self.assertEqual(sensor._attr_entity_category, "diagnostic")
             self.assertFalse(sensor._attr_entity_registry_enabled_default)
@@ -2280,6 +2280,7 @@ class WiserHubDiagnosticSensorTest(unittest.TestCase):
         self.assertNotIn("SSID", self.entities)
         self.assertEqual(self.entities["StackRespawns_Count"].native_value, 3)
         self.assertEqual(self.entities["lastResetReason"].native_value, "SOFT_RST")
+        self.assertEqual(self.entities["freeHeap"]._attr_native_unit_of_measurement, "B")
         self.assertEqual(self.entities["uptime"]._attr_native_unit_of_measurement, "s")
         for invalid in (0, 15, False, "11"):
             self.raw["Network"]["Station"]["Channel"] = invalid

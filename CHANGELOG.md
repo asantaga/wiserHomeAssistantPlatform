@@ -13,6 +13,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 ### Added
 
 - Add optional Gen 1 HeatHub sensors for network checks, Wi-Fi, TCP and restarts. See [#873](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/873).
+- Add optional Gen 1 HeatHub free-heap memory sensors. See [#873](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/873).
 - Add per-hub verified HTTPS under Connection Security. For a hub with a self-signed certificate, enter its trusted SHA-256 fingerprint.
 - Enable Wiser climate controls by default for hubs without a saved preference. Each hub can still turn them off under **UI options**.
 

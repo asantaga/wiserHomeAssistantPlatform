@@ -1406,6 +1406,12 @@
       "hub_tcp_retransmissions": {
         "name": "TCP-omsändningar"
       },
+      "hub_free_heap_memory": {
+        "name": "Ledigt heapminne"
+      },
+      "hub_lowest_free_heap_memory": {
+        "name": "Lägsta mängd ledigt heapminne"
+      },
       "hub_wifi_reconnection_fixes": {
         "name": "Korrigeringar vid återanslutning till Wi-Fi"
       },

@@ -1406,6 +1406,12 @@
       "hub_tcp_retransmissions": {
         "name": "TCP-hertransmissies"
       },
+      "hub_free_heap_memory": {
+        "name": "Vrij heapgeheugen"
+      },
+      "hub_lowest_free_heap_memory": {
+        "name": "Minimaal vrij heapgeheugen"
+      },
       "hub_wifi_reconnection_fixes": {
         "name": "Correcties bij wifi-herverbinding"
       },

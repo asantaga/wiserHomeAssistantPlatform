@@ -1406,6 +1406,12 @@
       "hub_tcp_retransmissions": {
         "name": "Retransmisiones TCP"
       },
+      "hub_free_heap_memory": {
+        "name": "Memoria dinámica libre"
+      },
+      "hub_lowest_free_heap_memory": {
+        "name": "Mínimo de memoria dinámica libre"
+      },
       "hub_wifi_reconnection_fixes": {
         "name": "Correcciones de reconexión Wi-Fi"
       },

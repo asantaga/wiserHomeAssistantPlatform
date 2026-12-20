@@ -28,6 +28,7 @@ from homeassistant.const import (
     STATE_ON,
     STATE_UNAVAILABLE,
     STATE_UNKNOWN,
+    UnitOfInformation,
     UnitOfTemperature,
     UnitOfTime,
     UnitOfElectricCurrent,
@@ -1145,6 +1146,12 @@ _HUB_DIAGNOSTICS = {
     "SegmentRetransmissions_Count": (
         "hub_tcp_retransmissions", (*_TCP_PATH, "SegmentRetransmissions_Count"),
     ),
+    "freeHeap": (
+        "hub_free_heap_memory", ("Status", "freeHeap"),
+    ),
+    "lowestFreeHeap": (
+        "hub_lowest_free_heap_memory", ("Status", "lowestFreeHeap"),
+    ),
     "ReconnectionFix_Count": (
         "hub_wifi_reconnection_fixes", (*_HEALTH_PATH, "ReconnectionFix_Count"),
     ),
@@ -1235,6 +1242,10 @@ class WiserHubDiagnosticSensor(WiserSensor):
         )
         if key.endswith("_Count"):
             self._attr_state_class = SensorStateClass.TOTAL_INCREASING
+        elif key in ("freeHeap", "lowestFreeHeap"):
+            self._attr_device_class = SensorDeviceClass.DATA_SIZE
+            self._attr_native_unit_of_measurement = UnitOfInformation.BYTES
+            self._attr_state_class = SensorStateClass.MEASUREMENT
         elif key == "uptime":
             self._attr_device_class = SensorDeviceClass.DURATION
             self._attr_native_unit_of_measurement = UnitOfTime.SECONDS
