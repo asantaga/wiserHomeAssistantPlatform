@@ -358,18 +358,8 @@ def _configured_hub_entry(
         if value
     }
 
+    legacy_entries = []
     for entry in hass.config_entries.async_entries(DOMAIN):
-        configured_addresses = {
-            str(value).casefold().rstrip(".")
-            for value in (
-                entry.data.get(CONF_HOST),
-                entry.data.get(CONF_HOSTNAME),
-            )
-            if value
-        }
-        if discovered_addresses & configured_addresses:
-            return entry
-
         configured_names = {
             entry.data.get(CONF_NAME),
             entry.title,
@@ -389,6 +379,26 @@ def _configured_hub_entry(
             suffix = discovered_name[len(configured_name) + 1 :]
             if discovered_folded.startswith(suffix_prefix) and suffix.isdigit():
                 return entry
+
+        # An address can be reassigned to another hub. Only use it as a
+        # fallback for legacy entries with no saved Wiser hub identity.
+        if not any(
+            str(name).casefold().startswith("wiserheat")
+            for name in filter(None, configured_names)
+        ):
+            legacy_entries.append(entry)
+
+    for entry in legacy_entries:
+        configured_addresses = {
+            str(value).casefold().rstrip(".")
+            for value in (
+                entry.data.get(CONF_HOST),
+                entry.data.get(CONF_HOSTNAME),
+            )
+            if value
+        }
+        if discovered_addresses & configured_addresses:
+            return entry
 
     return None
 
@@ -483,12 +493,24 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             await self.async_set_unique_id(
                 configured_entry.unique_id or get_unique_id(discovered_name)
             )
+            if (
+                configured_entry.data.get(CONF_HOST) != host
+                or configured_entry.data.get(CONF_PORT) != port
+            ):
+                # The entry update listener reloads changed connection data.
+                self.hass.config_entries.async_update_entry(
+                    configured_entry,
+                    data={**configured_entry.data, CONF_HOST: host, CONF_PORT: port},
+                )
             return self.async_abort(reason="already_configured")
 
         name = discovered_name
 
         await self.async_set_unique_id(get_unique_id(name))
-        self._abort_if_unique_id_configured()
+        self._abort_if_unique_id_configured(
+            updates={CONF_HOST: host, CONF_PORT: port},
+            reload_on_update=False,
+        )
 
         self.context.update({"title_placeholders": {"name": name}})
 
