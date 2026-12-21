@@ -50,7 +50,17 @@ def _load_sensor_module() -> ModuleType:
     _module("homeassistant.components")
 
     class SensorEntity:
-        pass
+        """Stub HA's unit conversion in SensorEntity.state."""
+
+        @property
+        def state(self):
+            value = self.native_value
+            native = getattr(self, "_attr_native_unit_of_measurement", None)
+            unit = getattr(
+                self, "_attr_suggested_unit_of_measurement", native
+            )
+            divisor = {("s", "h"): 3600, ("B", "KiB"): 1024}.get((native, unit))
+            return value / divisor if divisor and value is not None else value
 
     _module(
         "homeassistant.components.sensor",
@@ -2254,6 +2264,15 @@ class WiserHubDiagnosticSensorTest(unittest.TestCase):
         sensor._handle_coordinator_update()
         self.assertTrue(sensor.available)
         self.assertEqual(sensor.native_value, 4)
+
+    def test_uptime_state_converts_seconds_to_hours(self) -> None:
+        """Selecting hours must report 1 h for 3600 s, not 3600 h."""
+        sensor = self.entities["uptime"]
+        sensor._state = 3600
+        self.assertEqual(sensor.state, 3600)
+        sensor._attr_suggested_unit_of_measurement = "h"
+        self.assertEqual(sensor.state, 1)
+        self.assertEqual(sensor.native_value, 3600)
 
     def test_snapshot_and_unavailability(self) -> None:
         """Keep missing diagnostics unknown and propagate coordinator failure."""
