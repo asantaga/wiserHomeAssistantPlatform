@@ -63,6 +63,7 @@ from .const import (
     CONF_TEMPERATURE_INCREMENT,
     CONF_AUTOMATIONS_EXTERNAL_ROOM_CONTROL,
     CONF_CONTROL_STRATEGY,
+    CONF_DIAGNOSTIC_SENSORS,
     CONF_EQUIPMENT_SENSORS,
     CONF_EXTERNAL_ROOM_CONTROL_ASSIGNMENTS,
     CONF_EXTERNAL_TEMPERATURE_BOOST_DURATION,
@@ -663,6 +664,7 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
             CONF_EQUIPMENT_SENSORS, False
         ):
             menu_options.append("equipment_sensors")
+        menu_options.append("diagnostics")
         return self.async_show_menu(
             step_id="init",
             menu_options=menu_options,
@@ -1228,6 +1230,26 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
                         CONF_EQUIPMENT_SENSORS,
                         default=self.config_entry.options.get(
                             CONF_EQUIPMENT_SENSORS, False
+                        ),
+                    ): BooleanSelector(),
+                }
+            ),
+        )
+
+    async def async_step_diagnostics(self, user_input=None):
+        """Configure optional Gen 1 hub diagnostic sensors."""
+        if user_input is not None:
+            return self.async_create_entry(
+                data=self.config_entry.options | user_input
+            )
+        return self.async_show_form(
+            step_id="diagnostics",
+            data_schema=vol.Schema(
+                {
+                    vol.Optional(
+                        CONF_DIAGNOSTIC_SENSORS,
+                        default=self.config_entry.options.get(
+                            CONF_DIAGNOSTIC_SENSORS, False
                         ),
                     ): BooleanSelector(),
                 }

@@ -61,7 +61,8 @@
           "equipment_sensors": "Udstyrssensorer",
           "ui_options": "Brugerfladeindstillinger",
           "tariffs": "Tariffer",
-          "connection_security": "Forbindelsessikkerhed"
+          "connection_security": "Forbindelsessikkerhed",
+          "diagnostics": "Diagnostik"
         }
       },
       "external_room_control": {
@@ -330,6 +331,15 @@
         "data_description": {
           "require_https": "Start med HTTPS, og verificér hubbens certifikat.",
           "https_fingerprint": "For et selvsigneret hubcertifikat skal du indtaste dets betroede SHA-256-fingeraftryk. Hvis verificeret HTTPS er aktiveret, bruges systemets certifikatlager, når feltet er tomt."
+        }
+      },
+      "diagnostics": {
+        "title": "Diagnostik",
+        "data": {
+          "diagnostic_sensors": "Enable hub diagnostic sensors"
+        },
+        "data_description": {
+          "diagnostic_sensors": "Expose optional first-generation HeatHub network, Wi-Fi, TCP and restart diagnostic sensors. Enable when troubleshooting hub connectivity."
         }
       }
     },

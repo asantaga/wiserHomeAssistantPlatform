@@ -136,6 +136,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             ),
             "CONF_TEMPERATURE_INCREMENT": "temperature_increment",
             "CONF_LEGACY_NAMING": "legacy_naming",
+            "CONF_DIAGNOSTIC_SENSORS": "diagnostic_sensors",
             "CONF_EQUIPMENT_SENSORS": "equipment_sensors",
             "CONF_SCHEDULE_SETPOINT_ROOMS": "schedule_setpoint_rooms",
             "CONF_OPENTHERM_EVER_CONNECTED": "opentherm_ever_connected",
