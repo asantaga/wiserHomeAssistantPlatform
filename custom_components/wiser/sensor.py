@@ -1244,6 +1244,11 @@ def _hub_diagnostic_sensors(data, enabled=False) -> list[WiserHubDiagnosticSenso
 class WiserHubDiagnosticSensor(WiserSensor):
     """Read one diagnostic from the existing coordinator snapshot."""
 
+    # Use SensorEntity.state so Home Assistant converts the native value
+    # (e.g. uptime seconds) to the user's chosen unit, instead of
+    # WiserSensor.state returning the raw value.
+    state = SensorEntity.state
+
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_entity_registry_enabled_default = False
 
