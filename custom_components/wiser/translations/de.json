@@ -61,7 +61,8 @@
           "equipment_sensors": "Gerätesensoren",
           "ui_options": "UI-Optionen",
           "tariffs": "Tarife",
-          "connection_security": "Verbindungssicherheit"
+          "connection_security": "Verbindungssicherheit",
+          "diagnostics": "Diagnose"
         }
       },
       "external_room_control": {
@@ -330,6 +331,15 @@
         "data_description": {
           "require_https": "Die Verbindung über HTTPS herstellen und das Hub-Zertifikat überprüfen.",
           "https_fingerprint": "Gib bei einem selbstsignierten Hub-Zertifikat dessen vertrauenswürdigen SHA-256-Fingerabdruck ein. Bleibt das Feld bei aktiviertem verifiziertem HTTPS leer, wird der System-Vertrauensspeicher verwendet."
+        }
+      },
+      "diagnostics": {
+        "title": "Diagnose",
+        "data": {
+          "diagnostic_sensors": "Enable hub diagnostic sensors"
+        },
+        "data_description": {
+          "diagnostic_sensors": "Expose optional first-generation HeatHub network, Wi-Fi, TCP and restart diagnostic sensors. Enable when troubleshooting hub connectivity."
         }
       }
     },
@@ -1479,6 +1489,81 @@
       }
     },
     "sensor": {
+      "hub_successful_internal_pings": {
+        "name": "Erfolgreiche interne Pings"
+      },
+      "hub_successful_external_pings": {
+        "name": "Erfolgreiche externe Pings"
+      },
+      "hub_successful_dns_checks": {
+        "name": "Erfolgreiche DNS-Abfragen"
+      },
+      "hub_tcp_segments_sent": {
+        "name": "Gesendete TCP-Segmente"
+      },
+      "hub_tcp_retransmissions": {
+        "name": "TCP-Neuübertragungen"
+      },
+      "hub_wifi_reconnection_fixes": {
+        "name": "Korrekturen beim WLAN-Wiederverbinden"
+      },
+      "hub_network_stack_recoveries": {
+        "name": "Wiederherstellungen des Netzwerkstapels"
+      },
+      "hub_wifi_ap_not_found": {
+        "name": "WLAN-Zugangspunkt nicht gefunden"
+      },
+      "hub_wifi_authentication_failures": {
+        "name": "WLAN-Authentifizierungsfehler"
+      },
+      "hub_wifi_association_failures": {
+        "name": "WLAN-Assoziierungsfehler"
+      },
+      "hub_wifi_link_losses": {
+        "name": "WLAN-Verbindungsverluste"
+      },
+      "hub_wifi_disconnections": {
+        "name": "WLAN-Trennungen"
+      },
+      "hub_wifi_connections": {
+        "name": "WLAN-Verbindungen"
+      },
+      "hub_cloud_connection_drops": {
+        "name": "Verbindungsabbrüche zur Cloud"
+      },
+      "hub_internal_ping_checks": {
+        "name": "Interne Ping-Tests"
+      },
+      "hub_external_ping_checks": {
+        "name": "Externe Ping-Tests"
+      },
+      "hub_dns_checks": {
+        "name": "DNS-Tests"
+      },
+      "hub_internal_ping_failures": {
+        "name": "Fehlgeschlagene interne Pings"
+      },
+      "hub_external_ping_failures": {
+        "name": "Fehlgeschlagene externe Pings"
+      },
+      "hub_dns_test_failures": {
+        "name": "Fehlgeschlagene DNS-Abfragen"
+      },
+      "hub_tcp_stack_restarts": {
+        "name": "Neustarts des TCP-Stacks"
+      },
+      "hub_tcp_socket_timeouts": {
+        "name": "TCP-Socket-Zeitüberschreitungen"
+      },
+      "hub_wifi_channel": {
+        "name": "WLAN-Kanal"
+      },
+      "hub_uptime": {
+        "name": "Betriebszeit des Hubs"
+      },
+      "hub_last_reset_reason": {
+        "name": "Grund für den letzten Hub-Reset"
+      },
       "weather_temperature": {
         "name": "Wettertemperatur"
       },

@@ -40,6 +40,7 @@ from homeassistant.const import (
     UnitOfVolumeFlowRate,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from aioWiserHeatAPI.wiserhub import TEMP_MINIMUM, TEMP_OFF
@@ -51,6 +52,7 @@ from .circuit_state import (
     hot_water_output_state,
 )
 from .const import (
+    CONF_DIAGNOSTIC_SENSORS,
     CONF_EQUIPMENT_SENSORS,
     CONF_OPENTHERM_SENSORS,
     DATA,
@@ -235,6 +237,13 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     # Add hub wifi signal sensor
     wiser_sensors.append(WiserDeviceSignalSensor(data, 0, "Controller"))
     wiser_sensors.append(WiserHubWifiSignalSensor(data))
+    diagnostic_sensors_enabled = config_entry.options.get(
+        CONF_DIAGNOSTIC_SENSORS, False
+    )
+    _sync_diagnostic_entity_registry(hass, config_entry, diagnostic_sensors_enabled)
+    wiser_sensors.extend(
+        _hub_diagnostic_sensors(data, diagnostic_sensors_enabled)
+    )
     if data.wiserhub.devices:
         # Multi-gang dimmers (2GANG/DIMMER/2) expose one _WiserLight per channel
         # but share a single physical device id. Signal strength is a property of
@@ -1116,6 +1125,175 @@ class WiserDeviceSignalSensor(WiserSensor):
             )
 
         return normalize_wiser_attributes(attrs)
+
+
+# Read only these fields. Network also contains sensitive station metadata.
+# On Gen 1 firmware 3.18.3, each plain check count records successes.
+# Its failure count advances independently. Sum them within one sample.
+_HUB_FAILURE_KEYS = {
+    "InternalPing_Count": "InternalPingFailed_Count",
+    "ExternalPing_Count": "ExternalPingFailed_Count",
+    "DnsResolutionTest_Count": "DnsResolutionTestFailed_Count",
+}
+_HEALTH_PATH = ("Network", "HealthCheckStats")
+_TCP_PATH = ("Network", "TcpStats_SinceBoot")
+_HUB_DIAGNOSTICS = {
+    "InternalPingSuccess_Count": (
+        "hub_successful_internal_pings", (*_HEALTH_PATH, "InternalPing_Count"),
+    ),
+    "ExternalPingSuccess_Count": (
+        "hub_successful_external_pings", (*_HEALTH_PATH, "ExternalPing_Count"),
+    ),
+    "DnsResolutionTestSuccess_Count": (
+        "hub_successful_dns_checks", (*_HEALTH_PATH, "DnsResolutionTest_Count"),
+    ),
+    "SegmentsSent_Count": (
+        "hub_tcp_segments_sent", (*_TCP_PATH, "SegmentsSent_Count"),
+    ),
+    "SegmentRetransmissions_Count": (
+        "hub_tcp_retransmissions", (*_TCP_PATH, "SegmentRetransmissions_Count"),
+    ),
+    "ReconnectionFix_Count": (
+        "hub_wifi_reconnection_fixes", (*_HEALTH_PATH, "ReconnectionFix_Count"),
+    ),
+    "HealthCheckStackRecovery_Count": (
+        "hub_network_stack_recoveries", (*_HEALTH_PATH, "HealthCheckStackRecovery_Count"),
+    ),
+    "WifiStateApNotFound_Count": (
+        "hub_wifi_ap_not_found", (*_HEALTH_PATH, "WifiStateApNotFound_Count"),
+    ),
+    "WifiStateAuthFail_Count": (
+        "hub_wifi_authentication_failures", (*_HEALTH_PATH, "WifiStateAuthFail_Count"),
+    ),
+    "WifiStateAssocFail_Count": (
+        "hub_wifi_association_failures", (*_HEALTH_PATH, "WifiStateAssocFail_Count"),
+    ),
+    "WifiStateLinkLoss_Count": (
+        "hub_wifi_link_losses", (*_HEALTH_PATH, "WifiStateLinkLoss_Count"),
+    ),
+    "StationTransitionToDisconnected_Count": (
+        "hub_wifi_disconnections", (*_HEALTH_PATH, "StationTransitionToDisconnected_Count"),
+    ),
+    "StationTransitionToConnected_Count": (
+        "hub_wifi_connections", (*_HEALTH_PATH, "StationTransitionToConnected_Count"),
+    ),
+    "CloudConnectionDrop_Count": (
+        "hub_cloud_connection_drops", (*_HEALTH_PATH, "CloudConnectionDrop_Count"),
+    ),
+    "InternalPing_Count": (
+        "hub_internal_ping_checks", (*_HEALTH_PATH, "InternalPing_Count"),
+    ),
+    "ExternalPing_Count": (
+        "hub_external_ping_checks", (*_HEALTH_PATH, "ExternalPing_Count"),
+    ),
+    "DnsResolutionTest_Count": (
+        "hub_dns_checks", (*_HEALTH_PATH, "DnsResolutionTest_Count"),
+    ),
+    "InternalPingFailed_Count": (
+        "hub_internal_ping_failures", (*_HEALTH_PATH, "InternalPingFailed_Count"),
+    ),
+    "ExternalPingFailed_Count": (
+        "hub_external_ping_failures", (*_HEALTH_PATH, "ExternalPingFailed_Count"),
+    ),
+    "DnsResolutionTestFailed_Count": (
+        "hub_dns_test_failures", (*_HEALTH_PATH, "DnsResolutionTestFailed_Count"),
+    ),
+    "StackRespawns_Count": (
+        "hub_tcp_stack_restarts", (*_TCP_PATH, "StackRespawns_Count"),
+    ),
+    "SocketTimeouts_Count": (
+        "hub_tcp_socket_timeouts", (*_TCP_PATH, "SocketTimeouts_Count"),
+    ),
+    "Channel": (
+        "hub_wifi_channel", ("Network", "Station", "Channel"),
+    ),
+    "uptime": (
+        "hub_uptime", ("Status", "uptime"),
+    ),
+    "lastResetReason": (
+        "hub_last_reset_reason", ("Status", "lastResetReason"),
+    ),
+}
+
+
+def _sync_diagnostic_entity_registry(hass, config_entry, enabled):
+    """Bulk enable/disable hub diagnostic entities to match the option."""
+    registry = er.async_get(hass)
+    for entry in er.async_entries_for_config_entry(registry, config_entry.entry_id):
+        if entry.domain != "sensor" or "hub_diagnostic_" not in entry.unique_id:
+            continue
+        if enabled and entry.disabled_by == er.RegistryEntryDisabler.INTEGRATION:
+            registry.async_update_entity(entry.entity_id, disabled_by=None)
+        elif not enabled and entry.disabled_by is None:
+            registry.async_update_entity(
+                entry.entity_id,
+                disabled_by=er.RegistryEntryDisabler.INTEGRATION,
+            )
+
+
+def _hub_diagnostic_sensors(data, enabled=False) -> list[WiserHubDiagnosticSensor]:
+    """Register optional network diagnostics only for first-generation hubs."""
+    if getattr(data, "hub_version", None) != 1:
+        return []
+    return [
+        WiserHubDiagnosticSensor(data, key, enabled=enabled)
+        for key in _HUB_DIAGNOSTICS
+    ]
+
+
+class WiserHubDiagnosticSensor(WiserSensor):
+    """Read one diagnostic from the existing coordinator snapshot."""
+
+    # Use SensorEntity.state so Home Assistant converts the native value
+    # (e.g. uptime seconds) to the user's chosen unit, instead of
+    # WiserSensor.state returning the raw value.
+    state = SensorEntity.state
+
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_entity_registry_enabled_default = False
+
+    def __init__(self, data, key: str, enabled: bool = False) -> None:
+        """Keep the existing per-hub unique ID independent of translated names."""
+        self._attr_entity_registry_enabled_default = enabled
+        self._key = key
+        name, self._path = _HUB_DIAGNOSTICS[key]
+        super().__init__(
+            data, sensor_type=f"hub_diagnostic_{key}", translation_key=name
+        )
+        if key.endswith("_Count"):
+            self._attr_state_class = SensorStateClass.TOTAL_INCREASING
+        elif key == "uptime":
+            self._attr_device_class = SensorDeviceClass.DURATION
+            self._attr_native_unit_of_measurement = UnitOfTime.SECONDS
+            self._attr_state_class = SensorStateClass.MEASUREMENT
+        self._state = self._read_field()
+
+    def _read_field(self) -> int | str | None:
+        """Preserve zero and distinguish missing fields from failed checks."""
+        parent = getattr(self._data.wiserhub, "raw_hub_data", None)
+        for part in self._path[:-1]:
+            if not isinstance(parent, dict):
+                return None
+            parent = parent.get(part)
+        if not isinstance(parent, dict):
+            return None
+        value = parent.get(self._path[-1])
+        if self._key == "lastResetReason":
+            return value if isinstance(value, str) and 0 < len(value) < 128 else None
+        if type(value) is not int or value < 0:
+            return None
+        if self._key in _HUB_FAILURE_KEYS:
+            failed = parent.get(_HUB_FAILURE_KEYS[self._key])
+            return value + failed if type(failed) is int and failed >= 0 else None
+        if self._key == "Channel" and not 1 <= value <= 14:
+            return None
+        return value
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Read the latest sample before publishing the new state."""
+        self._state = self._read_field()
+        self.async_write_ha_state()
 
 
 class WiserHubWifiSignalSensor(WiserSensor):

@@ -61,7 +61,8 @@
           "equipment_sensors": "Apparatuursensoren",
           "ui_options": "Opties voor de gebruikersinterface",
           "tariffs": "Tarieven",
-          "connection_security": "Verbindingsbeveiliging"
+          "connection_security": "Verbindingsbeveiliging",
+          "diagnostics": "Diagnostiek"
         }
       },
       "external_room_control": {
@@ -330,6 +331,15 @@
         "data_description": {
           "require_https": "Start de verbinding met HTTPS en verifieer het certificaat van de hub.",
           "https_fingerprint": "Voer voor een zelfondertekend certificaat de vertrouwde SHA-256-vingerafdruk van de hub in. Als geverifieerde HTTPS is ingeschakeld en dit veld leeg is, wordt de vertrouwensopslag van het systeem gebruikt."
+        }
+      },
+      "diagnostics": {
+        "title": "Diagnostiek",
+        "data": {
+          "diagnostic_sensors": "Enable hub diagnostic sensors"
+        },
+        "data_description": {
+          "diagnostic_sensors": "Expose optional first-generation HeatHub network, Wi-Fi, TCP and restart diagnostic sensors. Enable when troubleshooting hub connectivity."
         }
       }
     },
@@ -1391,6 +1401,81 @@
       }
     },
     "sensor": {
+      "hub_successful_internal_pings": {
+        "name": "Geslaagde interne pings"
+      },
+      "hub_successful_external_pings": {
+        "name": "Geslaagde externe pings"
+      },
+      "hub_successful_dns_checks": {
+        "name": "Geslaagde DNS-controles"
+      },
+      "hub_tcp_segments_sent": {
+        "name": "Verzonden TCP-segmenten"
+      },
+      "hub_tcp_retransmissions": {
+        "name": "TCP-hertransmissies"
+      },
+      "hub_wifi_reconnection_fixes": {
+        "name": "Correcties bij wifi-herverbinding"
+      },
+      "hub_network_stack_recoveries": {
+        "name": "Herstelacties van de netwerkstack"
+      },
+      "hub_wifi_ap_not_found": {
+        "name": "Wifi-toegangspunt niet gevonden"
+      },
+      "hub_wifi_authentication_failures": {
+        "name": "Wifi-authenticatiefouten"
+      },
+      "hub_wifi_association_failures": {
+        "name": "Wifi-associatiefouten"
+      },
+      "hub_wifi_link_losses": {
+        "name": "Verbroken wifi-verbindingen"
+      },
+      "hub_wifi_disconnections": {
+        "name": "Wifi-afmeldingen"
+      },
+      "hub_wifi_connections": {
+        "name": "Wifi-verbindingen"
+      },
+      "hub_cloud_connection_drops": {
+        "name": "Verbroken cloudverbindingen"
+      },
+      "hub_internal_ping_checks": {
+        "name": "Interne pingtests"
+      },
+      "hub_external_ping_checks": {
+        "name": "Externe pingtests"
+      },
+      "hub_dns_checks": {
+        "name": "DNS-controles"
+      },
+      "hub_internal_ping_failures": {
+        "name": "Mislukte interne pings"
+      },
+      "hub_external_ping_failures": {
+        "name": "Mislukte externe pings"
+      },
+      "hub_dns_test_failures": {
+        "name": "Mislukte DNS-controles"
+      },
+      "hub_tcp_stack_restarts": {
+        "name": "Herstarts van de TCP-stack"
+      },
+      "hub_tcp_socket_timeouts": {
+        "name": "Time-outs van TCP-sockets"
+      },
+      "hub_wifi_channel": {
+        "name": "Wifi-kanaal"
+      },
+      "hub_uptime": {
+        "name": "Bedrijfstijd van hub"
+      },
+      "hub_last_reset_reason": {
+        "name": "Reden voor laatste reset van hub"
+      },
       "weather_temperature": {
         "name": "Weertemperatuur"
       },

@@ -61,7 +61,8 @@
           "opentherm": "OpenTherm",
           "equipment_sensors": "Equipment sensors",
           "ui_options": "UI options",
-          "tariffs": "Tariffs"
+          "tariffs": "Tariffs",
+          "diagnostics": "Diagnostics"
         }
       },
       "external_room_control": {
@@ -330,6 +331,15 @@
         },
         "data_description": {
           "tariff_currency": "Leave blank to use Home Assistant’s currency. Otherwise enter the hub’s three-letter currency code (e.g. EUR or GBP). Changes labels only, not prices."
+        }
+      },
+      "diagnostics": {
+        "title": "Diagnostics",
+        "data": {
+          "diagnostic_sensors": "Enable hub diagnostic sensors"
+        },
+        "data_description": {
+          "diagnostic_sensors": "Expose optional first-generation HeatHub network, Wi-Fi, TCP and restart diagnostic sensors. Enable when troubleshooting hub connectivity."
         }
       }
     },
@@ -1479,6 +1489,81 @@
       }
     },
     "sensor": {
+      "hub_successful_internal_pings": {
+        "name": "Successful internal pings"
+      },
+      "hub_successful_external_pings": {
+        "name": "Successful external pings"
+      },
+      "hub_successful_dns_checks": {
+        "name": "Successful DNS checks"
+      },
+      "hub_tcp_segments_sent": {
+        "name": "TCP segments sent"
+      },
+      "hub_tcp_retransmissions": {
+        "name": "TCP retransmissions"
+      },
+      "hub_wifi_reconnection_fixes": {
+        "name": "Wi-Fi reconnection fixes"
+      },
+      "hub_network_stack_recoveries": {
+        "name": "Network stack recoveries"
+      },
+      "hub_wifi_ap_not_found": {
+        "name": "Wi-Fi AP not found"
+      },
+      "hub_wifi_authentication_failures": {
+        "name": "Wi-Fi authentication failures"
+      },
+      "hub_wifi_association_failures": {
+        "name": "Wi-Fi association failures"
+      },
+      "hub_wifi_link_losses": {
+        "name": "Wi-Fi link losses"
+      },
+      "hub_wifi_disconnections": {
+        "name": "Wi-Fi disconnections"
+      },
+      "hub_wifi_connections": {
+        "name": "Wi-Fi connections"
+      },
+      "hub_cloud_connection_drops": {
+        "name": "Cloud connection drops"
+      },
+      "hub_internal_ping_checks": {
+        "name": "Internal ping checks"
+      },
+      "hub_external_ping_checks": {
+        "name": "External ping checks"
+      },
+      "hub_dns_checks": {
+        "name": "DNS checks"
+      },
+      "hub_internal_ping_failures": {
+        "name": "Internal ping failures"
+      },
+      "hub_external_ping_failures": {
+        "name": "External ping failures"
+      },
+      "hub_dns_test_failures": {
+        "name": "DNS test failures"
+      },
+      "hub_tcp_stack_restarts": {
+        "name": "TCP stack restarts"
+      },
+      "hub_tcp_socket_timeouts": {
+        "name": "TCP socket timeouts"
+      },
+      "hub_wifi_channel": {
+        "name": "Wi-Fi channel"
+      },
+      "hub_uptime": {
+        "name": "Hub uptime"
+      },
+      "hub_last_reset_reason": {
+        "name": "Hub last reset reason"
+      },
       "weather_temperature": {
         "name": "Weather Temperature"
       },

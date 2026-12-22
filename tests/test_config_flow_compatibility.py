@@ -207,6 +207,7 @@ class ConnectionSecurityTest(unittest.IsolatedAsyncioTestCase):
             "HUB_GEN2_MIN_HTTPS_VERSION": SimpleNamespace(version="4.42.22"),
             "DOMAIN": "wiser",
             "DATA": "data",
+            "CONF_DIAGNOSTIC_SENSORS": "diagnostic_sensors",
             "CONF_EQUIPMENT_SENSORS": "equipment_sensors",
             "CONF_REQUIRE_HTTPS": "require_https",
             "CONF_HTTPS_FINGERPRINT": "https_fingerprint",
