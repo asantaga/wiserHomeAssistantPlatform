@@ -1391,6 +1391,87 @@
       }
     },
     "sensor": {
+      "hub_successful_internal_pings": {
+        "name": "Onnistuneet sisäiset pingit"
+      },
+      "hub_successful_external_pings": {
+        "name": "Onnistuneet ulkoiset pingit"
+      },
+      "hub_successful_dns_checks": {
+        "name": "Onnistuneet DNS-kyselyt"
+      },
+      "hub_tcp_segments_sent": {
+        "name": "Lähetetyt TCP-segmentit"
+      },
+      "hub_tcp_retransmissions": {
+        "name": "TCP-uudelleenlähetykset"
+      },
+      "hub_free_heap_memory": {
+        "name": "Vapaa kekomuisti"
+      },
+      "hub_lowest_free_heap_memory": {
+        "name": "Pienin vapaan kekomuistin määrä"
+      },
+      "hub_wifi_reconnection_fixes": {
+        "name": "Wi-Fi-yhteyden palautuskorjaukset"
+      },
+      "hub_network_stack_recoveries": {
+        "name": "Verkkopinon palautukset"
+      },
+      "hub_wifi_ap_not_found": {
+        "name": "Wi-Fi-tukiasemaa ei löytynyt"
+      },
+      "hub_wifi_authentication_failures": {
+        "name": "Wi-Fi-todennusvirheet"
+      },
+      "hub_wifi_association_failures": {
+        "name": "Wi-Fi-liittymisvirheet"
+      },
+      "hub_wifi_link_losses": {
+        "name": "Wi-Fi-linkin menetykset"
+      },
+      "hub_wifi_disconnections": {
+        "name": "Wi-Fi-yhteyden katkaisut"
+      },
+      "hub_wifi_connections": {
+        "name": "Wi-Fi-yhteydet"
+      },
+      "hub_cloud_connection_drops": {
+        "name": "Pilviyhteyden katkokset"
+      },
+      "hub_internal_ping_checks": {
+        "name": "Sisäiset ping-testit"
+      },
+      "hub_external_ping_checks": {
+        "name": "Ulkoiset ping-testit"
+      },
+      "hub_dns_checks": {
+        "name": "DNS-testit"
+      },
+      "hub_internal_ping_failures": {
+        "name": "Epäonnistuneet sisäiset pingit"
+      },
+      "hub_external_ping_failures": {
+        "name": "Epäonnistuneet ulkoiset pingit"
+      },
+      "hub_dns_test_failures": {
+        "name": "Epäonnistuneet DNS-kyselyt"
+      },
+      "hub_tcp_stack_restarts": {
+        "name": "TCP-pinon uudelleenkäynnistykset"
+      },
+      "hub_tcp_socket_timeouts": {
+        "name": "TCP-vastakkeiden aikakatkaisut"
+      },
+      "hub_wifi_channel": {
+        "name": "Wi-Fi-kanava"
+      },
+      "hub_uptime": {
+        "name": "Keskittimen käyttöaika"
+      },
+      "hub_last_reset_reason": {
+        "name": "Keskittimen viimeisimmän nollauksen syy"
+      },
       "weather_temperature": {
         "name": "Sään lämpötila"
       },

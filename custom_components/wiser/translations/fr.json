@@ -1479,6 +1479,87 @@
       }
     },
     "sensor": {
+      "hub_successful_internal_pings": {
+        "name": "Pings internes réussis"
+      },
+      "hub_successful_external_pings": {
+        "name": "Pings externes réussis"
+      },
+      "hub_successful_dns_checks": {
+        "name": "Résolutions DNS réussies"
+      },
+      "hub_tcp_segments_sent": {
+        "name": "Segments TCP envoyés"
+      },
+      "hub_tcp_retransmissions": {
+        "name": "Retransmissions TCP"
+      },
+      "hub_free_heap_memory": {
+        "name": "Mémoire libre du tas"
+      },
+      "hub_lowest_free_heap_memory": {
+        "name": "Minimum de mémoire libre du tas"
+      },
+      "hub_wifi_reconnection_fixes": {
+        "name": "Corrections de reconnexion Wi-Fi"
+      },
+      "hub_network_stack_recoveries": {
+        "name": "Récupérations de la pile réseau"
+      },
+      "hub_wifi_ap_not_found": {
+        "name": "Point d’accès Wi-Fi introuvable"
+      },
+      "hub_wifi_authentication_failures": {
+        "name": "Échecs d’authentification Wi-Fi"
+      },
+      "hub_wifi_association_failures": {
+        "name": "Échecs d’association Wi-Fi"
+      },
+      "hub_wifi_link_losses": {
+        "name": "Pertes de liaison Wi-Fi"
+      },
+      "hub_wifi_disconnections": {
+        "name": "Déconnexions Wi-Fi"
+      },
+      "hub_wifi_connections": {
+        "name": "Connexions Wi-Fi"
+      },
+      "hub_cloud_connection_drops": {
+        "name": "Pertes de connexion au cloud"
+      },
+      "hub_internal_ping_checks": {
+        "name": "Tests de ping interne"
+      },
+      "hub_external_ping_checks": {
+        "name": "Tests de ping externe"
+      },
+      "hub_dns_checks": {
+        "name": "Tests DNS"
+      },
+      "hub_internal_ping_failures": {
+        "name": "Échecs de ping interne"
+      },
+      "hub_external_ping_failures": {
+        "name": "Échecs de ping externe"
+      },
+      "hub_dns_test_failures": {
+        "name": "Échecs de résolution DNS"
+      },
+      "hub_tcp_stack_restarts": {
+        "name": "Redémarrages de la pile TCP"
+      },
+      "hub_tcp_socket_timeouts": {
+        "name": "Délais d’attente de socket TCP dépassés"
+      },
+      "hub_wifi_channel": {
+        "name": "Canal Wi-Fi"
+      },
+      "hub_uptime": {
+        "name": "Durée de fonctionnement du hub"
+      },
+      "hub_last_reset_reason": {
+        "name": "Cause de la dernière réinitialisation du hub"
+      },
       "weather_temperature": {
         "name": "Température météo"
       },

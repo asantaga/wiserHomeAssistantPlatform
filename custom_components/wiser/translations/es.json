@@ -1391,6 +1391,87 @@
       }
     },
     "sensor": {
+      "hub_successful_internal_pings": {
+        "name": "Pings internos correctos"
+      },
+      "hub_successful_external_pings": {
+        "name": "Pings externos correctos"
+      },
+      "hub_successful_dns_checks": {
+        "name": "Consultas DNS correctas"
+      },
+      "hub_tcp_segments_sent": {
+        "name": "Segmentos TCP enviados"
+      },
+      "hub_tcp_retransmissions": {
+        "name": "Retransmisiones TCP"
+      },
+      "hub_free_heap_memory": {
+        "name": "Memoria dinámica libre"
+      },
+      "hub_lowest_free_heap_memory": {
+        "name": "Mínimo de memoria dinámica libre"
+      },
+      "hub_wifi_reconnection_fixes": {
+        "name": "Correcciones de reconexión Wi-Fi"
+      },
+      "hub_network_stack_recoveries": {
+        "name": "Recuperaciones de la pila de red"
+      },
+      "hub_wifi_ap_not_found": {
+        "name": "Punto de acceso Wi-Fi no encontrado"
+      },
+      "hub_wifi_authentication_failures": {
+        "name": "Fallos de autenticación Wi-Fi"
+      },
+      "hub_wifi_association_failures": {
+        "name": "Fallos de asociación Wi-Fi"
+      },
+      "hub_wifi_link_losses": {
+        "name": "Pérdidas de enlace Wi-Fi"
+      },
+      "hub_wifi_disconnections": {
+        "name": "Desconexiones Wi-Fi"
+      },
+      "hub_wifi_connections": {
+        "name": "Conexiones Wi-Fi"
+      },
+      "hub_cloud_connection_drops": {
+        "name": "Cortes de conexión a la nube"
+      },
+      "hub_internal_ping_checks": {
+        "name": "Pruebas de ping interno"
+      },
+      "hub_external_ping_checks": {
+        "name": "Pruebas de ping externo"
+      },
+      "hub_dns_checks": {
+        "name": "Pruebas DNS"
+      },
+      "hub_internal_ping_failures": {
+        "name": "Fallos de ping interno"
+      },
+      "hub_external_ping_failures": {
+        "name": "Fallos de ping externo"
+      },
+      "hub_dns_test_failures": {
+        "name": "Fallos de resolución DNS"
+      },
+      "hub_tcp_stack_restarts": {
+        "name": "Reinicios de la pila TCP"
+      },
+      "hub_tcp_socket_timeouts": {
+        "name": "Tiempos de espera agotados en sockets TCP"
+      },
+      "hub_wifi_channel": {
+        "name": "Canal Wi-Fi"
+      },
+      "hub_uptime": {
+        "name": "Tiempo de actividad del concentrador"
+      },
+      "hub_last_reset_reason": {
+        "name": "Motivo del último reinicio del concentrador"
+      },
       "weather_temperature": {
         "name": "Temperatura meteorológica"
       },

@@ -1391,6 +1391,87 @@
       }
     },
     "sensor": {
+      "hub_successful_internal_pings": {
+        "name": "Sikeres belső pingek"
+      },
+      "hub_successful_external_pings": {
+        "name": "Sikeres külső pingek"
+      },
+      "hub_successful_dns_checks": {
+        "name": "Sikeres DNS-lekérdezések"
+      },
+      "hub_tcp_segments_sent": {
+        "name": "Elküldött TCP-szegmensek"
+      },
+      "hub_tcp_retransmissions": {
+        "name": "TCP-újraküldések"
+      },
+      "hub_free_heap_memory": {
+        "name": "Szabad dinamikus memória"
+      },
+      "hub_lowest_free_heap_memory": {
+        "name": "Legkevesebb szabad dinamikus memória"
+      },
+      "hub_wifi_reconnection_fixes": {
+        "name": "Wi-Fi-újracsatlakozási javítások"
+      },
+      "hub_network_stack_recoveries": {
+        "name": "Hálózati verem helyreállításai"
+      },
+      "hub_wifi_ap_not_found": {
+        "name": "Nem található Wi-Fi-hozzáférési pont"
+      },
+      "hub_wifi_authentication_failures": {
+        "name": "Wi-Fi-hitelesítési hibák"
+      },
+      "hub_wifi_association_failures": {
+        "name": "Wi-Fi-társítási hibák"
+      },
+      "hub_wifi_link_losses": {
+        "name": "Wi-Fi-kapcsolatvesztések"
+      },
+      "hub_wifi_disconnections": {
+        "name": "Wi-Fi-leválások"
+      },
+      "hub_wifi_connections": {
+        "name": "Wi-Fi-csatlakozások"
+      },
+      "hub_cloud_connection_drops": {
+        "name": "Megszakadt felhőkapcsolatok"
+      },
+      "hub_internal_ping_checks": {
+        "name": "Belső pingtesztek"
+      },
+      "hub_external_ping_checks": {
+        "name": "Külső pingtesztek"
+      },
+      "hub_dns_checks": {
+        "name": "DNS-tesztek"
+      },
+      "hub_internal_ping_failures": {
+        "name": "Sikertelen belső pingek"
+      },
+      "hub_external_ping_failures": {
+        "name": "Sikertelen külső pingek"
+      },
+      "hub_dns_test_failures": {
+        "name": "Sikertelen DNS-lekérdezések"
+      },
+      "hub_tcp_stack_restarts": {
+        "name": "TCP-verem újraindításai"
+      },
+      "hub_tcp_socket_timeouts": {
+        "name": "TCP-foglalatok időtúllépései"
+      },
+      "hub_wifi_channel": {
+        "name": "Wi-Fi-csatorna"
+      },
+      "hub_uptime": {
+        "name": "Központ üzemideje"
+      },
+      "hub_last_reset_reason": {
+        "name": "Központ legutóbbi újraindításának oka"
+      },
       "weather_temperature": {
         "name": "Időjárási hőmérséklet"
       },

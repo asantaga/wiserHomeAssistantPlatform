@@ -50,7 +50,17 @@ def _load_sensor_module() -> ModuleType:
     _module("homeassistant.components")
 
     class SensorEntity:
-        pass
+        """Stub HA's unit conversion in SensorEntity.state."""
+
+        @property
+        def state(self):
+            value = self.native_value
+            native = getattr(self, "_attr_native_unit_of_measurement", None)
+            unit = getattr(
+                self, "_attr_suggested_unit_of_measurement", native
+            )
+            divisor = {("s", "h"): 3600, ("B", "KiB"): 1024}.get((native, unit))
+            return value / divisor if divisor and value is not None else value
 
     _module(
         "homeassistant.components.sensor",
@@ -60,10 +70,13 @@ def _load_sensor_module() -> ModuleType:
             PRESSURE="pressure",
             POWER="power",
             VOLUME_FLOW_RATE="volume_flow_rate",
+            DATA_SIZE="data_size",
             DURATION="duration",
             SIGNAL_STRENGTH="signal_strength",
         ),
-        SensorStateClass=SimpleNamespace(MEASUREMENT="measurement"),
+        SensorStateClass=SimpleNamespace(
+            MEASUREMENT="measurement", TOTAL_INCREASING="total_increasing"
+        ),
         SensorEntity=SensorEntity,
     )
     _module(
@@ -77,7 +90,8 @@ def _load_sensor_module() -> ModuleType:
         STATE_ON="on",
         EntityCategory=SimpleNamespace(DIAGNOSTIC="diagnostic"),
         UnitOfTemperature=SimpleNamespace(CELSIUS="°C"),
-        UnitOfTime=SimpleNamespace(HOURS="h"),
+        UnitOfInformation=SimpleNamespace(BYTES="B"),
+        UnitOfTime=SimpleNamespace(HOURS="h", SECONDS="s"),
         UnitOfElectricCurrent=SimpleNamespace(),
         UnitOfElectricPotential=SimpleNamespace(),
         PERCENTAGE="%",
@@ -2164,6 +2178,134 @@ class WiserDeviceReceptionSensorTest(unittest.TestCase):
                         self.assertNotIn(key, sensors)
                     else:
                         self.assertTrue(sensors[key]["name"])
+
+
+class WiserHubDiagnosticSensorTest(unittest.TestCase):
+    """Exercise the Gen 1 diagnostic sensors without contacting a hub."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.module = _load_sensor_module()
+
+    def setUp(self) -> None:
+        self.health = {}
+        self.raw = {
+            "Network": {
+                "HealthCheckStats": self.health,
+                "Station": {"Channel": 11, "SSID": "private"},
+                "TcpStats_SinceBoot": {"StackRespawns_Count": 3},
+            },
+            "Status": {
+                "uptime": 106205,
+                "freeHeap": 63240,
+                "lowestFreeHeap": 65536,
+                "lastResetReason": "SOFT_RST",
+            },
+        }
+        self.data = SimpleNamespace(
+            hub_version=1,
+            last_update_success=True,
+            wiserhub=SimpleNamespace(
+                raw_hub_data=self.raw,
+                system=SimpleNamespace(name="TestHub"),
+                rooms=SimpleNamespace(get_by_device_id=lambda _: None),
+            ),
+        )
+        self.entities = {
+            e._key: e for e in self.module._hub_diagnostic_sensors(self.data)
+        }
+
+    def test_registration(self) -> None:
+        """Use opt-in, per-hub diagnostics and skip other generations."""
+        self.assertEqual(len(self.entities), 27)
+        self.assertEqual(len({e._sensor_type for e in self.entities.values()}), 27)
+        for key, sensor in self.entities.items():
+            self.assertEqual(sensor._attr_entity_category, "diagnostic")
+            self.assertFalse(sensor._attr_entity_registry_enabled_default)
+            with patch.object(self.module, "get_unique_id") as unique_id:
+                self.assertIs(sensor.unique_id, unique_id.return_value)
+                unique_id.assert_called_once_with(
+                    self.data, "sensor", f"hub_diagnostic_{key}", 0
+                )
+        for generation in (0, 2, 3, None):
+            self.data.hub_version = generation
+            self.assertEqual(self.module._hub_diagnostic_sensors(self.data), [])
+
+    def test_independent_check_counters(self) -> None:
+        """A failed check must never reduce the successful count."""
+        for stem in ("InternalPing", "ExternalPing", "DnsResolutionTest"):
+            for passed, failed, expected, total in (
+                (1746, 13, 1746, 1759), (1749, 18, 1749, 1767),
+                (3, 5, 3, 8), (0, 0, 0, 0), (4, None, 4, None),
+                (4, False, 4, None), (True, 2, None, None), (-1, 1, None, None),
+            ):
+                with self.subTest(stem=stem, passed=passed, failed=failed):
+                    self.health[stem + "_Count"] = passed
+                    self.health[stem + "Failed_Count"] = failed
+                    for suffix, wanted in (("Success_Count", expected), ("_Count", total)):
+                        sensor = self.entities[stem + suffix]
+                        sensor.async_write_ha_state = Mock()
+                        sensor._handle_coordinator_update()
+                        sensor.async_write_ha_state.assert_called_once_with()
+                        self.assertEqual(sensor.native_value, wanted)
+                        self.assertEqual(sensor._attr_state_class, "total_increasing")
+
+    def test_counter_reset_and_recovery(self) -> None:
+        """Report a counter dropping after a hub reboot, then recovering."""
+        sensor = self.entities["ReconnectionFix_Count"]
+        sensor.async_write_ha_state = Mock()
+        for value in (325, 2, 3):
+            self.health["ReconnectionFix_Count"] = value
+            sensor._handle_coordinator_update()
+            self.assertEqual(sensor.native_value, value)
+            self.assertTrue(sensor.available)
+        # A failed poll marks the entity unavailable; the next good
+        # poll publishes the fresh counter without stale state.
+        self.data.last_update_success = False
+        sensor._handle_coordinator_update()
+        self.assertFalse(sensor.available)
+        self.data.last_update_success = True
+        self.health["ReconnectionFix_Count"] = 4
+        sensor._handle_coordinator_update()
+        self.assertTrue(sensor.available)
+        self.assertEqual(sensor.native_value, 4)
+
+    def test_uptime_state_converts_seconds_to_hours(self) -> None:
+        """Selecting hours must report 1 h for 3600 s, not 3600 h."""
+        sensor = self.entities["uptime"]
+        sensor._state = 3600
+        self.assertEqual(sensor.state, 3600)
+        sensor._attr_suggested_unit_of_measurement = "h"
+        self.assertEqual(sensor.state, 1)
+        self.assertEqual(sensor.native_value, 3600)
+
+    def test_free_heap_state_converts_bytes_to_kibibytes(self) -> None:
+        """Selecting KiB must report 64 KiB for 65536 B, not 65536 KiB."""
+        for key in ("freeHeap", "lowestFreeHeap"):
+            with self.subTest(key=key):
+                sensor = self.entities[key]
+                sensor._state = 65536
+                self.assertEqual(sensor.state, 65536)
+                sensor._attr_suggested_unit_of_measurement = "KiB"
+                self.assertEqual(sensor.state, 64)
+                self.assertEqual(sensor.native_value, 65536)
+
+    def test_snapshot_and_unavailability(self) -> None:
+        """Keep missing diagnostics unknown and propagate coordinator failure."""
+        self.assertEqual(self.entities["Channel"].native_value, 11)
+        self.assertNotIn("SSID", self.entities)
+        self.assertEqual(self.entities["StackRespawns_Count"].native_value, 3)
+        self.assertEqual(self.entities["lastResetReason"].native_value, "SOFT_RST")
+        self.assertEqual(self.entities["freeHeap"]._attr_native_unit_of_measurement, "B")
+        self.assertEqual(self.entities["uptime"]._attr_native_unit_of_measurement, "s")
+        for invalid in (0, 15, False, "11"):
+            self.raw["Network"]["Station"]["Channel"] = invalid
+            self.assertIsNone(self.entities["Channel"]._read_field())
+        self.data.wiserhub.raw_hub_data = {"Network": None}
+        self.data.last_update_success = False
+        for sensor in self.entities.values():
+            self.assertIsNone(sensor._read_field())
+            self.assertFalse(sensor.available)
 
 
 class WiserHubWifiSignalSensorTest(unittest.TestCase):
