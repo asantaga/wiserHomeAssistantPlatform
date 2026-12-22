@@ -476,7 +476,9 @@
               "away_boost": "Rásegítés távollét módban",
               "away_override": "Felülbírálás távollét módban",
               "override": "Felülbírálás",
-              "passive": "Passzív mód"
+              "passive": "Passzív mód",
+              "modulating": "Moduláció",
+              "temperature_limiter": "Korlátozó"
             }
           },
           "percentage_demand": {
@@ -2742,6 +2744,10 @@
     "panel_tabs_save_error": "A Wiser panellapok elrendezése nem menthető.",
     "panel_empty": "Nincsenek elérhető Wiser panelek.",
     "panel_load_error": "A(z) {panel} nem tölthető be.",
+    "climate_show_heating_glow": "Háttérfény megjelenítése fűtés közben",
+    "climate_glow_low": "Alacsony",
+    "climate_glow_high": "Magas",
+    "climate_show_humidity": "Páratartalom megjelenítése",
     "climate_inline_layout_description": "Dinamikusan használja a rendelkezésre álló szélességet, és szükség esetén új sorba törik",
     "climate_target_temperature_missing": "Ez a Wiser-helyiség nem biztosít célhőmérsékletet.",
     "climate_control_load_failed": "A Wiser fűtésszabályozója nem tölthető be."

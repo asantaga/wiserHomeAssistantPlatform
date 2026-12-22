@@ -476,7 +476,9 @@
               "away_boost": "Tehostus poissaolotilassa",
               "away_override": "Ohitus poissaolotilassa",
               "override": "Ohitus",
-              "passive": "Passiivinen tila"
+              "passive": "Passiivinen tila",
+              "modulating": "Modulointi",
+              "temperature_limiter": "Rajoitin"
             }
           },
           "percentage_demand": {
@@ -2742,6 +2744,10 @@
     "panel_tabs_save_error": "Wiser-paneelien välilehtien asettelua ei voi tallentaa.",
     "panel_empty": "Wiser-paneeleja ei ole saatavilla.",
     "panel_load_error": "Paneelia {panel} ei voi ladata.",
+    "climate_show_heating_glow": "Näytä taustan hehku lämmityksen aikana",
+    "climate_glow_low": "Matala",
+    "climate_glow_high": "Korkea",
+    "climate_show_humidity": "Näytä ilmankosteus",
     "climate_inline_layout_description": "Käyttää käytettävissä olevaa leveyttä dynaamisesti ja rivittää tarvittaessa",
     "climate_target_temperature_missing": "Tämä Wiser-huone ei tarjoa tavoitelämpötilaa.",
     "climate_control_load_failed": "Wiserin lämmityksen ohjausta ei voi ladata."

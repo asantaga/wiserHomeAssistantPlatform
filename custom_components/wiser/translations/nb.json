@@ -476,7 +476,9 @@
               "away_boost": "Boost i bortemodus",
               "away_override": "Overstyring i bortemodus",
               "override": "Overstyring",
-              "passive": "Passiv modus"
+              "passive": "Passiv modus",
+              "modulating": "Modulering",
+              "temperature_limiter": "Begrenser"
             }
           },
           "percentage_demand": {
@@ -2742,6 +2744,10 @@
     "panel_tabs_save_error": "Kunne ikke lagre oppsettet for Wiser-panelfanene.",
     "panel_empty": "Ingen Wiser-paneler er tilgjengelige.",
     "panel_load_error": "Kunne ikke laste {panel}.",
+    "climate_show_heating_glow": "Vis bakgrunnsglød under oppvarming",
+    "climate_glow_low": "Lav",
+    "climate_glow_high": "Høy",
+    "climate_show_humidity": "Vis luftfuktighet",
     "climate_inline_layout_description": "Bruker tilgjengelig bredde dynamisk og bryter linjen ved behov",
     "climate_target_temperature_missing": "Dette Wiser-rommet tilbyr ingen måltemperatur.",
     "climate_control_load_failed": "Kunne ikke laste Wiser-klimastyringen."

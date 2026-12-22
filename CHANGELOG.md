@@ -8,7 +8,17 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Fixed
 
+- Keep thermostat editor controls in place during live updates, preserving hover and keyboard focus instead of restarting button animations.
 - Reconnect to configured Wiser hubs when Zeroconf advertises a changed address or port, preserving credentials and options. [#664](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/664).
+
+### Changed
+
+- With Wiser climate controls enabled, show the active Passive Mode strategy as **Limiter** or **Modulation** in native climate summaries. This changes only the displayed label: `preset_mode` remains `passive`, preserving automations, and the strategy selector retains its full labels.
+
+### Added
+
+- Add per-card **Show heating background glow** (Off, Low or High) and **Show humidity** options to the native Thermostat card editor when Wiser climate controls are enabled. Control the existing thermostat glow without adding another layer; default to Low and humidity shown when available.
+- Show the room's current humidity in the top-left corner of native Thermostat cards when Wiser climate controls are enabled. Use Home Assistant's localized value formatting and hide the reading when humidity is unavailable.
 
 ## v4.2.0b5
 

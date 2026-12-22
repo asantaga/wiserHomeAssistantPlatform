@@ -476,7 +476,9 @@
               "away_boost": "Refuerzo en modo ausente",
               "away_override": "Anulación en modo ausente",
               "override": "Anulación",
-              "passive": "Modo pasivo"
+              "passive": "Modo pasivo",
+              "modulating": "Modulación",
+              "temperature_limiter": "Limitador"
             }
           },
           "percentage_demand": {
@@ -2742,6 +2744,10 @@
     "panel_tabs_save_error": "No se puede guardar la distribución de las pestañas de los paneles Wiser.",
     "panel_empty": "No hay paneles Wiser disponibles.",
     "panel_load_error": "No se puede cargar {panel}.",
+    "climate_show_heating_glow": "Mostrar resplandor de fondo durante la calefacción",
+    "climate_glow_low": "Bajo",
+    "climate_glow_high": "Alto",
+    "climate_show_humidity": "Mostrar humedad",
     "climate_inline_layout_description": "Utiliza dinámicamente el ancho disponible y pasa a otra línea cuando es necesario",
     "climate_target_temperature_missing": "Esta habitación Wiser no proporciona una temperatura objetivo.",
     "climate_control_load_failed": "No se puede cargar el control de climatización Wiser."

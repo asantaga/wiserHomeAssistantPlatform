@@ -1,4 +1,4 @@
-/*! WISER-CARD-VERSION wiser-climate-controls 1.7.3-dev.5 */
+/*! WISER-CARD-VERSION wiser-climate-controls 1.7.3-dev.14 */
 
 // The structure and behaviour in this control deliberately follow Home
 // Assistant's native MoreInfoClimate and HaStateControlClimateTemperature:
@@ -14,9 +14,11 @@ const NATIVE_TEMPERATURE_CONTROL = "ha-state-control-climate-temperature";
 const NATIVE_THERMOSTAT_CARD = "hui-thermostat-card";
 const NATIVE_THERMOSTAT_EDITOR = "hui-thermostat-card-editor";
 const NATIVE_PRESET_FEATURE = "hui-climate-preset-modes-card-feature";
+const NATIVE_CLIMATE_STATE = "ha-climate-state";
 const THERMOSTAT_FEATURE_ROW_ATTRIBUTE = "data-wiser-feature-row";
 const THERMOSTAT_FEATURE_STYLE_ATTRIBUTE = "data-wiser-feature-layout";
 const THERMOSTAT_FEATURE_SLOT_ATTRIBUTE = "data-wiser-feature-slot";
+const WISER_THERMOSTAT_CONFIG_KEYS = ["features_position", "show_heating_glow", "show_humidity"];
 const TARGET_TEMPERATURE = 1;
 const TARGET_TEMPERATURE_RANGE = 2;
 const PRESET_MODE = 16;
@@ -97,6 +99,47 @@ const climateStatusForState = (stateObj, hass) => {
 
 const wiserClimateControlsEnabled = (stateObj) =>
   stateObj?.attributes?.custom_ui_more_info === WISER_MORE_INFO_TYPE;
+
+// Replace one translated text value in Lit's nested template output. Entity data,
+// native formatters and the original template are never modified.
+const replacePassivePresetLabel = (template, presetLabel, strategyLabel) => {
+  if (template === presetLabel) return strategyLabel;
+  if (Array.isArray(template)) {
+    return template.map(value => replacePassivePresetLabel(value, presetLabel, strategyLabel));
+  }
+  if (!template?.strings || !Array.isArray(template.values)) return template;
+  return {
+    ...template,
+    values: template.values.map(value => replacePassivePresetLabel(value, presetLabel, strategyLabel)),
+  };
+};
+
+const installPassiveSummaryLabel = async () => {
+  await customElements.whenDefined(NATIVE_CLIMATE_STATE);
+  const prototype = customElements.get(NATIVE_CLIMATE_STATE)?.prototype;
+  if (!prototype || prototype.__wiserPassiveSummaryInstalled || typeof prototype.render !== "function") return;
+  const originalRender = prototype.render;
+  prototype.render = function (...args) {
+    const template = originalRender.apply(this, args);
+    const stateObj = this.stateObj;
+    const attributes = stateObj?.attributes;
+    const strategy = attributes?.passive_control_type;
+    if (!wiserClimateControlsEnabled(stateObj)
+      || !attributes.is_passive || attributes.preset_mode !== "passive"
+      || !["modulating", "temperature_limiter"].includes(strategy)
+      || ["unknown", "unavailable"].includes(stateObj.state)
+      || typeof this._formatters?.formatEntityAttributeValue !== "function") return template;
+
+    // Explicit values select compact translated display labels; the actual
+    // preset remains passive and the strategy attribute keeps its full label.
+    const presetLabel = this._formatters.formatEntityAttributeValue(stateObj, "preset_mode");
+    const strategyLabel = this._formatters.formatEntityAttributeValue(stateObj, "preset_mode", strategy);
+    if (!presetLabel || !strategyLabel || strategyLabel === strategy) return template;
+    return replacePassivePresetLabel(template, presetLabel, strategyLabel);
+  };
+  prototype.__wiserPassiveSummaryInstalled = true;
+  refreshExistingElements(NATIVE_CLIMATE_STATE, element => element.requestUpdate());
+};
 
 const HEATING_PRESET_ICONS = {
   boost_30m: "wiser:boost-30",
@@ -274,6 +317,9 @@ const applyWiserClimateStyle = async (
       text-align: center;
     }
     .container.xs .info > wiser-climate-status { display: none; }
+    ha-control-circular-slider::after {
+      opacity: var(--wiser-heating-glow-opacity, 0.15) !important;
+    }
     .container .label { color: var(--wiser-label-color) !important; }
     ${
       highlighted
@@ -799,6 +845,86 @@ const climateStateForCard = (element) =>
     ? element.hass?.states?.[element._config.entity]
     : undefined;
 
+const renderThermostatHumidity = (card) => {
+  const root = card.shadowRoot;
+  const container = root?.querySelector("ha-card");
+  const stateObj = climateStateForCard(card);
+  const humidity = stateObj?.attributes?.current_humidity;
+  const formatters = card._formatters ?? card.hass;
+  let reading = root?.querySelector("[data-wiser-humidity]");
+  let style = root?.querySelector("style[data-wiser-humidity-style]");
+  if (!container || !wiserClimateControlsEnabled(stateObj) || card._config?.show_humidity === false
+    || stateObj.attributes.wiser_hot_water
+    || ["unknown", "unavailable"].includes(stateObj.state)
+    || typeof humidity !== "number" || !Number.isFinite(humidity)
+    || humidity < 0 || humidity > 100
+    || typeof formatters?.formatEntityAttributeValue !== "function") {
+    reading?.remove();
+    style?.remove();
+    return;
+  }
+  if (!style) {
+    style = document.createElement("style");
+    style.setAttribute("data-wiser-humidity-style", "");
+    style.textContent = `
+      [data-wiser-humidity] {
+        position: absolute;
+        top: 12px;
+        left: 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        color: var(--secondary-text-color);
+        font-size: var(--ha-font-size-l, 18px);
+        line-height: 28px;
+        white-space: nowrap;
+        pointer-events: none;
+      }
+      [data-wiser-humidity] ha-icon { --mdc-icon-size: 24px; }
+      ha-card:has([data-wiser-humidity]) > .title { padding-inline: 100px; }
+    `;
+    root.append(style);
+  }
+  if (!reading) {
+    reading = document.createElement("div");
+    reading.setAttribute("data-wiser-humidity", "");
+    const icon = document.createElement("ha-icon");
+    icon.setAttribute("icon", "mdi:water-percent");
+    icon.setAttribute("aria-hidden", "true");
+    reading.append(icon, document.createElement("span"));
+    container.append(reading);
+  }
+  const value = formatters.formatEntityAttributeValue(stateObj, "current_humidity");
+  const label = formatters.formatEntityAttributeName?.(stateObj, "current_humidity");
+  reading.querySelector("span").textContent = value;
+  reading.setAttribute("aria-label", label ? `${label}: ${value}` : value);
+};
+
+const thermostatHeatingGlow = config =>
+  ["off", "low", "high"].includes(config?.show_heating_glow)
+    ? config.show_heating_glow : "low";
+
+const renderThermostatHeatingGlow = (card) => {
+  const root = card.shadowRoot;
+  const stateObj = climateStateForCard(card);
+  let style = root?.querySelector("style[data-wiser-heating-glow-style]");
+  if (!root || !wiserClimateControlsEnabled(stateObj) || stateObj.attributes.wiser_hot_water) {
+    style?.remove();
+    return;
+  }
+  const intensity = thermostatHeatingGlow(card._config);
+  const opacity = {off: "0", low: "0.15", high: "0.3"}[intensity];
+  if (!style) {
+    style = document.createElement("style");
+    style.setAttribute("data-wiser-heating-glow-style", "");
+    root.append(style);
+  }
+  // Adjust HA's existing slider glow only within this card. Keep its existing
+  // colour and demand/activity behaviour, without creating another glow layer.
+  const cssText = `ha-state-control-climate-temperature { --wiser-heating-glow-opacity: ${opacity}; }`;
+  if (style.textContent !== cssText) style.textContent = cssText;
+};
+
 const nativeFeatureDisplays = new WeakMap();
 
 const restoreNativeThermostatFeatures = (card) => {
@@ -1131,9 +1257,11 @@ const installThermostatCardEnhancements = async () => {
     const previousUpdated = prototype.updated;
     prototype.updated = function (...args) {
       const result = previousUpdated?.apply(this, args);
-      Promise.resolve(this.updateComplete).then(() =>
-        this.__wiserRenderInlineFeatures?.()
-      );
+      Promise.resolve(this.updateComplete).then(() => {
+        this.__wiserRenderInlineFeatures?.();
+        renderThermostatHumidity(this);
+        renderThermostatHeatingGlow(this);
+      });
       return result;
     };
     prototype.__wiserInlineLayoutUpdateInstalled = true;
@@ -1168,7 +1296,11 @@ const installThermostatCardEnhancements = async () => {
 
   refreshExistingElements(
     NATIVE_THERMOSTAT_CARD,
-    renderInlineThermostatFeatures
+    element => {
+      renderInlineThermostatFeatures(element);
+      renderThermostatHumidity(element);
+      renderThermostatHeatingGlow(element);
+    }
   );
 };
 
@@ -1193,8 +1325,8 @@ function frontendTranslationHass(editor, hass, refresh) {
     : hass;
 }
 
-const featureEditorHass = editor => frontendTranslationHass(
-  editor, editor.hass, () => renderThermostatFeaturePositionEditor(editor)
+const thermostatEditorHass = editor => frontendTranslationHass(
+  editor, editor.hass, () => renderThermostatSettingsEditor(editor)
 );
 
 const createFeaturePositionSchema = (hass) => ({
@@ -1225,57 +1357,115 @@ const createFeaturePositionSchema = (hass) => ({
   },
 });
 
-const renderThermostatFeaturePositionEditor = (editor) => {
+const createThermostatAppearanceSchema = (hass, stateObj) => [
+  {
+    name: "show_heating_glow",
+    label: hass.localize("component.wiser.common.climate_show_heating_glow"),
+    selector: {button_toggle: {options: [
+      {value: "off", label: hass.formatEntityState?.(stateObj, "off") || "Off"},
+      {value: "low", label: hass.localize("component.wiser.common.climate_glow_low")},
+      {value: "high", label: hass.localize("component.wiser.common.climate_glow_high")},
+    ]}},
+  },
+  {
+    name: "show_humidity",
+    label: hass.localize("component.wiser.common.climate_show_humidity"),
+    selector: {boolean: {}},
+  },
+];
+
+const createThermostatSettingsForm = (editor, attribute) => {
+  const form = document.createElement("ha-form");
+  form.setAttribute(attribute, "");
+  form.setAttribute("style", attribute === "data-wiser-appearance"
+    ? "display:block;margin-block:0;"
+    : "display:block;margin-block:24px 0;");
+  form.computeLabel = schema => schema.label;
+  form.addEventListener("value-changed", event => {
+    event.stopPropagation();
+    const config = {...editor._config, ...event.detail.value};
+    editor._config = config;
+    editor.dispatchEvent(new CustomEvent("config-changed", {
+      bubbles: true, composed: true, detail: {config},
+    }));
+  });
+  return form;
+};
+
+const updateThermostatSettingsForm = (form, hass, data, schema) => {
+  form.hass = hass;
+  // Keep selector instances and their hover/focus state through ordinary hass
+  // updates. Labels still refresh when the language or loaded translations change.
+  if (JSON.stringify(form.data) !== JSON.stringify(data)) form.data = data;
+  const schemaKey = JSON.stringify(schema);
+  if (form.__wiserSchemaKey !== schemaKey) {
+    form.schema = schema;
+    form.__wiserSchemaKey = schemaKey;
+  }
+};
+
+const renderThermostatSettingsEditor = async (editor) => {
   const root = editor.shadowRoot;
-  const content = root?.querySelector("ha-expansion-panel .content");
+  const generation = (editor.__wiserSettingsGeneration || 0) + 1;
+  editor.__wiserSettingsGeneration = generation;
+  let appearance = editor.__wiserAppearanceForm;
+  let position = editor.__wiserPositionForm
+    || root?.querySelector("ha-form[data-wiser-features-position]");
   const stateObj = climateStateForCard(editor);
-  const hasFeatures = Boolean(editor._config?.features?.length);
-  let form = root?.querySelector("ha-form[data-wiser-features-position]");
-  if (!content || !hasFeatures || !wiserClimateControlsEnabled(stateObj)) {
-    form?.remove();
+  if (!root || !wiserClimateControlsEnabled(stateObj)) {
+    appearance?.remove();
+    position?.remove();
+    root?.querySelector("style[data-wiser-editor-spacing]")?.remove();
     return;
   }
 
-  if (!form) {
-    form = document.createElement("ha-form");
-    form.dataset.wiserFeaturesPosition = "";
-    form.computeLabel = (schema) => schema.label;
-    form.addEventListener("value-changed", (event) => {
-      event.stopPropagation();
-      const featuresPosition = event.detail.value.features_position || "bottom";
-      const config = {
-        ...editor._config,
-        features_position: featuresPosition,
-      };
-      editor._config = config;
-      editor.dispatchEvent(
-        new CustomEvent("config-changed", {
-          bubbles: true,
-          composed: true,
-          detail: { config },
-        })
-      );
-    });
-    content.append(form);
+  // Older editors expose the panel directly. Newer editors render it inside
+  // the native ha-form and ha-form-expandable shadow roots.
+  const nativeForm = root.querySelector("ha-form:not([data-wiser-features-position]):not([data-wiser-appearance])");
+  await nativeForm?.updateComplete;
+  const featuresField = nativeForm?.shadowRoot?.querySelector("ha-form-expandable");
+  await featuresField?.updateComplete;
+  if (generation !== editor.__wiserSettingsGeneration) return;
+  const panel = root.querySelector("ha-expansion-panel") || featuresField;
+  const content = root.querySelector("ha-expansion-panel .content")
+    || featuresField?.shadowRoot?.querySelector(".content");
+  const hass = thermostatEditorHass(editor);
 
-    let style = root.querySelector("style[data-wiser-features-position]");
-    if (!style) {
-      style = document.createElement("style");
-      style.dataset.wiserFeaturesPosition = "";
-      style.textContent = `
-        ha-form[data-wiser-features-position] {
-          display: block;
-          margin-top: var(--ha-space-6, 24px);
-        }
-      `;
-      root.append(style);
-    }
+  if (!root.querySelector("style[data-wiser-editor-spacing]")) {
+    const style = document.createElement("style");
+    style.setAttribute("data-wiser-editor-spacing", "");
+    // The legacy native form has its own bottom margin. Avoid adding that
+    // margin to the spacing already supplied by the appearance form's rows.
+    style.textContent = "ha-form:has(+ ha-form[data-wiser-appearance]) { margin-bottom: 0; }";
+    root.append(style);
   }
-  form.hass = editor.hass;
-  form.data = {
-    features_position: editor._config.features_position || "bottom",
+
+  if (!appearance) {
+    appearance = createThermostatSettingsForm(editor, "data-wiser-appearance");
+    editor.__wiserAppearanceForm = appearance;
+  }
+  const appearanceData = {
+    show_heating_glow: thermostatHeatingGlow(editor._config),
+    show_humidity: editor._config.show_humidity !== false,
   };
-  form.schema = [createFeaturePositionSchema(featureEditorHass(editor))];
+  updateThermostatSettingsForm(appearance, editor.hass, appearanceData,
+    createThermostatAppearanceSchema(hass, stateObj));
+  if (panel) {
+    if (appearance.parentNode !== panel.parentNode || appearance.nextSibling !== panel) panel.before(appearance);
+  } else if (appearance.parentNode !== root) root.append(appearance);
+
+  if (!content || !editor._config?.features?.length) {
+    position?.remove();
+    return;
+  }
+  if (!position) {
+    position = createThermostatSettingsForm(editor, "data-wiser-features-position");
+  }
+  editor.__wiserPositionForm = position;
+  updateThermostatSettingsForm(position, editor.hass,
+    {features_position: editor._config.features_position || "bottom"},
+    [createFeaturePositionSchema(hass)]);
+  if (position.parentNode !== content) content.append(position);
 };
 
 const installThermostatEditorEnhancements = async () => {
@@ -1290,24 +1480,28 @@ const installThermostatEditorEnhancements = async () => {
 
   const originalSetConfig = editorClass.prototype.setConfig;
   editorClass.prototype.setConfig = function (config) {
-    const featuresPosition = config.features_position;
     const nativeConfig = { ...config };
-    delete nativeConfig.features_position;
+    const wiserConfig = {};
+    for (const key of WISER_THERMOSTAT_CONFIG_KEYS) {
+      if (Object.hasOwn(config, key)) wiserConfig[key] = config[key];
+      delete nativeConfig[key];
+    }
     const result = originalSetConfig.call(this, nativeConfig);
     this._config = {
       ...this._config,
-      ...(featuresPosition ? { features_position: featuresPosition } : {}),
+      ...wiserConfig,
     };
     return result;
   };
 
   const originalValueChanged = editorClass.prototype._valueChanged;
   editorClass.prototype._valueChanged = function (event) {
-    if (this._config?.features_position && event.detail?.value) {
-      event.detail.value = {
-        ...event.detail.value,
-        features_position: this._config.features_position,
-      };
+    if (event.detail?.value) {
+      const wiserConfig = {};
+      for (const key of WISER_THERMOSTAT_CONFIG_KEYS) {
+        if (Object.hasOwn(this._config || {}, key)) wiserConfig[key] = this._config[key];
+      }
+      event.detail.value = {...wiserConfig, ...event.detail.value};
     }
     return originalValueChanged.call(this, event);
   };
@@ -1316,7 +1510,7 @@ const installThermostatEditorEnhancements = async () => {
   editorClass.prototype.updated = function (...args) {
     const result = originalUpdated?.apply(this, args);
     Promise.resolve(this.updateComplete).then(() =>
-      renderThermostatFeaturePositionEditor(this)
+      renderThermostatSettingsEditor(this)
     );
     return result;
   };
@@ -1324,10 +1518,11 @@ const installThermostatEditorEnhancements = async () => {
 
   refreshExistingElements(
     NATIVE_THERMOSTAT_EDITOR,
-    renderThermostatFeaturePositionEditor
+    renderThermostatSettingsEditor
   );
 };
 
 void installThermostatCardEnhancements();
 void installThermostatEditorEnhancements();
 void installBoostPresetEnhancement();
+void installPassiveSummaryLabel();

@@ -476,7 +476,9 @@
               "away_boost": "Marche forcée en mode absence",
               "away_override": "Dérogation en mode absence",
               "override": "Dérogation",
-              "passive": "Mode passif"
+              "passive": "Mode passif",
+              "modulating": "Modulation",
+              "temperature_limiter": "Limiteur"
             }
           },
           "percentage_demand": {
@@ -2742,6 +2744,10 @@
     "panel_tabs_save_error": "Impossible d’enregistrer l’agencement des onglets des panneaux Wiser.",
     "panel_empty": "Aucun panneau Wiser n’est disponible.",
     "panel_load_error": "Impossible de charger {panel}.",
+    "climate_show_heating_glow": "Afficher la lueur d’arrière-plan pendant le chauffage",
+    "climate_glow_low": "Faible",
+    "climate_glow_high": "Forte",
+    "climate_show_humidity": "Afficher l’humidité",
     "climate_inline_layout_description": "Utilise dynamiquement la largeur disponible et passe à la ligne si nécessaire",
     "climate_target_temperature_missing": "Cette pièce Wiser ne fournit pas de température de consigne.",
     "climate_control_load_failed": "Impossible de charger la commande de chauffage Wiser."
