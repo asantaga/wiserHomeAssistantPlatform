@@ -2195,7 +2195,12 @@ class WiserHubDiagnosticSensorTest(unittest.TestCase):
                 "Station": {"Channel": 11, "SSID": "private"},
                 "TcpStats_SinceBoot": {"StackRespawns_Count": 3},
             },
-            "Status": {"uptime": 106205, "freeHeap": 63240, "lastResetReason": "SOFT_RST"},
+            "Status": {
+                "uptime": 106205,
+                "freeHeap": 63240,
+                "lowestFreeHeap": 65536,
+                "lastResetReason": "SOFT_RST",
+            },
         }
         self.data = SimpleNamespace(
             hub_version=1,
@@ -2273,6 +2278,17 @@ class WiserHubDiagnosticSensorTest(unittest.TestCase):
         sensor._attr_suggested_unit_of_measurement = "h"
         self.assertEqual(sensor.state, 1)
         self.assertEqual(sensor.native_value, 3600)
+
+    def test_free_heap_state_converts_bytes_to_kibibytes(self) -> None:
+        """Selecting KiB must report 64 KiB for 65536 B, not 65536 KiB."""
+        for key in ("freeHeap", "lowestFreeHeap"):
+            with self.subTest(key=key):
+                sensor = self.entities[key]
+                sensor._state = 65536
+                self.assertEqual(sensor.state, 65536)
+                sensor._attr_suggested_unit_of_measurement = "KiB"
+                self.assertEqual(sensor.state, 64)
+                self.assertEqual(sensor.native_value, 65536)
 
     def test_snapshot_and_unavailability(self) -> None:
         """Keep missing diagnostics unknown and propagate coordinator failure."""
