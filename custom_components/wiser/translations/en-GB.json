@@ -61,7 +61,8 @@
           "opentherm": "OpenTherm",
           "equipment_sensors": "Equipment sensors",
           "ui_options": "UI options",
-          "tariffs": "Tariffs"
+          "tariffs": "Tariffs",
+          "diagnostics": "Diagnostics"
         }
       },
       "external_room_control": {
@@ -330,6 +331,15 @@
         },
         "data_description": {
           "tariff_currency": "Leave blank to use Home Assistant’s currency. Otherwise enter the hub’s three-letter currency code (e.g. EUR or GBP). Changes labels only, not prices."
+        }
+      },
+      "diagnostics": {
+        "title": "Diagnostics",
+        "data": {
+          "diagnostic_sensors": "Enable hub diagnostic sensors"
+        },
+        "data_description": {
+          "diagnostic_sensors": "Expose optional first-generation HeatHub network, Wi-Fi, TCP and restart diagnostic sensors. Enable when troubleshooting hub connectivity."
         }
       }
     },

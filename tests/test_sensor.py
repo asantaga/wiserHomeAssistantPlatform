@@ -96,6 +96,7 @@ def _load_sensor_module() -> ModuleType:
         "homeassistant.helpers.entity_registry",
         async_get=lambda _hass: SimpleNamespace(async_get_entity_id=lambda *_args: None),
         RegistryEntryDisabler=SimpleNamespace(INTEGRATION="integration"),
+        async_entries_for_config_entry=lambda _reg, _entry_id: [],
     )
     _module("homeassistant.helpers", entity_registry=entity_registry)
 
@@ -118,6 +119,7 @@ def _load_sensor_module() -> ModuleType:
         DATA="data",
         CONF_ADDITIONAL_SENSORS="additional_sensors",
         CONF_SCHEDULE_SETPOINT_ROOMS="schedule_setpoint_rooms",
+        CONF_DIAGNOSTIC_SENSORS="diagnostic_sensors",
         CONF_EQUIPMENT_SENSORS="equipment_sensors",
         CONF_OPENTHERM_SENSORS="opentherm_sensors",
         DOMAIN="wiser",

@@ -40,6 +40,7 @@ from homeassistant.const import (
     UnitOfVolumeFlowRate,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from aioWiserHeatAPI.wiserhub import TEMP_MINIMUM, TEMP_OFF
@@ -51,6 +52,7 @@ from .circuit_state import (
     hot_water_output_state,
 )
 from .const import (
+    CONF_DIAGNOSTIC_SENSORS,
     CONF_EQUIPMENT_SENSORS,
     CONF_OPENTHERM_SENSORS,
     DATA,
@@ -235,7 +237,13 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     # Add hub wifi signal sensor
     wiser_sensors.append(WiserDeviceSignalSensor(data, 0, "Controller"))
     wiser_sensors.append(WiserHubWifiSignalSensor(data))
-    wiser_sensors.extend(_hub_diagnostic_sensors(data))
+    diagnostic_sensors_enabled = config_entry.options.get(
+        CONF_DIAGNOSTIC_SENSORS, False
+    )
+    _sync_diagnostic_entity_registry(hass, config_entry, diagnostic_sensors_enabled)
+    wiser_sensors.extend(
+        _hub_diagnostic_sensors(data, diagnostic_sensors_enabled)
+    )
     if data.wiserhub.devices:
         # Multi-gang dimmers (2GANG/DIMMER/2) expose one _WiserLight per channel
         # but share a single physical device id. Signal strength is a property of
@@ -1208,11 +1216,29 @@ _HUB_DIAGNOSTICS = {
 }
 
 
-def _hub_diagnostic_sensors(data) -> list[WiserHubDiagnosticSensor]:
+def _sync_diagnostic_entity_registry(hass, config_entry, enabled):
+    """Bulk enable/disable hub diagnostic entities to match the option."""
+    registry = er.async_get(hass)
+    for entry in er.async_entries_for_config_entry(registry, config_entry.entry_id):
+        if entry.domain != "sensor" or "hub_diagnostic_" not in entry.unique_id:
+            continue
+        if enabled and entry.disabled_by == er.RegistryEntryDisabler.INTEGRATION:
+            registry.async_update_entity(entry.entity_id, disabled_by=None)
+        elif not enabled and entry.disabled_by is None:
+            registry.async_update_entity(
+                entry.entity_id,
+                disabled_by=er.RegistryEntryDisabler.INTEGRATION,
+            )
+
+
+def _hub_diagnostic_sensors(data, enabled=False) -> list[WiserHubDiagnosticSensor]:
     """Register optional network diagnostics only for first-generation hubs."""
     if getattr(data, "hub_version", None) != 1:
         return []
-    return [WiserHubDiagnosticSensor(data, key) for key in _HUB_DIAGNOSTICS]
+    return [
+        WiserHubDiagnosticSensor(data, key, enabled=enabled)
+        for key in _HUB_DIAGNOSTICS
+    ]
 
 
 class WiserHubDiagnosticSensor(WiserSensor):
@@ -1221,8 +1247,9 @@ class WiserHubDiagnosticSensor(WiserSensor):
     _attr_entity_category = EntityCategory.DIAGNOSTIC
     _attr_entity_registry_enabled_default = False
 
-    def __init__(self, data, key: str) -> None:
+    def __init__(self, data, key: str, enabled: bool = False) -> None:
         """Keep the existing per-hub unique ID independent of translated names."""
+        self._attr_entity_registry_enabled_default = enabled
         self._key = key
         name, self._path = _HUB_DIAGNOSTICS[key]
         super().__init__(

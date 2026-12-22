@@ -61,7 +61,8 @@
           "equipment_sensors": "Gerätesensoren",
           "ui_options": "UI-Optionen",
           "tariffs": "Tarife",
-          "connection_security": "Verbindungssicherheit"
+          "connection_security": "Verbindungssicherheit",
+          "diagnostics": "Diagnose"
         }
       },
       "external_room_control": {
@@ -330,6 +331,15 @@
         "data_description": {
           "require_https": "Die Verbindung über HTTPS herstellen und das Hub-Zertifikat überprüfen.",
           "https_fingerprint": "Gib bei einem selbstsignierten Hub-Zertifikat dessen vertrauenswürdigen SHA-256-Fingerabdruck ein. Bleibt das Feld bei aktiviertem verifiziertem HTTPS leer, wird der System-Vertrauensspeicher verwendet."
+        }
+      },
+      "diagnostics": {
+        "title": "Diagnose",
+        "data": {
+          "diagnostic_sensors": "Enable hub diagnostic sensors"
+        },
+        "data_description": {
+          "diagnostic_sensors": "Expose optional first-generation HeatHub network, Wi-Fi, TCP and restart diagnostic sensors. Enable when troubleshooting hub connectivity."
         }
       }
     },
