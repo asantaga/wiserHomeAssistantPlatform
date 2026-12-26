@@ -499,6 +499,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
                     ),
                 ]
             )
+            wiser_sensors.extend(_power_tag_phase_sensors(data, power_tag))
             # Add an equipment sensor for PowerTags
             if equipment_sensors_enabled and power_tag.equipment is not None:
                 wiser_sensors.append(WiserEquipmentSensor(data, power_tag.id))
@@ -1480,6 +1481,8 @@ def _equipment_rms_voltage(power) -> int | float | None:
 class WiserCurrentVoltageSensor(WiserSensor):
     """Sensor for voltage of equipment devices"""
 
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
     def __init__(self, data, device_id, sensor_type="") -> None:
         super().__init__(data, device_id, sensor_type)
         self._device = data.wiserhub.devices.get_by_id(device_id)
@@ -1529,6 +1532,90 @@ class WiserCurrentVoltageSensor(WiserSensor):
             "model": self._device.product_type,
             "sw_version": self._device.firmware_version,
             **get_hub_via_device_info(self._data),
+        }
+
+
+def _power_tag_phase_sensors(data, power_tag) -> list[WiserPowerTagPhaseSensor]:
+    """Add optional phase telemetry only for three-phase PowerTags."""
+    equipment = power_tag.equipment
+    if equipment is None or equipment.number_of_phases != "Three":
+        return []
+    # Existing voltage/current sensors already represent phase A. The existing
+    # power sensor reports total power, so expose phase A power separately.
+    return [
+        WiserPowerTagPhaseSensor(data, power_tag.id, quantity, phase)
+        for phase in ("A", "B", "C")
+        for quantity in ("power", "voltage", "current")
+        if phase != "A" or quantity == "power"
+    ]
+
+
+class WiserPowerTagPhaseSensor(WiserSensor):
+    """Optional instantaneous electrical measurement for one PowerTag phase."""
+
+    _attr_entity_registry_enabled_default = False
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, data, device_id: int, quantity: str, phase: str) -> None:
+        """Keep phase identity independent of the device's display name."""
+        super().__init__(
+            data,
+            device_id,
+            sensor_type=f"{quantity} phase {phase}",
+            translation_key=f"phase_{quantity}",
+            translation_placeholders={"phase": phase},
+        )
+        self._quantity = quantity
+        self._phase = phase
+        self._attr_device_class, self._attr_native_unit_of_measurement = {
+            "power": (SensorDeviceClass.POWER, UnitOfPower.WATT),
+            "voltage": (SensorDeviceClass.VOLTAGE, UnitOfElectricPotential.VOLT),
+            "current": (SensorDeviceClass.CURRENT, UnitOfElectricCurrent.AMPERE),
+        }[quantity]
+
+    @property
+    def unique_id(self):
+        """Return a stable ID for this device, measurement and phase."""
+        return get_physical_entity_unique_id(
+            self._data,
+            "sensor",
+            self._device_id,
+            f"{self._quantity}_phase_{self._phase.lower()}",
+        )
+
+    @property
+    def native_value(self) -> int | float | None:
+        """Read live telemetry, preserving zero and missing measurements."""
+        device = self._data.wiserhub.devices.get_by_id(self._device_id)
+        equipment = getattr(device, "equipment", None)
+        power = getattr(equipment, "power", None)
+        if power is None or equipment.number_of_phases != "Three":
+            return None
+        accessor = {
+            "power": "active_power",
+            "voltage": "rms_voltage",
+            "current": "rms_current",
+        }[self._quantity]
+        if self._phase != "A":
+            accessor += f"_ph_{self._phase.lower()}"
+        value = getattr(power, accessor, None)
+        return value() if callable(value) else value
+
+    @property
+    def state(self):
+        """Expose the live native measurement through the legacy sensor base."""
+        return self.native_value
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Write updated telemetry after a hub refresh."""
+        self.async_write_ha_state()
+
+    @property
+    def device_info(self):
+        """Attach phase measurements to the existing physical PowerTag."""
+        return {
+            "identifiers": {(DOMAIN, get_identifier(self._data, self._device_id))},
         }
 
 

@@ -17,6 +17,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Added
 
+- Add optional phase A power and phase B/C voltage, current and power sensors for three-phase PowerTags; enable long-term voltage/current statistics. [#879](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/879).
 - Add per-card **Show heating background glow** (Off, Low or High) and **Show humidity** options to the native Thermostat card editor when Wiser climate controls are enabled. Control the existing thermostat glow without adding another layer; default to Low and humidity shown when available.
 - Show the room's current humidity in the top-left corner of native Thermostat cards when Wiser climate controls are enabled. Use Home Assistant's localized value formatting and hide the reading when humidity is unavailable.
 

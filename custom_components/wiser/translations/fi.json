@@ -2024,6 +2024,15 @@
       "energy_received": {
         "name": "Vastaanotettu energia"
       },
+      "phase_power": {
+        "name": "Vaiheen {phase} teho"
+      },
+      "phase_voltage": {
+        "name": "Vaiheen {phase} jännite"
+      },
+      "phase_current": {
+        "name": "Vaiheen {phase} virta"
+      },
       "equipment_power": {
         "name": "Laitteisto",
         "state_attributes": {

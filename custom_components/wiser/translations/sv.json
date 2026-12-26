@@ -2024,6 +2024,15 @@
       "energy_received": {
         "name": "Mottagen energi"
       },
+      "phase_power": {
+        "name": "Effekt fas {phase}"
+      },
+      "phase_voltage": {
+        "name": "Spänning fas {phase}"
+      },
+      "phase_current": {
+        "name": "Ström fas {phase}"
+      },
       "equipment_power": {
         "name": "Utrustning",
         "state_attributes": {
