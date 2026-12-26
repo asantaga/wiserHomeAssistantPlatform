@@ -59,6 +59,8 @@ def _load_sensor_module() -> ModuleType:
             TEMPERATURE_DELTA="temperature_delta",
             PRESSURE="pressure",
             POWER="power",
+            VOLTAGE="voltage",
+            CURRENT="current",
             VOLUME_FLOW_RATE="volume_flow_rate",
             DURATION="duration",
             SIGNAL_STRENGTH="signal_strength",
@@ -78,8 +80,8 @@ def _load_sensor_module() -> ModuleType:
         EntityCategory=SimpleNamespace(DIAGNOSTIC="diagnostic"),
         UnitOfTemperature=SimpleNamespace(CELSIUS="°C"),
         UnitOfTime=SimpleNamespace(HOURS="h"),
-        UnitOfElectricCurrent=SimpleNamespace(),
-        UnitOfElectricPotential=SimpleNamespace(),
+        UnitOfElectricCurrent=SimpleNamespace(AMPERE="A"),
+        UnitOfElectricPotential=SimpleNamespace(VOLT="V"),
         PERCENTAGE="%",
         SIGNAL_STRENGTH_DECIBELS_MILLIWATT="dBm",
         UnitOfPower=SimpleNamespace(KILO_WATT="kW", WATT="W"),
@@ -2966,3 +2968,85 @@ class WiserTranslatedStatesTest(unittest.TestCase):
             preset._handle_coordinator_update()
             self.assertEqual(preset.native_value, expected)
             self.assertEqual(preset.extra_state_attributes["boost_time_remaining"], 720 if attribute == "is_boosted" else 0)
+
+
+class WiserPowerTagPhaseSensorTest(unittest.TestCase):
+    """Exercise phase selection, live readings and measurement metadata."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.sensor_module = _load_sensor_module()
+
+    def setUp(self) -> None:
+        self.power = SimpleNamespace(
+            active_power=306, active_power_ph_b=0, active_power_ph_c=365,
+            total_active_power=672,
+            rms_current=2, rms_current_ph_b=0, rms_current_ph_c=2,
+            rms_voltage=234, rms_voltage_ph_b=234, rms_voltage_ph_c=233,
+        )
+        self.device = SimpleNamespace(
+            id=9, equipment=SimpleNamespace(number_of_phases="Three", power=self.power)
+        )
+        self.devices = {9: self.device}
+        self.data = SimpleNamespace(wiserhub=SimpleNamespace(
+            devices=SimpleNamespace(get_by_id=self.devices.get),
+            rooms=SimpleNamespace(get_by_device_id=lambda _id: None),
+            system=SimpleNamespace(name="WiserHeat123456"),
+        ))
+
+    def test_three_phase_sensors_preserve_phase_a_and_total_readings(self) -> None:
+        sensors = self.sensor_module._power_tag_phase_sensors(self.data, self.device)
+        expected = {
+            ("power", "A"): 306,
+            ("power", "B"): 0, ("voltage", "B"): 234, ("current", "B"): 0,
+            ("power", "C"): 365, ("voltage", "C"): 233, ("current", "C"): 2,
+        }
+        self.assertEqual(len(sensors), 7)
+        self.assertEqual(len({sensor.unique_id for sensor in sensors}), 7)
+        for sensor in sensors:
+            with self.subTest(quantity=sensor._quantity, phase=sensor._phase):
+                self.assertEqual(sensor.native_value, expected[sensor._quantity, sensor._phase])
+                self.assertEqual(sensor.state, sensor.native_value)
+                self.assertEqual(sensor._attr_state_class, "measurement")
+                self.assertFalse(sensor._attr_entity_registry_enabled_default)
+                self.assertEqual(sensor._attr_translation_placeholders, {"phase": sensor._phase})
+                self.assertEqual(sensor._attr_translation_key, f"phase_{sensor._quantity}")
+                self.assertEqual(sensor._attr_device_class, sensor._quantity)
+                self.assertEqual(sensor._attr_native_unit_of_measurement, {
+                    "power": "W", "voltage": "V", "current": "A"
+                }[sensor._quantity])
+                self.assertEqual(sensor.device_info["identifiers"], {("wiser", "identifier")})
+        for quantity, expected_value in (("Voltage", 234), ("Current", 2)):
+            sensor = self.sensor_module.WiserCurrentVoltageSensor(self.data, 9, quantity)
+            self.assertEqual(sensor.state, expected_value)
+            self.assertEqual(sensor._attr_state_class, "measurement")
+            self.assertEqual(sensor._sensor_type, quantity)
+        self.assertEqual(self.power.total_active_power, 672)
+
+    def test_single_phase_unknown_or_missing_equipment_adds_no_sensors(self) -> None:
+        for phases in ("Single", "One", "Unknown", None):
+            with self.subTest(phases=phases):
+                self.device.equipment.number_of_phases = phases
+                self.assertEqual(self.sensor_module._power_tag_phase_sensors(self.data, self.device), [])
+        self.device.equipment = None
+        self.assertEqual(self.sensor_module._power_tag_phase_sensors(self.data, self.device), [])
+
+    def test_missing_readings_remain_unknown_and_refresh_uses_current_device(self) -> None:
+        sensor = self.sensor_module.WiserPowerTagPhaseSensor(self.data, 9, "power", "B")
+        unique_id = sensor.unique_id
+        del self.power.active_power_ph_b
+        self.assertIsNone(sensor.native_value)
+        self.devices[9] = SimpleNamespace(equipment=SimpleNamespace(
+            number_of_phases="Three", power=SimpleNamespace(active_power_ph_b=-150)
+        ))
+        sensor.async_write_ha_state = Mock()
+        sensor._handle_coordinator_update()
+        sensor.async_write_ha_state.assert_called_once()
+        self.assertEqual(sensor.native_value, -150)
+        self.assertEqual(sensor.unique_id, unique_id)
+        self.devices[9].equipment.number_of_phases = "One"
+        self.assertIsNone(sensor.native_value)
+        self.devices[9].equipment = None
+        self.assertIsNone(sensor.native_value)
+        del self.devices[9]
+        self.assertIsNone(sensor.native_value)

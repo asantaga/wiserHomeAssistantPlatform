@@ -2024,6 +2024,15 @@
       "energy_received": {
         "name": "Modtaget energi"
       },
+      "phase_power": {
+        "name": "Effekt fase {phase}"
+      },
+      "phase_voltage": {
+        "name": "Spænding fase {phase}"
+      },
+      "phase_current": {
+        "name": "Strøm fase {phase}"
+      },
       "equipment_power": {
         "name": "Udstyr",
         "state_attributes": {

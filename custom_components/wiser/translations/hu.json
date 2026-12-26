@@ -2024,6 +2024,15 @@
       "energy_received": {
         "name": "Felvett energia"
       },
+      "phase_power": {
+        "name": "{phase} fázis teljesítménye"
+      },
+      "phase_voltage": {
+        "name": "{phase} fázis feszültsége"
+      },
+      "phase_current": {
+        "name": "{phase} fázis áramerőssége"
+      },
       "equipment_power": {
         "name": "Berendezés teljesítménye",
         "state_attributes": {

@@ -2206,6 +2206,15 @@
       "energy_received": {
         "name": "Énergie reçue"
       },
+      "phase_power": {
+        "name": "Puissance phase {phase}"
+      },
+      "phase_voltage": {
+        "name": "Tension phase {phase}"
+      },
+      "phase_current": {
+        "name": "Courant phase {phase}"
+      },
       "equipment_power": {
         "name": "Équipement",
         "state_attributes": {

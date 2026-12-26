@@ -2024,6 +2024,15 @@
       "energy_received": {
         "name": "Ontvangen energie"
       },
+      "phase_power": {
+        "name": "Vermogen fase {phase}"
+      },
+      "phase_voltage": {
+        "name": "Spanning fase {phase}"
+      },
+      "phase_current": {
+        "name": "Stroom fase {phase}"
+      },
       "equipment_power": {
         "name": "Apparatuur",
         "state_attributes": {
