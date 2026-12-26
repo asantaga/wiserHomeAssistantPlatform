@@ -1,4 +1,4 @@
-/*! WISER-CARD-VERSION wiser-climate-controls 1.7.3-dev.14 */
+/*! WISER-CARD-VERSION wiser-climate-controls 1.7.3 */
 
 // The structure and behaviour in this control deliberately follow Home
 // Assistant's native MoreInfoClimate and HaStateControlClimateTemperature:
