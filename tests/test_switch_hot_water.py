@@ -472,6 +472,16 @@ class WiserSmartPlugImmediateStateTest(unittest.TestCase):
         self.assertIsNone(switch._confirmation_task)
         self.assertTrue(switch.removed)
 
+    def test_exposes_equipment_overview_without_replacing_weekly_schedule(self) -> None:
+        switch, plug, _events, _scheduled = self._switch(is_on=False)
+        plug.equipment = SimpleNamespace(overview_schedule_id=42)
+        overview = {"id": 42, "Rolling24hView": {"currentState": "consumptionForceOff"}}
+        switch._data.wiserhub.raw_hub_data = {"Schedule": {"Smart": {"Overview": [overview]}}}
+        attrs = switch.extra_state_attributes
+        self.assertEqual(attrs["overview_schedule_id"], 42)
+        self.assertEqual(attrs["overview_schedule"], overview)
+        self.assertEqual(attrs["schedule_id"], plug.schedule_id)
+
     def test_smart_schedule_dates_are_exposed_without_standard_schedule(self) -> None:
         switch, plug, _events, _scheduled = self._switch(is_on=False)
         plug.next_scheduled_date = "2026-11-11T18:00:00"
