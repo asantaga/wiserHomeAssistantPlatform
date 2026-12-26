@@ -1,6 +1,7 @@
 """Diagnostics support for Wiser"""
 from __future__ import annotations
 
+from copy import deepcopy
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntry
@@ -11,6 +12,40 @@ from homeassistant.helpers.device_registry import DeviceEntry
 from aioWiserHeatAPI.cli import anonymise_data
 
 from .const import DOMAIN
+
+_PRIVATE_HUB_FIELDS = {
+    "access_token",
+    "accesstoken",
+    "automationname",
+    "devicename",
+    "email",
+    "equipmentname",
+    "friendlyname",
+    "hubsecret",
+    "location",
+    "name",
+    "password",
+    "roomname",
+    "schedulename",
+    "secret",
+    "token",
+}
+
+
+def _redact_hub_fields(data):
+    """Redact user labels and credentials from the copied hub payload."""
+    if isinstance(data, dict):
+        return {
+            key: (
+                "**REDACTED**"
+                if key.casefold() in _PRIVATE_HUB_FIELDS
+                else _redact_hub_fields(value)
+            )
+            for key, value in data.items()
+        }
+    if isinstance(data, list):
+        return [_redact_hub_fields(value) for value in data]
+    return data
 
 
 async def async_get_config_entry_diagnostics(
@@ -35,35 +70,30 @@ def _async_get_diagnostics(
     device_entries = dr.async_entries_for_config_entry(
         device_registry, entry.entry_id
     )
+    device_numbers = {
+        device_id: index
+        for index, device_id in enumerate(
+            sorted(
+                {device_entry.id for device_entry in device_entries}
+                | {entity.device_id for entity in entity_entries if entity.device_id}
+            ),
+            start=1,
+        )
+    }
 
     return {
-        "diagnostics_version": 3,
-        "hub": anonymise_data(data.wiserhub.raw_hub_data),
-        # Include registry metadata so migration failures can be diagnosed
-        # without asking users to share Home Assistant's storage files.
-        # Registry lists are restricted to this Wiser config entry. Names and
-        # naming inputs are needed to diagnose entity-ID regeneration.
+        "diagnostics_version": 4,
+        "hub": _redact_hub_fields(anonymise_data(deepcopy(data.wiserhub.raw_hub_data))),
+        # Keep entity/device relationships and naming flags without exposing labels.
         "entity_registry": [
             {
-                "entity_id": registry_entry.entity_id,
-                "unique_id": registry_entry.unique_id,
-                "device_id": registry_entry.device_id,
+                "device": device_numbers.get(registry_entry.device_id),
                 "domain": registry_entry.domain,
                 "platform": registry_entry.platform,
-                "original_name": registry_entry.original_name,
-                "name": getattr(registry_entry, "name", None),
+                "has_custom_name": bool(getattr(registry_entry, "name", None)),
                 "has_entity_name": getattr(registry_entry, "has_entity_name", None),
-                "object_id_base": getattr(registry_entry, "object_id_base", None),
-                "suggested_object_id": getattr(
-                    registry_entry, "suggested_object_id", None
-                ),
                 "disabled_by": getattr(
                     registry_entry.disabled_by, "value", registry_entry.disabled_by
-                ),
-                "created_at": (
-                    registry_entry.created_at.isoformat()
-                    if registry_entry.created_at is not None
-                    else None
                 ),
             }
             for registry_entry in sorted(
@@ -72,10 +102,8 @@ def _async_get_diagnostics(
         ],
         "device_registry": [
             {
-                "id": device_entry.id,
-                "name": device_entry.name,
-                "name_by_user": device_entry.name_by_user,
-                "effective_name": device_entry.name_by_user or device_entry.name,
+                "device": device_numbers[device_entry.id],
+                "has_custom_name": bool(device_entry.name_by_user),
             }
             for device_entry in sorted(device_entries, key=lambda item: item.id)
         ],

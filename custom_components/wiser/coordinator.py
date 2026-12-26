@@ -21,13 +21,12 @@ from homeassistant.const import (
     CONF_PASSWORD,
     CONF_PORT,
     CONF_SCAN_INTERVAL,
-    MAJOR_VERSION,
-    MINOR_VERSION,
 )
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
+from .connection import https_api_options
 from .const import (
     CONF_AUTOMATIONS_HW_AUTO_MODE,
     CONF_AUTOMATIONS_HW_BOOST_MODE,
@@ -36,6 +35,7 @@ from .const import (
     CONF_AUTOMATIONS_HW_SENSOR_ENTITY_ID,
     CONF_AUTOMATIONS_PASSIVE,
     CONF_PASSIVE_ROOM_STRATEGIES,
+    CONF_PASSIVE_DISABLE_WHEN_AWAY,
     CONF_TEMPERATURE_INCREMENT,
     CONF_AUTOMATIONS_HW_CLIMATE_EXPERIMENTAL,
     CONF_HEATING_BOOST_TEMP,
@@ -59,9 +59,9 @@ from .const import (
     DEFAULT_SETPOINT_MODE,
     DOMAIN,
     MIN_SCAN_INTERVAL,
-    WISER_CLIMATE_CONTROLS_MIN_HA_VERSION,
 )
 from .external_room_control import ExternalRoomControlController
+from .tariffs import async_prepare_tariff_timezones
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -107,6 +107,7 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
         super().__init__(
             hass,
             _LOGGER,
+            config_entry=config_entry,
             name=f"{DOMAIN} ({config_entry.unique_id})",
             update_method=self.async_update_data,
             update_interval=timedelta(
@@ -123,9 +124,9 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
         self.maximum_temp = TEMP_MAXIMUM
 
         self.legacy_naming = config_entry.options.get(CONF_LEGACY_NAMING, True)
-        self.wiser_climate_controls = (
-            (MAJOR_VERSION, MINOR_VERSION) >= WISER_CLIMATE_CONTROLS_MIN_HA_VERSION
-            and config_entry.options.get(CONF_WISER_CLIMATE_CONTROLS, False)
+        self.tariff_currency_override = config_entry.options.get("tariff_currency")
+        self.wiser_climate_controls = config_entry.options.get(
+            CONF_WISER_CLIMATE_CONTROLS, True
         )
 
         # Main option params
@@ -197,6 +198,7 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
             secret=str(config_entry.data[CONF_PASSWORD]).strip(),
             extra_config_file=hass.config.config_dir + CUSTOM_DATA_STORE,
             enable_automations=self.passive_mode_enabled,
+            **https_api_options(config_entry.data),
         )
 
         # Initialise api parameters
@@ -208,6 +210,9 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
         )
         self.wiserhub.api_parameters.passive_mode_increment = (
             self.passive_temperature_increment
+        )
+        self.wiserhub.api_parameters.passive_mode_disable_when_away = bool(
+            passive_options.get(CONF_PASSIVE_DISABLE_WHEN_AWAY, False)
         )
         self.wiserhub.api_parameters.passive_mode_temperature_limiter_provider = (
             self.external_room_control.uses_temperature_limiter
@@ -238,6 +243,7 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
         try:
             self.last_update_status = "Failed"
             await self.wiserhub.read_hub_data()
+            await async_prepare_tariff_timezones(self)
             self.hub_version = self.wiserhub.system.hardware_generation
             self.last_update_time = datetime.now()
             self.last_update_status = "Success"

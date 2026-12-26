@@ -13,6 +13,8 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, patch
 
+from exception_test_helpers import HomeAssistantError
+
 from test_ui_options import load_functions
 
 COMPONENT = Path(__file__).parents[1] / "custom_components/wiser"
@@ -78,7 +80,7 @@ class ExternalRoomControlClimateContractTest(unittest.TestCase):
             "external_room_control.uses_temperature_limiter",
             climate_source,
         )
-        self.assertIn('else "Modulation"', climate_source)
+        self.assertIn('else "modulating"', climate_source)
 
 
 class AdvanceScheduleClimateTest(unittest.IsolatedAsyncioTestCase):
@@ -226,7 +228,7 @@ def load_controller():
         "HVACMode": SimpleNamespace(
             HEAT="heat", COOL="cool", HEAT_COOL="heat_cool", OFF="off", AUTO="auto"
         ),
-        "HomeAssistantError": Exception,
+        "HomeAssistantError": HomeAssistantError,
         "CancelledError": CancelledError,
         "Lock": Lock,
         "MAX_SCHEDULE_TEMPERATURE": 30.0,
@@ -326,6 +328,7 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
         self.state = SimpleNamespace(
             state="heat",
             attributes={"temperature": 25.0, "min_temp": 5.0, "max_temp": 30.0},
+            last_reported=FakeDateTimeUtil.utcnow(),
         )
         self.hass = SimpleNamespace(
             states=SimpleNamespace(get=lambda _entity_id: self.state),
@@ -423,7 +426,7 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
         await self.controller.async_update()
         self.state.attributes["temperature"] = 30.0
         self.room.current_target_temperature = 5.0
-        self.hass.services.async_call.side_effect = RuntimeError("target rejected")
+        self.hass.services.async_call.side_effect = HomeAssistantError("target rejected")
 
         await self.controller.async_update()
 
@@ -740,6 +743,37 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
             blocking=True,
         )
 
+    def test_away_limiter_cutoff_keeps_valid_range_and_restores_override(self):
+        self.room.is_passive_mode = True
+        self.room.is_away_mode = True
+        self.controller._settings(1)["passive_upper_override"] = 18
+        for away in (10, 25):
+            self.controller.coordinator.wiserhub.system.away_mode_target_temperature = away
+            self.assertEqual(self.controller.upper_temperature(1), max(18, away))
+        self.room.is_away_mode = False
+        self.assertEqual(self.controller.upper_temperature(1), 18)
+
+    async def test_away_suspension_releases_limiter_and_mirrors_away_target(self):
+        self.controller.coordinator.passive_room_strategies = {
+            "1": "temperature_limiter"
+        }
+        self.room.is_away_mode = True
+        self.room.passive_mode_enabled = True
+        self.room.is_passive_mode = False
+        self.room.current_target_temperature = 10
+        self.controller._closed_limiter_rooms.add("1")
+
+        await self.controller.async_update()
+
+        self.assertNotIn("1", self.controller._closed_limiter_rooms)
+        self.assertTrue(self.room.passive_mode_enabled)
+        self.room.set_passive_mode.assert_not_awaited()
+        self.hass.services.async_call.assert_awaited_once_with(
+            "climate", "set_temperature",
+            {"entity_id": "climate.external_trv", "temperature": 10},
+            blocking=True,
+        )
+
     async def test_temperature_limiter_opens_external_trv_below_upper(self):
         self.controller.coordinator.passive_room_strategies = {
             "1": "temperature_limiter"
@@ -1001,6 +1035,7 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
     async def test_external_sensor_accepts_a_recent_unchanged_report(self):
         self._use_external_temperature_sensor(17.0)
         self.state.last_updated = FakeDateTimeUtil.utcnow() - timedelta(hours=1)
+        self.state.last_reported = self.state.last_updated
 
         await self.controller.async_update()
         self.room.boost.assert_not_awaited()
@@ -2216,8 +2251,7 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
             {"set_schedule", "set_schedule_from_data"},
             {
                 "_LOGGER": logging.getLogger(__name__),
-                "HomeAssistantError": RuntimeError,
-                "WiserScheduleError": RuntimeError,
+                "HomeAssistantError": HomeAssistantError,
             },
         )
         schedule = SimpleNamespace(
@@ -2255,7 +2289,7 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
         methods = load_functions(
             "schedules.py",
             {"assign_schedule_by_id_or_name"},
-            {"_LOGGER": logging.getLogger(__name__), "HomeAssistantError": Exception},
+            {"_LOGGER": logging.getLogger(__name__), "HomeAssistantError": HomeAssistantError},
         )
         schedule = SimpleNamespace(id=7, schedule_type="Heating", assign_schedule=AsyncMock())
         self.controller.assignments = {}
@@ -2274,7 +2308,7 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
             ),
         )
 
-        with self.assertRaisesRegex(Exception, "External Room Control"):
+        with self.assertRaisesRegex(HomeAssistantError, "temperature_limiter_external_control_required"):
             await methods.assign_schedule_by_id_or_name(entity, 7, None)
 
         schedule.assign_schedule.assert_not_awaited()
@@ -2309,7 +2343,7 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
             }
         }
 
-        with self.assertRaisesRegex(Exception, "every room assigned to the destination"):
+        with self.assertRaisesRegex(HomeAssistantError, "temperature_limiter_external_control_required"):
             await self.controller.async_copy_schedule(source, target)
 
         source.copy_schedule.assert_not_awaited()
@@ -2377,6 +2411,122 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
             ),
             17.0,
         )
+
+    def test_passive_controls_wait_for_the_hub_schedule_transition(self):
+        self._configure_advance_controls("temperature_limiter", "temperature_limiter")
+        schedule = self.room.schedule
+        schedule.current_setting = 15.0
+        # HA has crossed 18:00, but this hub snapshot still has the old slot.
+        with patch.object(FakeDateTimeUtil, "now", return_value=datetime(2026, 10, 19, 18, 0, 2)):
+            self.assertEqual(self.controller.passive_lower_temperature(self.room), 15.0)
+            self.assertEqual(self.controller.passive_upper_temperature(self.room), 20.0)
+
+            # Switch both bounds together once the hub advances its next slot.
+            schedule.current_setting = 18.0
+            schedule.next.datetime = datetime(2026, 10, 20, 6)
+            self.assertEqual(self.controller.passive_lower_temperature(self.room), 18.0)
+            self.assertEqual(self.controller.passive_upper_temperature(self.room), 25.0)
+
+    def test_passive_strategy_waits_for_the_hub_schedule_transition(self):
+        for current, following in (
+            ("temperature_limiter", "modulating"),
+            ("modulating", "temperature_limiter"),
+        ):
+            with self.subTest(current=current, following=following):
+                self.setUp()
+                self._configure_advance_controls(current, following)
+                with patch.object(FakeDateTimeUtil, "now", return_value=datetime(2026, 10, 19, 18, 0, 2)):
+                    self.assertIs(self.controller.uses_temperature_limiter(1), current == "temperature_limiter")
+                    self.room.schedule.next.datetime = datetime(2026, 10, 20, 6)
+                    self.assertIs(self.controller.uses_temperature_limiter(1), following == "temperature_limiter")
+
+    def test_passive_schedule_preview_uses_the_requested_time(self):
+        self._configure_advance_controls("temperature_limiter", "temperature_limiter")
+        self.assertEqual(
+            self.controller.passive_lower_temperature(self.room, datetime(2026, 10, 19, 19)),
+            18.0,
+        )
+
+    def test_modulating_bounds_wait_for_the_hub_schedule_transition(self):
+        self._configure_advance_controls("modulating", "modulating")
+        with patch.object(FakeDateTimeUtil, "now", return_value=datetime(2026, 10, 19, 18, 0, 2)):
+            self.assertEqual(self.controller.passive_lower_temperature(self.room), 15.0)
+            self.assertEqual(self.controller.scheduled_passive_control(1)["upper"], 20.0)
+            # Modulation takes its upper bound directly from the hub schedule.
+            self.assertIsNone(self.controller.passive_upper_temperature(self.room))
+            self.room.schedule.next.datetime = datetime(2026, 10, 20, 6)
+            self.assertEqual(self.controller.passive_lower_temperature(self.room), 18.0)
+            self.assertEqual(self.controller.scheduled_passive_control(1)["upper"], 25.0)
+            self.assertIsNone(self.controller.passive_upper_temperature(self.room))
+
+    async def test_scheduled_passive_enablement_waits_for_hub_in_both_strategies(self):
+        for strategy in ("modulating", "temperature_limiter"):
+            for current_enabled in (False, True):
+                with self.subTest(strategy=strategy, enabled=current_enabled):
+                    self.setUp()
+                    self._configure_advance_controls(
+                        strategy, strategy, current_enabled=current_enabled,
+                        next_enabled=not current_enabled,
+                    )
+                    with patch.object(FakeDateTimeUtil, "now", return_value=datetime(2026, 10, 19, 18, 0, 2)):
+                        await self.controller.async_update()
+                        self.room.set_passive_mode.assert_not_awaited()
+                        self.assertIs(self.room.passive_mode_enabled, current_enabled)
+                        self.room.schedule.next.datetime = datetime(2026, 10, 20, 6)
+                        await self.controller.async_update()
+                        self.room.set_passive_mode.assert_awaited_once_with(not current_enabled)
+                        self.assertIs(self.room.passive_mode_enabled, not current_enabled)
+                        self.room.set_target_temperature.assert_not_awaited()
+
+    async def test_normal_schedule_mirrors_targets_without_passive_writes(self):
+        self.room.schedule = SimpleNamespace(id=7, current_setting=17.0)
+        for target, overridden in ((17.0, False), (19.0, False), (21.0, True)):
+            with self.subTest(target=target, overridden=overridden):
+                self.room.current_target_temperature = target
+                self.room.schedule.current_setting = 19.0 if overridden else target
+                self.room.is_override = overridden
+                self.hass.services.async_call.reset_mock()
+                await self.controller.async_update()
+                self.hass.services.async_call.assert_awaited_once_with(
+                    "climate", "set_temperature",
+                    {"entity_id": "climate.external_trv", "temperature": target},
+                    blocking=True,
+                )
+                self.room.set_target_temperature.assert_not_awaited()
+                self.room.set_passive_mode.assert_not_awaited()
+                self.room.cancel_overrides.assert_not_awaited()
+                self.assertFalse(self.controller.has_passive_override(1))
+
+    def test_passive_bounds_stay_paired_when_the_range_drops(self):
+        self._configure_advance_controls("temperature_limiter", "temperature_limiter")
+        controls = self.controller._passive_control_schedules["7"]["Monday"]
+        controls["06:00"].update(lower=19.0, upper=22.0)
+        controls["18:00"].update(lower=15.0, upper=18.0)
+        self.room.schedule.current_setting = 19.0
+        with patch.object(FakeDateTimeUtil, "now", return_value=datetime(2026, 10, 19, 18, 0, 2)):
+            self.assertEqual(self.controller.passive_lower_temperature(self.room), 19.0)
+            self.assertEqual(self.controller.passive_upper_temperature(self.room), 22.0)
+
+    def test_passive_controls_follow_the_hub_across_the_week_boundary(self):
+        self._configure_advance_controls("temperature_limiter", "temperature_limiter")
+        schedule = self.room.schedule
+        schedule.ws_schedule_data = {"ScheduleData": [
+            {"day": "Sunday", "slots": [{"Time": "18:00", "Setpoint": 15.0}]},
+            {"day": "Monday", "slots": [{"Time": "00:00", "Setpoint": 18.0}]},
+        ]}
+        self.controller._passive_control_schedules["7"] = {
+            "Sunday": {"18:00": {
+                "enabled": True, "strategy": "temperature_limiter", "lower": 15.0, "upper": 20.0,
+            }},
+            "Monday": {"00:00": {
+                "enabled": True, "strategy": "temperature_limiter", "lower": 18.0, "upper": 25.0,
+            }},
+        }
+        # The API resolves a just-passed Next time to the following week.
+        schedule.next.datetime = datetime(2026, 10, 26, 0)
+        with patch.object(FakeDateTimeUtil, "now", return_value=datetime(2026, 10, 19, 0, 0, 2)):
+            self.assertEqual(self.controller.passive_lower_temperature(self.room), 15.0)
+            self.assertEqual(self.controller.passive_upper_temperature(self.room), 20.0)
 
     async def test_external_passive_schedule_rejects_invalid_range(self):
         schedule = {

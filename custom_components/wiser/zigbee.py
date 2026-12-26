@@ -12,6 +12,24 @@ def build_zigbee_network_data(wiserhub: Any) -> dict[str, list[dict[str, Any]]]:
     seen_node_ids = {0}
 
     for device in wiserhub.devices.all:
+        # Cloud equipment has no radio node; never alias it to the hub (0).
+        if (device.product_type == "EVSE"
+                and not getattr(device, "has_physical_device", True)
+                and device.equipment.cloud_managed):
+            equipment_id = device.equipment_id
+            node_id = -1_000_000_000_000 - equipment_id
+            if node_id not in seen_node_ids:
+                seen_node_ids.add(node_id)
+                nodes.append({
+                    "id": node_id,
+                    "label": device.name,
+                    "group": "EVSE",
+                    "device_id": device.id,
+                    "equipment_id": equipment_id,
+                    "connection_type": "cloud",
+                })
+            # The frontend adds the logical cloud path, not a Zigbee edge.
+            continue
         node_id = device.node_id
         if node_id in seen_node_ids:
             continue

@@ -471,6 +471,16 @@ class ExternalRoomControlController:
 
     def upper_temperature(self, room_id) -> float:
         """Return the cutoff used only by an external temperature limiter."""
+        room = self._room(room_id)
+        if room.is_passive_mode and room.is_away_mode:
+            return max(
+                float(self.coordinator.wiserhub.system.away_mode_target_temperature),
+                self._home_upper_temperature(room_id),
+            )
+        return self._home_upper_temperature(room_id)
+
+    def _home_upper_temperature(self, room_id) -> float:
+        """Return the configured cutoff without applying Away Mode."""
         settings = self._settings(room_id)
         if settings.get("passive_upper_override") is not None:
             return float(settings["passive_upper_override"])
@@ -1049,8 +1059,9 @@ class ExternalRoomControlController:
                 and not self.is_enabled(target_id)
             ):
                 raise HomeAssistantError(
-                    "Temperature limiter periods require External Room Control "
-                    "for every assigned room"
+                    translation_domain=DOMAIN,
+                    # Limiter periods require External Room Control for every assigned room.
+                    translation_key="temperature_limiter_external_control_required",
                 )
             await schedule.assign_schedule(target_id)
 
@@ -1096,8 +1107,9 @@ class ExternalRoomControlController:
                 and not self.schedule_supports_temperature_limiter(target)
             ):
                 raise HomeAssistantError(
-                    "Temperature limiter periods require External Room Control "
-                    "for every room assigned to the destination schedule"
+                    translation_domain=DOMAIN,
+                    # Limiter periods require External Room Control for every assigned room.
+                    translation_key="temperature_limiter_external_control_required",
                 )
             source_id = str(source.id)
             await self._async_write_schedule(
@@ -1181,6 +1193,14 @@ class ExternalRoomControlController:
             return None
         transitions.sort()
         current = now or dt_util.now()
+        if now is None:
+            next_transition = getattr(getattr(schedule, "next", None), "datetime", None)
+            if isinstance(next_transition, datetime):
+                # Pair local controls with the slot in this hub snapshot. At a
+                # transition HA's clock can advance before the hub's schedule;
+                # using the clock would bypass the API's schedule-owned limiter
+                # guard and write an unnecessary manual override.
+                current = next_transition - timedelta(minutes=1)
         current_minute = current.weekday() * 1440 + current.hour * 60 + current.minute
         if next_period:
             future = [item for item in transitions if item[0] > current_minute]
@@ -1650,22 +1670,24 @@ class ExternalRoomControlController:
                 continue
             await self._async_set_external_climates(room.id, target_temperature)
 
+    def external_temperature(self, room_id) -> float | None:
+        """Return the usable feedback measurement in Celsius, never a setpoint."""
+        if not self.has_temperature_sensor(room_id):
+            return None
+        return self._external_temperature(room_id)
+
     def _external_temperature(self, room_id) -> float | None:
         """Return a fresh assigned sensor temperature converted to Celsius."""
         entity_id = self.temperature_sensor_entity_id(room_id)
         state = self.hass.states.get(entity_id) if entity_id else None
         if state is None or state.state in (STATE_UNAVAILABLE, STATE_UNKNOWN):
             return None
-        last_reported = getattr(state, "last_reported", None) or getattr(
-            state, "last_updated", None
-        )
-        if last_reported is not None:
-            try:
-                age = dt_util.utcnow() - dt_util.as_utc(last_reported)
-            except (TypeError, ValueError):
-                return None
-            if age > timedelta(minutes=self.temperature_stale_minutes):
-                return None
+        try:
+            age = dt_util.utcnow() - dt_util.as_utc(state.last_reported)
+        except (TypeError, ValueError):
+            return None
+        if age > timedelta(minutes=self.temperature_stale_minutes):
+            return None
         try:
             temperature = float(state.state)
             unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT)

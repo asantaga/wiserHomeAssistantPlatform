@@ -1,7 +1,12 @@
-/*! WISER-CARD-VERSION wiser-panel 1.1.1 */
-
 const WISER_ACTIVE_PANEL_KEY = "wiser-active-panel";
 const WISER_PANEL_CONFIG_MAX_BYTES = 2 * 1024 * 1024;
+
+const WISER_PANEL_NATIVE_TITLES = {
+  schedule:"ui.panel.config.helpers.types.schedule",
+  rooms:"ui.panel.config.devices.entities.control",
+  hub:"ui.panel.config.integrations.integration_page.entries_hub",
+  notifications:"ui.notification_drawer.title",
+};
 
 class WiserPanel extends HTMLElement {
   constructor() {
@@ -67,44 +72,44 @@ class WiserPanel extends HTMLElement {
         }
       </style>
       <header>
-        <ha-button id="menu" appearance="plain" aria-label="Toggle sidebar" title="Toggle sidebar">
+        <ha-button id="menu" appearance="plain" aria-label="" title="">
           <ha-icon icon="mdi:menu"></ha-icon>
         </ha-button>
         <img class="brand" src="/wiser/wiser-logo.png" alt="Wiser">
-        <nav id="panel-tabs" role="tablist" aria-label="Wiser panels" hidden></nav>
+        <nav id="panel-tabs" role="tablist" aria-label="Wiser" hidden></nav>
         <div id="panel-actions" hidden>
-          <ha-button id="export-config" appearance="plain" aria-label="Export panel configuration" title="Export panel configuration">
+          <ha-button id="export-config" appearance="plain" aria-label="" title="">
             <ha-icon icon="mdi:download"></ha-icon>
           </ha-button>
-          <ha-button id="import-config" appearance="plain" aria-label="Import panel configuration" title="Import panel configuration">
+          <ha-button id="import-config" appearance="plain" aria-label="" title="">
             <ha-icon icon="mdi:upload"></ha-icon>
           </ha-button>
-          <ha-button id="settings" appearance="plain" aria-label="Configure panel" title="Configure panel" hidden>
+          <ha-button id="settings" appearance="plain" aria-label="" title="" hidden>
             <ha-icon icon="mdi:cog"></ha-icon>
           </ha-button>
         </div>
       </header>
-      <main><p class="message" role="status">Loading Wiser…</p></main>
+      <main><p class="message" role="status">Wiser…</p></main>
       <input id="import-file" type="file" accept="application/json,.json" hidden>
       <dialog id="import-dialog" aria-labelledby="import-title">
         <div class="dialog-content">
-          <div class="dialog-header" id="import-title">Import panel configuration</div>
+          <div class="dialog-header" id="import-title"></div>
           <div class="dialog-body">
             <div id="import-summary"></div>
             <div class="selection-actions">
-              <ha-button id="select-all" appearance="plain">Select all</ha-button>
-              <ha-button id="select-none" appearance="plain">Select none</ha-button>
+              <ha-button id="select-all" appearance="plain"></ha-button>
+              <ha-button id="select-none" appearance="plain"></ha-button>
             </div>
             <div id="import-panels"></div>
             <label class="layout-option">
               <input id="import-layout" type="checkbox">
-              Restore panel order and titles
+              <span id="import-layout-label"></span>
             </label>
             <p id="import-warning" class="import-warning" hidden></p>
           </div>
           <div class="dialog-actions">
-            <ha-button id="cancel-import" appearance="plain">Cancel</ha-button>
-            <ha-button id="confirm-import">Import selected</ha-button>
+            <ha-button id="cancel-import" appearance="plain"></ha-button>
+            <ha-button id="confirm-import"></ha-button>
           </div>
         </div>
       </dialog>`;
@@ -112,7 +117,7 @@ class WiserPanel extends HTMLElement {
       this.dispatchEvent(new CustomEvent("hass-toggle-menu", { bubbles:true, composed:true }));
     });
     this.shadowRoot.getElementById("settings").addEventListener("click", () => {
-      const view = this._views.find((candidate) => !candidate.hidden);
+      const view = this._views.find((candidate) => candidate && !candidate.hidden);
       if (typeof view?._openEditor === "function") void view._openEditor();
     });
     this.shadowRoot.getElementById("export-config").addEventListener("click", () => {
@@ -139,6 +144,8 @@ class WiserPanel extends HTMLElement {
       void this._importConfiguration();
     });
     this._views = [];
+    this._viewDefinitions = new WeakMap();
+    this._panelLoads = new Map();
     this._tabs = [];
     this._generation = 0;
     this._draggedPanelId = undefined;
@@ -149,16 +156,71 @@ class WiserPanel extends HTMLElement {
     }
   }
 
+  connectedCallback() {
+    if (this._config) this._renderTabs();
+  }
+
+  disconnectedCallback() {
+    ++this._generation;
+  }
+
   set hass(hass) {
     this._hass = hass;
+    void this._loadSharedConfiguration();
+    this._refreshTabTitles();
+    if (typeof hass?.loadBackendTranslation === "function"
+      && (this._translationLanguage !== (hass.locale?.language || hass.language) || !this._translationPromise)) {
+      const language = hass.locale?.language || hass.language;
+      void this._ensureTranslations().then(() => {
+        if ((this._hass?.locale?.language || this._hass?.language) !== language) return;
+        this._localizeChrome();
+        this._refreshTabTitles();
+        for (const view of this._views) if (view && !view.hidden) view.hass = this._hass;
+      });
+    }
+    this._localizeChrome();
     this._syncSettings();
     this._syncTabEditing();
     for (const view of this._views) {
-      if (!view.hidden) view.hass = hass;
+      if (view && !view.hidden) view.hass = hass;
     }
   }
 
   set panel(panel) {
+    this._panelConfigId = panel.config.config_id;
+    if (this._panelConfigId) {
+      void this._loadSharedConfiguration();
+      return;
+    }
+    this._configRequest = undefined;
+    this._applyPanelConfiguration(panel);
+  }
+
+  async _loadSharedConfiguration() {
+    const hass = this._hass;
+    const id = this._panelConfigId;
+    if (!id || !hass?.callWS) return;
+    const userId = hass.user?.id;
+    const connection = hass.connection;
+    const previous = this._configRequest;
+    if (previous?.id === id && previous.userId === userId && previous.connection === connection) return;
+    const request = {id, userId, connection};
+    this._configRequest = request;
+    if (previous && (previous.userId !== userId || previous.connection !== connection)) {
+      this._applyPanelConfiguration({config:{panels:[]}});
+    }
+    try {
+      const config = await hass.callWS({type:"wiser/panel/config"});
+      if (this._configRequest === request) this._applyPanelConfiguration({config});
+    } catch (error) {
+      if (this._configRequest !== request) return;
+      this._applyPanelConfiguration({config:{panels:[]}});
+      this._showPanelMessage("", undefined, {key:"panel_load_error", values:{panel:"Wiser"}});
+      console.error("Unable to load Wiser panel configuration", error);
+    }
+  }
+
+  _applyPanelConfiguration(panel) {
     const tabs = panel.config.panels.map(({ id, title }) => ({ id, title }));
     if (JSON.stringify(tabs) !== JSON.stringify(this._registeredTabs)) {
       this._registeredTabs = tabs;
@@ -167,7 +229,7 @@ class WiserPanel extends HTMLElement {
     const config = this._mergeTabPreferences(panel.config);
     if (JSON.stringify(config) === JSON.stringify(this._config)) return;
     this._config = config;
-    void this._loadPanels();
+    this._loadPanels();
   }
 
   _mergeTabPreferences(config) {
@@ -194,6 +256,8 @@ class WiserPanel extends HTMLElement {
   }
 
   _selectPanel(id) {
+    if (!this._config.panels.some((panel) => panel.id === id)) return;
+    const generation = ++this._generation;
     this._activePanel = id;
     try {
       window.sessionStorage.setItem(WISER_ACTIVE_PANEL_KEY, id);
@@ -202,16 +266,16 @@ class WiserPanel extends HTMLElement {
     }
     this._views.forEach((view, index) => {
       const selected = this._config.panels[index].id === id;
-      view.hidden = !selected;
-      if (selected) view.hass = this._hass;
+      if (view) view.hidden = !selected;
       this._tabs[index].setAttribute("aria-selected", String(selected));
       this._tabs[index].tabIndex = selected ? 0 : -1;
     });
     this._syncSettings();
+    void this._loadPanel(id, generation);
   }
 
   _syncSettings() {
-    const view = this._views.find((candidate) => !candidate.hidden);
+    const view = this._views.find((candidate) => candidate && !candidate.hidden);
     this.shadowRoot.getElementById("panel-actions").hidden = !this._hass?.user?.is_admin;
     this.shadowRoot.getElementById("settings").hidden = !(
       this._hass?.user?.is_admin && typeof view?._openEditor === "function"
@@ -254,7 +318,7 @@ class WiserPanel extends HTMLElement {
       blob = new Blob([JSON.stringify(payload)], blobOptions);
     }
     if (blob.size > WISER_PANEL_CONFIG_MAX_BYTES) {
-      this._notify("The Wiser panel configuration exceeds the 2 MiB import limit and cannot be exported.");
+      this._notify(this._text("panel_export_too_large"));
       return;
     }
     const url = URL.createObjectURL(blob);
@@ -266,9 +330,10 @@ class WiserPanel extends HTMLElement {
   }
 
   async _prepareImport(file) {
+    await this._ensureTranslations();
     try {
       if (file.size > WISER_PANEL_CONFIG_MAX_BYTES) {
-        throw new Error("The Wiser panel configuration file is too large.");
+        throw new Error("panel_file_too_large");
       }
       const payload = JSON.parse(await file.text());
       const format = this._config.export_format || "wiser-panel-config";
@@ -282,13 +347,14 @@ class WiserPanel extends HTMLElement {
         Array.isArray(payload.panels) ||
         typeof payload.panels !== "object"
       ) {
-        throw new Error("This is not a supported Wiser panel configuration file.");
+        throw new Error("panel_file_invalid");
       }
       this._importPayload = payload;
       this._renderImportOptions();
       this.shadowRoot.getElementById("import-dialog").showModal();
     } catch (error) {
-      this._notify(error?.message || "Unable to read the Wiser panel configuration file.");
+      this._notify(this._text(["panel_file_too_large", "panel_file_invalid"].includes(error?.message)
+        ? error.message : error instanceof SyntaxError ? "panel_file_invalid" : "panel_file_read_error"));
     }
   }
 
@@ -298,6 +364,7 @@ class WiserPanel extends HTMLElement {
       this._config.panels.map((panel) => [panel.id, panel])
     );
     const rows = [];
+    this._importUnavailableLabels = [];
     let available = 0;
     for (const [panelId, saved] of Object.entries(this._importPayload.panels)) {
       const current = currentPanels.get(panelId);
@@ -313,7 +380,8 @@ class WiserPanel extends HTMLElement {
       row.append(checkbox, label);
       if (!current) {
         const unavailable = document.createElement("small");
-        unavailable.textContent = "Not installed";
+        unavailable.textContent = this._nativeText("ui.panel.config.apps.state.not_installed");
+        this._importUnavailableLabels.push(unavailable);
         row.append(unavailable);
       } else {
         available += 1;
@@ -322,8 +390,9 @@ class WiserPanel extends HTMLElement {
     }
     container.replaceChildren(...rows);
     const total = Object.keys(this._importPayload.panels).length;
+    this._importCounts = {available, total};
     this.shadowRoot.getElementById("import-summary").textContent =
-      `${available} of ${total} saved panels are available to import.`;
+      this._text("panel_import_summary", {available:this._number(available), total:this._number(total)});
     const hasLayout = Array.isArray(this._importPayload.tabs);
     const layout = this.shadowRoot.getElementById("import-layout");
     layout.checked = hasLayout;
@@ -360,7 +429,7 @@ class WiserPanel extends HTMLElement {
         typeof saved.configs !== "object" ||
         Array.isArray(saved.configs)
       ) {
-        warning.textContent = `The saved ${panelId} panel configuration is invalid.`;
+        warning.textContent = this._text("panel_saved_invalid", {panel:panelId});
         warning.hidden = false;
         return;
       }
@@ -390,13 +459,13 @@ class WiserPanel extends HTMLElement {
     }
     const panelCount = Object.keys(panels).length;
     const skipped = skippedHubs.size
-      ? `Settings for unavailable hubs were skipped: ${[...skippedHubs].join(", ")}.`
+      ? this._text("panel_hubs_skipped", {hubs:[...skippedHubs].join(", ")})
       : "";
     if (!panelCount && !tabs) {
       warning.textContent = selected.length || restoreLayout
-        ? ["No selected panel settings or layout can be restored.", skipped]
+        ? [this._text("panel_nothing_restorable"), skipped]
             .filter(Boolean).join(" ")
-        : "Select at least one panel or restore the panel layout.";
+        : this._text("panel_select_restore");
       warning.hidden = false;
       return;
     }
@@ -409,24 +478,107 @@ class WiserPanel extends HTMLElement {
       if (tabs) this._tabPreferences = tabs;
       this.shadowRoot.getElementById("import-dialog").close();
       const imported = panelCount
-        ? `Imported ${panelCount} Wiser panel configuration(s).`
+        ? this._text("panel_imported", {count:this._number(panelCount)})
         : "";
-      const layout = tabs ? "Restored the Wiser panel layout." : "";
+      const layout = tabs ? this._text("panel_layout_restored") : "";
       this._notify([imported, layout, skipped].filter(Boolean).join(" "));
     } catch (error) {
-      warning.textContent = error?.message || "Unable to import panel configuration.";
+      warning.textContent = this._text("panel_import_error");
+      console.error("Unable to import Wiser panel configuration", error);
       warning.hidden = false;
     } finally {
       button.disabled = false;
     }
   }
 
+  _ensureTranslations() {
+    const hass = this._hass;
+    if (typeof hass?.loadBackendTranslation !== "function") return Promise.resolve();
+    const language = hass.locale?.language || hass.language;
+    if (this._translationLanguage === language && this._translationPromise) {
+      return this._translationPromise;
+    }
+    this._translationLanguage = language;
+    this._backendLocalize = undefined;
+    this._translationPromise = Promise.all([
+      ...["config", "lovelace"].map(fragment => hass.loadFragmentTranslation?.(fragment)),
+      hass.loadBackendTranslation("entity", ["wiser"]),
+      hass.loadBackendTranslation("entity_component", [
+        "sensor", "binary_sensor", "climate", "water_heater", "cover", "light", "switch", "select",
+      ]),
+    ]).then(async () => {
+      // The returned localizer must include the native resources loaded above.
+      const localize = await hass.loadBackendTranslation("common", ["wiser"]);
+      if (this._translationLanguage === language) this._backendLocalize = localize;
+    }).catch(() => {
+      if (this._translationLanguage === language) this._translationPromise = undefined;
+    });
+    return this._translationPromise;
+  }
+
+  _nativeText(key, values) {
+    const value = (typeof this._backendLocalize === "function" && this._backendLocalize(key, values))
+      || this._hass?.localize?.(key, values);
+    return value && value !== key ? value : "";
+  }
+
+  _text(key, values) {
+    return this._nativeText(`component.wiser.common.${key}`, values);
+  }
+
+  _number(value) {
+    return new Intl.NumberFormat(this._hass?.locale?.language || this._hass?.language || "en").format(value);
+  }
+
+  _localizeChrome() {
+    if (this._messageTranslation && this.shadowRoot.querySelector("main").querySelector(".message")) {
+      const {key, values, retryId} = this._messageTranslation;
+      this._showPanelMessage("", retryId, {key, values});
+    }
+    for (const [id, key] of Object.entries({
+      "import-title":"panel_import_title",
+      "import-layout-label":"panel_restore_layout",
+      "confirm-import":"panel_import_selected",
+    })) this.shadowRoot.getElementById(id).textContent = this._text(key);
+    for (const [id, key] of Object.entries({
+      "select-all":"ui.components.subpage-data-table.select_all",
+      "select-none":"ui.components.subpage-data-table.select_none",
+      "cancel-import":"ui.common.cancel",
+    })) this.shadowRoot.getElementById(id).textContent = this._nativeText(key);
+    for (const label of this._importUnavailableLabels || []) {
+      label.textContent = this._nativeText("ui.panel.config.apps.state.not_installed");
+    }
+    if (this._importCounts) {
+      const {available, total} = this._importCounts;
+      this.shadowRoot.getElementById("import-summary").textContent = this._text(
+        "panel_import_summary", {available:this._number(available), total:this._number(total)}
+      );
+    }
+    for (const [id,key] of Object.entries({
+      menu:"ui.sidebar.sidebar_toggle",
+      "export-config":"ui.common.download",
+      "import-config":"ui.components.file-upload.label",
+      settings:"ui.dialogs.entity_registry.settings",
+    })) {
+      const element = this.shadowRoot.getElementById(id);
+      const label = this._nativeText(key);
+      element.setAttribute("aria-label",label);
+      element.setAttribute("title",label);
+    }
+    this.shadowRoot.getElementById("panel-tabs").setAttribute("aria-label",
+      `Wiser ${this._nativeText("ui.common.subpage_tabs")}`.trim());
+    for (const tab of this._tabs || []) {
+      // A language update must not replace the user's draft tab name.
+      tab.querySelector("input")?.setAttribute("aria-label", this._nativeText("ui.common.rename"));
+    }
+  }
+
   _syncTabEditing() {
     const editable = Boolean(this._hass?.user?.is_admin);
     for (const tab of this._tabs) {
-      tab.draggable = editable;
+      tab.draggable = editable && !tab.querySelector("input");
       tab.title = editable
-        ? "Drag to reorder. Double-click to rename."
+        ? [this._nativeText("ui.panel.config.areas.picker.reorder"),this._nativeText("ui.common.rename")].filter(Boolean).join(" · ")
         : "";
     }
   }
@@ -444,7 +596,7 @@ class WiserPanel extends HTMLElement {
     this._tabPreferences = panels.map(({ id, title }) => ({ id, title }));
     this._config = { ...this._config, panels };
     this._views = panels.map((panel) => viewsById.get(panel.id));
-    this.shadowRoot.querySelector("main").replaceChildren(...this._views);
+    this.shadowRoot.querySelector("main").replaceChildren(...this._views.filter(Boolean));
     this._renderTabs();
   }
 
@@ -461,7 +613,7 @@ class WiserPanel extends HTMLElement {
           bubbles: true,
           composed: true,
           detail: {
-            message: "Unable to save the Wiser panel tab layout.",
+            message: this._text("panel_tabs_save_error"),
           },
         })
       );
@@ -493,7 +645,7 @@ class WiserPanel extends HTMLElement {
     input.className = "tab-name-input";
     input.value = panel.title;
     input.maxLength = 64;
-    input.setAttribute("aria-label", `Rename ${panel.title} tab`);
+    input.setAttribute("aria-label", this._nativeText("ui.common.rename"));
     input.addEventListener("click", (event) => event.stopPropagation());
     input.addEventListener("dblclick", (event) => event.stopPropagation());
 
@@ -503,7 +655,7 @@ class WiserPanel extends HTMLElement {
       finished = true;
       const title = input.value.trim() || panel.default_title || panel.title;
       if (!save || title === panel.title) {
-        tab.textContent = panel.title;
+        tab.textContent = this._panelTitle(panel);
         this._syncTabEditing();
         return;
       }
@@ -532,6 +684,23 @@ class WiserPanel extends HTMLElement {
     input.select();
   }
 
+  _panelTitle(panel) {
+    // Custom titles belong to the user; translate only the registered default.
+    if (panel.title !== panel.default_title) return panel.title;
+    const key = WISER_PANEL_NATIVE_TITLES[panel.id];
+    const title = key && this._nativeText(key);
+    return title && title !== key ? title : panel.title;
+  }
+
+  _refreshTabTitles() {
+    for (const [index, panel] of (this._config?.panels || []).entries()) {
+      const tab = this._tabs[index];
+      if (!tab || tab.querySelector("input")) continue;
+      const title = this._panelTitle(panel);
+      if (tab.textContent !== title) tab.textContent = title;
+    }
+  }
+
   _renderTabs() {
     const panels = this._config.panels;
     const container = this.shadowRoot.getElementById("panel-tabs");
@@ -540,7 +709,7 @@ class WiserPanel extends HTMLElement {
       const tab = document.createElement("button");
       tab.type = "button";
       tab.className = "panel-tab";
-      tab.textContent = panel.title;
+      tab.textContent = this._panelTitle(panel);
       tab.id = `wiser-panel-tab-${index}`;
       tab.setAttribute("role", "tab");
       tab.setAttribute("aria-controls", `wiser-panel-view-${index}`);
@@ -595,9 +764,11 @@ class WiserPanel extends HTMLElement {
         this._tabs[next].focus();
       });
       const view = this._views[index];
-      view.id = `wiser-panel-view-${index}`;
-      view.setAttribute("role", "tabpanel");
-      view.setAttribute("aria-labelledby", tab.id);
+      if (view) {
+        view.id = `wiser-panel-view-${index}`;
+        view.setAttribute("role", "tabpanel");
+        view.setAttribute("aria-labelledby", tab.id);
+      }
       return tab;
     });
     container.replaceChildren(...this._tabs);
@@ -607,35 +778,122 @@ class WiserPanel extends HTMLElement {
     if (selected) this._selectPanel(selected);
   }
 
-  async _loadPanels() {
-    const generation = ++this._generation;
+  _loadPanels() {
+    const previous = new Map(
+      this._views.filter(Boolean).map((view) => [this._viewDefinitions.get(view).id, view])
+    );
+    this._views = this._config.panels.map((panel) => {
+      const view = previous.get(panel.id);
+      const definition = view && this._viewDefinitions.get(view);
+      return definition?.component === panel.component && definition.module_url === panel.module_url
+        ? view : null;
+    });
     const main = this.shadowRoot.querySelector("main");
+    main.replaceChildren(...this._views.filter(Boolean));
+    this._renderTabs();
+    if (!this._config.panels.length) {
+      ++this._generation;
+      main.removeAttribute("aria-busy");
+      this._showPanelMessage("", undefined, {key:"panel_empty"});
+      this._syncSettings();
+    }
+  }
+
+  _importPanel(url) {
+    return import(url);
+  }
+
+  _showPanelMessage(text, retryId, translation) {
+    this._messageTranslation = translation ? {...translation, retryId} : undefined;
+    if (translation) text = this._text(translation.key, translation.values);
+    const main = this.shadowRoot.querySelector("main");
+    main.querySelector(".message")?.remove();
+    const message = document.createElement("div");
+    message.className = "message";
+    message.setAttribute("role", retryId ? "alert" : "status");
+    const label = document.createElement("p");
+    label.textContent = text;
+    message.append(label);
+    if (retryId) {
+      const retry = document.createElement("ha-button");
+      retry.textContent = this._nativeText("ui.common.retry")
+        || this._nativeText("ui.components.qr-scanner.retry");
+      retry.addEventListener("click", () => this._selectPanel(retryId));
+      message.append(retry);
+    }
+    main.append(message);
+  }
+
+  _configureView(view, panel) {
+    view.hass = this._hass;
+    if (panel.id === "schedule") {
+      // Match the integration's write permissions without changing saved settings.
+      const {hubs = [], card_configs = {}} = panel.config;
+      panel = {
+        ...panel,
+        config: {
+          ...panel.config,
+          card_configs: Object.fromEntries(hubs.map(hub => [
+            hub, {...card_configs[hub], admin_only:true},
+          ])),
+        },
+      };
+    }
+    const previous = this._viewDefinitions.get(view);
+    if (!previous || JSON.stringify(previous.config) !== JSON.stringify(panel.config)) {
+      view.panel = { config: panel.config };
+    }
+    this._viewDefinitions.set(view, panel);
+  }
+
+  async _loadPanel(id, generation) {
+    const index = this._config.panels.findIndex((panel) => panel.id === id);
+    const panel = this._config.panels[index];
+    const main = this.shadowRoot.querySelector("main");
+    const key = JSON.stringify([panel.component, panel.module_url]);
+    let pending;
     try {
-      for (const panel of this._config.panels) {
-        if (!customElements.get(panel.component)) await import(panel.module_url);
-        await customElements.whenDefined(panel.component);
-      }
-      if (generation !== this._generation) return;
-      this._views = this._config.panels.map((panel) => {
+      if (!this._views[index]) {
+        main.setAttribute("aria-busy", "true");
+        this._showPanelMessage(`${this._nativeText("ui.common.loading")} ${this._panelTitle(panel)}…`.trim());
+        pending = this._panelLoads.get(key);
+        if (!pending) {
+          pending = (async () => {
+            if (!customElements.get(panel.component)) await this._importPanel(panel.module_url);
+            await customElements.whenDefined(panel.component);
+          })();
+          this._panelLoads.set(key, pending);
+        }
+        await Promise.all([pending, this._ensureTranslations()]);
+        // Imports cannot be cancelled. A superseded selection must not create
+        // a hidden panel or replace the current tab's loading/error state.
+        if (generation !== this._generation) return;
         const view = document.createElement(panel.component);
         view.className = "panel-view";
         view.setAttribute("nested", "");
-        view.hass = this._hass;
-        view.panel = { config: panel.config };
-        return view;
-      });
-      main.replaceChildren(...this._views);
-      this._renderTabs();
+        view.id = `wiser-panel-view-${index}`;
+        view.setAttribute("role", "tabpanel");
+        view.setAttribute("aria-labelledby", this._tabs[index].id);
+        this._configureView(view, panel);
+        this._views[index] = view;
+        main.append(view);
+      } else {
+        this._configureView(this._views[index], panel);
+      }
+      main.querySelector(".message")?.remove();
+      main.removeAttribute("aria-busy");
+      this._syncSettings();
     } catch (error) {
       if (generation !== this._generation) return;
-      this._views = [];
-      this.shadowRoot.getElementById("panel-tabs").hidden = true;
-      const message = document.createElement("p");
-      message.className = "message";
-      message.setAttribute("role", "alert");
-      message.textContent = error?.message || "Unable to load Wiser panels.";
-      main.replaceChildren(message);
-      console.error("Unable to load Wiser panels", error);
+      main.removeAttribute("aria-busy");
+      if (this._views[index]) this._views[index].hidden = true;
+      this._syncSettings();
+      await this._ensureTranslations();
+      if (generation !== this._generation) return;
+      this._showPanelMessage("", id, {key:"panel_load_error", values:{panel:this._panelTitle(panel)}});
+      console.error("Unable to load Wiser panel", id, error);
+    } finally {
+      if (pending && this._panelLoads.get(key) === pending) this._panelLoads.delete(key);
     }
   }
 }

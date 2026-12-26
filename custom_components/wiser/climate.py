@@ -5,6 +5,7 @@ Angelosantagata@gmail.com
 
 """
 
+from datetime import timedelta
 import logging
 
 from aioWiserHeatAPI.const import (
@@ -22,6 +23,13 @@ from homeassistant.components.climate import (
     ClimateEntityFeature,
     HVACAction,
     HVACMode,
+)
+from homeassistant.components.climate.const import (
+    PRESET_AWAY,
+    PRESET_BOOST,
+    PRESET_COMFORT,
+    PRESET_ECO,
+    PRESET_NONE,
 )
 from homeassistant.const import (
     ATTR_TEMPERATURE,
@@ -55,8 +63,10 @@ from .helpers import (
     get_hub_via_device_info,
     get_identifier,
     get_room_entity_unique_id,
+    get_schedule_change_date,
     get_uuid_unique_id,
     hub_error_handler,
+    normalize_wiser_attributes,
     room_has_climate,
 )
 from .schedules import WiserScheduleEntity
@@ -70,28 +80,24 @@ ATTR_SOURCE = "source"
 ATTR_TIME_PERIOD = "time_period"
 ATTR_TEMPERATURE_DELTA = "temperature_delta"
 
-STATUS_AWAY = "Away Mode"
-STATUS_AWAY_BOOST = "Away Boost"
-STATUS_AWAY_OVERRIDE = "Away Override"
-STATUS_BOOST = "Boost"
-STATUS_COMFORT = "Comfort"
-STATUS_ECO = "EcoIQ"
-STATUS_OVERRIDE = "Override"
-STATUS_BLANK = ""
-
-TEXT_PASSIVE = "Passive"
+# Only Wiser-specific statuses need integration translations. HA owns the
+# standard preset labels, including EcoIQ's generic eco presentation.
+PRESET_AWAY_BOOST = "away_boost"
+PRESET_AWAY_OVERRIDE = "away_override"
+PRESET_OVERRIDE = "override"
+PRESET_PASSIVE = "passive"
 
 WISER_PRESET_TO_HASS = {
-    "FromAwayMode": STATUS_AWAY,
-    "FromManualMode": STATUS_BLANK,
-    "FromBoost": STATUS_BOOST,
-    "FromManualOverrideDuringAway": STATUS_AWAY_OVERRIDE,
-    "FromBoostDuringAway": STATUS_AWAY_BOOST,
-    "FromManualOverride": STATUS_OVERRIDE,
-    "FromEcoIQ": STATUS_ECO,
-    "FromSchedule": STATUS_BLANK,
-    "FromComfortMode": STATUS_COMFORT,
-    "FromNoControl": STATUS_BLANK,
+    "FromAwayMode": PRESET_AWAY,
+    "FromManualMode": PRESET_NONE,
+    "FromBoost": PRESET_BOOST,
+    "FromManualOverrideDuringAway": PRESET_AWAY_OVERRIDE,
+    "FromBoostDuringAway": PRESET_AWAY_BOOST,
+    "FromManualOverride": PRESET_OVERRIDE,
+    "FromEcoIQ": PRESET_ECO,
+    "FromSchedule": PRESET_NONE,
+    "FromComfortMode": PRESET_COMFORT,
+    "FromNoControl": PRESET_NONE,
 }
 
 WISER_PRESET_TO_API = {
@@ -198,7 +204,6 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
 class WiserTempProbe(WiserEntityMixin, CoordinatorEntity, ClimateEntity):
     """Wiser temp probe climate entity object."""
 
-    _enable_turn_on_off_backwards_compatibility = False
     _attr_has_entity_name = True
     _attr_translation_key = "floor_temperature"
 
@@ -344,7 +349,6 @@ class WiserTempProbe(WiserEntityMixin, CoordinatorEntity, ClimateEntity):
 class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserScheduleEntity):
     """WiserRoom ClientEntity Object."""
 
-    _enable_turn_on_off_backwards_compatibility = False
     _attr_has_entity_name = True
     _attr_translation_key = "heating"
 
@@ -365,6 +369,33 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
         _LOGGER.debug(
             "%s Heating initialise", self._data.wiserhub.system.name
         )
+
+    async def async_added_to_hass(self):
+        """Keep feedback metadata current without waiting for a hub refresh."""
+        from homeassistant.helpers.event import async_track_time_interval
+
+        await super().async_added_to_hass()
+        source = self._data.external_room_control.temperature_sensor_entity_id(
+            self._room_id
+        )
+        if source:
+            self.async_on_remove(
+                async_track_state_change_event(
+                    self.hass, [source], self._async_external_temperature_changed
+                )
+            )
+            self.async_on_remove(
+                async_track_time_interval(
+                    self.hass,
+                    self._async_external_temperature_changed,
+                    timedelta(seconds=30),
+                )
+            )
+
+    @callback
+    def _async_external_temperature_changed(self, _event=None):
+        """Publish changed feedback availability without changing heat demand."""
+        self.async_write_ha_state()
 
     async def async_force_update(self):
         """Force update form hub."""
@@ -471,18 +502,14 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
     @property
     def preset_mode(self):
         """Get current preset mode."""
-        try:
-            if self._room.is_passive_mode:
-                return TEXT_PASSIVE
-            if self._room.preset_mode == "Boost":
-                if int(self._room.boost_time_remaining / 60) != 0:
-                    return (
-                        f"{STATUS_BOOST} {int(self._room.boost_time_remaining / 60)}m"
-                    )
-                return STATUS_BOOST
-            return WISER_PRESET_TO_HASS[self._room.target_temperature_origin]
-        except KeyError:
-            return STATUS_BLANK
+        if self._room.is_passive_mode:
+            return PRESET_PASSIVE
+        # Remaining minutes belong in boost_time_remaining, not in the preset key.
+        if self._room.preset_mode == "Boost":
+            return PRESET_BOOST
+        return WISER_PRESET_TO_HASS.get(
+            self._room.target_temperature_origin, PRESET_NONE
+        )
 
     @property
     def preset_modes(self):
@@ -533,6 +560,33 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
         """Return state."""
         return HVAC_MODE_WISER_TO_HASS[self._room.mode]
 
+    def _external_temperature_attributes(self):
+        """Identify feedback separately from external actuator control."""
+        from homeassistant.helpers import entity_registry as er
+
+        controller = self._data.external_room_control
+        assigned = controller.has_temperature_sensor(self._room_id)
+        delta_entity_id = None
+        if assigned:
+            delta_entity_id = er.async_get(self.hass).async_get_entity_id(
+                "sensor",
+                DOMAIN,
+                get_room_entity_unique_id(
+                    self._data, self._room_id, "temperature_delta"
+                ),
+            )
+        return {
+            "external_temperature_sensor": controller.temperature_sensor_entity_id(
+                self._room_id
+            ),
+            "is_external_temperature_feedback": assigned,
+            "external_temperature_available": (
+                assigned
+                and controller.external_temperature(self._room_id) is not None
+            ),
+            "external_temperature_delta_entity_id": delta_entity_id,
+        }
+
     @property
     def extra_state_attributes(self):
         """Return state attributes."""
@@ -559,22 +613,21 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
         attrs["is_external_room_control"] = self._data.external_room_control.is_active(
             self._room
         )
+        attrs.update(self._external_temperature_attributes())
         if self._data.external_room_control.has_assignment(self._room_id):
             attrs["external_climate_entities"] = (
                 self._data.external_room_control.assigned_entity_ids(self._room_id)
             )
         if self._room.is_passive_mode:
             attrs["passive_control_type"] = (
-                "Limiter"
+                "temperature_limiter"
                 if self._data.external_room_control.uses_temperature_limiter(
                     self._room_id
                 )
-                else "Modulation"
+                else "modulating"
             )
         heating = self._room.is_heating
-        attrs["control_output_state"] = (
-            None if heating is None else "On" if heating else "Off"
-        )
+        attrs["control_output_state"] = heating
         attrs["heating_rate"] = self._room.heating_rate
         attrs["percentage_demand"] = self._room.percentage_demand
         if self._data.wiser_climate_controls:
@@ -652,7 +705,9 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
             attrs["schedule_id"] = self._room.schedule.id
             attrs["schedule_name"] = self._room.schedule.name
             attrs["current_schedule_temp"] = self._room.schedule.current_setting
-            attrs["next_day_change"] = str(self._room.schedule.next.day)
+            attrs["next_day_change"] = get_schedule_change_date(
+                self._room.schedule.next.datetime
+            )
             attrs["next_schedule_change"] = str(self._room.schedule.next.time)
             attrs["next_schedule_datetime"] = str(self._room.schedule.next.datetime)
             attrs["next_schedule_temp"] = self._room.schedule.next.setting
@@ -687,7 +742,7 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
             > 0
         )
 
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
     @property
     def supported_features(self):
@@ -831,8 +886,8 @@ class WiserHotWater(
 ):
     """WiserHotWater ClientEntity Object."""
 
-    _enable_turn_on_off_backwards_compatibility = False
     _attr_has_entity_name = True
+    _attr_translation_key = "hot_water"
 
     def __init__(self, hass: HomeAssistant, coordinator) -> None:
         """Initialize the sensor."""
@@ -1038,35 +1093,37 @@ class WiserHotWater(
     @property
     def preset_mode(self):
         """Get current preset mode."""
-        try:
-            if self.hotwater.is_boosted:
-                if int(self.hotwater.boost_time_remaining / 60) != 0:
-                    return f"{STATUS_BOOST} {int(self.hotwater.boost_time_remaining / 60)}m"
-                return STATUS_BOOST
-            return WISER_PRESET_TO_HASS[self.hotwater.current_control_source]
-        except KeyError:
-            return STATUS_BLANK
+        if self.hotwater.is_boosted:
+            return PRESET_BOOST
+        return WISER_PRESET_TO_HASS.get(
+            self.hotwater.current_control_source, PRESET_NONE
+        )
 
     @property
     def preset_modes(self):
         """Return the list of available preset modes."""
-        return self.hotwater.available_presets
+        return [
+            WISER_PRESET_FROM_API.get(preset, preset)
+            for preset in self.hotwater.available_presets
+        ]
 
     async def async_set_preset_mode(self, preset_mode: str) -> None:
         """Async call to set preset mode ."""
         _LOGGER.debug("Setting Preset Mode %s for %s", preset_mode, self.hotwater.name)
         try:
+            # Keep legacy English service inputs valid alongside stable HA keys.
+            api_preset_mode = WISER_PRESET_TO_API.get(preset_mode, preset_mode)
             # Is it valid preset option?
-            if preset_mode in self.preset_modes:
-                if preset_mode == WiserPresetOptionsEnum.cancel_overrides.value:
+            if api_preset_mode in self.hotwater.available_presets:
+                if api_preset_mode == WiserPresetOptionsEnum.cancel_overrides.value:
                     await self.hotwater.cancel_boost()
-                elif preset_mode == WiserPresetOptionsEnum.advance_schedule.value:
+                elif api_preset_mode == WiserPresetOptionsEnum.advance_schedule.value:
                     await self.hotwater.schedule_advance()
-                elif preset_mode.lower().startswith(TEXT_BOOST.lower()):
+                elif api_preset_mode.lower().startswith(TEXT_BOOST.lower()):
                     # Lookup boost duration
                     self._keep_cycling = True
 
-                    duration = WISER_BOOST_DURATION[preset_mode]
+                    duration = WISER_BOOST_DURATION[api_preset_mode]
                     _LOGGER.info("Boosting for %s", duration)
                     # If temp is already above target, set boost but with off value
                     # which will cause it to turn on when below low temp for 1 (once mode) cycle or
@@ -1128,7 +1185,7 @@ class WiserHotWater(
         attrs["is_override"] = self.hotwater.is_override
         attrs["is_heating"] = self.hotwater.is_heating
         attrs["current_control_source"] = self.hotwater.current_control_source
-        attrs["control_output_state"] = "On" if self.hotwater.is_heating else "Off"
+        attrs["control_output_state"] = self.hotwater.is_heating
         if self._data.wiser_climate_controls:
             attrs["wiser_hot_water"] = True
             attrs["custom_ui_more_info"] = "wiser-climate-more-info"
@@ -1144,12 +1201,14 @@ class WiserHotWater(
             attrs["schedule_id"] = self.hotwater.schedule.id
             attrs["schedule_name"] = self.hotwater.schedule.name
             attrs["current_schedule_temp"] = self.hotwater.schedule.current_setting
-            attrs["next_day_change"] = str(self.hotwater.schedule.next.day)
+            attrs["next_day_change"] = get_schedule_change_date(
+                self.hotwater.schedule.next.datetime
+            )
             attrs["next_schedule_change"] = str(self.hotwater.schedule.next.time)
             attrs["next_schedule_datetime"] = str(self.hotwater.schedule.next.datetime)
             attrs["next_schedule_temp"] = self.hotwater.schedule.next.setting
 
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
     @property
     def supported_features(self):

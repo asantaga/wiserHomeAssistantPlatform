@@ -13,6 +13,8 @@ from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
+from exception_test_helpers import HomeAssistantError
+
 ROOT = Path(__file__).resolve().parents[1] / "custom_components/wiser"
 
 
@@ -77,7 +79,7 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
             "homeassistant.components": module("homeassistant.components"),
             "homeassistant.components.update": module("homeassistant.components.update", UpdateEntity=type("UpdateEntity", (), {}), UpdateEntityFeature=SimpleNamespace(INSTALL=1)),
             "homeassistant.const": module("homeassistant.const", EntityCategory=SimpleNamespace(CONFIG="config")),
-            "homeassistant.exceptions": module("homeassistant.exceptions", HomeAssistantError=RuntimeError),
+            "homeassistant.exceptions": module("homeassistant.exceptions", HomeAssistantError=HomeAssistantError),
             "homeassistant.helpers": module("homeassistant.helpers"),
             "homeassistant.helpers.entity_registry": module("homeassistant.helpers.entity_registry", async_get=lambda _: self.registry),
             "homeassistant.helpers.aiohttp_client": module("homeassistant.helpers.aiohttp_client", async_get_clientsession=lambda _: self.session),
@@ -278,6 +280,10 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
         self.assertIn("/releases/latest", self.session.get.call_args.args[0])
 
     def test_rejects_bad_checksum_and_wrong_version_or_panel(self):
+        metadata = self.metadata()
+        metadata["assets"][0].pop("digest")
+        with self.assertRaisesRegex(ValueError, "SHA-256 digest"):
+            self.updates._validate_release(self.coordinator.cards["zigbee"], metadata)
         release = self.updates._validate_release(self.coordinator.cards["zigbee"], self.metadata())
         with self.assertRaises(ValueError):
             self.updates._validate_download(self.coordinator.cards["zigbee"], release, self.payload().replace(b"2.0.0", b"9.0.0"))
@@ -286,7 +292,7 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
             self.payload().replace(b"wiser-zigbee-card", b"other-widget-name"),
             self.payload().replace(b"wiser-zigbee-panel", b"other-panel-name"),
         ):
-            release["asset"]["digest"] = None
+            release["asset"]["digest"] = "sha256:" + sha256(contents).hexdigest()
             release["asset"]["size"] = len(contents)
             with self.assertRaises(ValueError):
                 self.updates._validate_download(self.coordinator.cards["zigbee"], release, contents)
@@ -343,7 +349,7 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
                 self.session.get.reset_mock()
                 self.session.get.return_value = self.response(contents=self.payload())
                 target.side_effect = RuntimeError("frontend unavailable")
-                with self.assertRaisesRegex(RuntimeError, "Unable to install"):
+                with self.assertRaisesRegex(HomeAssistantError, "card_install_failed"):
                     await self.coordinator.install("zigbee")
                 self.assertEqual(self.coordinator.data["zigbee"]["installed"], "1.5.0")
                 self.assertTrue(previous.exists())
@@ -398,7 +404,7 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
         release = self.updates._validate_release(self.coordinator.cards["zigbee"], self.metadata())
         self.coordinator.data["zigbee"] = {"installed": "1.0.0", "release": release}
         self.session.get.return_value = self.response(contents=b"broken")
-        with self.assertRaisesRegex(RuntimeError, "Unable to install"):
+        with self.assertRaisesRegex(HomeAssistantError, "card_install_failed"):
             await self.coordinator.install("zigbee")
         self.assertEqual(self.coordinator.data["zigbee"]["installed"], "1.0.0")
         self.assertFalse((self.directory / self.files.CARD_CACHE).exists())
@@ -451,12 +457,12 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
             async_items=lambda: [resource], async_update_item=AsyncMock(),
             async_create_item=AsyncMock(), async_delete_item=AsyncMock(),
         )
-        self.hass.data["lovelace"] = SimpleNamespace(mode="storage", resources=resources)
+        self.hass.data["lovelace"] = SimpleNamespace(resource_mode="storage", resources=resources)
         namespace = {
             "asyncio": __import__("asyncio"),
             "HomeAssistant": object, "LovelaceData": object, "Path": Path,
-            "MAJOR_VERSION": 2025, "MINOR_VERSION": 5,
             "MODE_STORAGE": "storage", "URL_BASE": "/wiser",
+            "dashboard_cards_enabled": lambda hass: True,
             "CARD_CACHE_URL": "/wiser/cards", "_LOGGER": Mock(),
             "get_manifest": lambda hass: [{"filename": "wiser-zigbee-card.js", "name": "Zigbee"}],
             "async_card_resource": AsyncMock(return_value=(None, active, "2.0.0")),
@@ -482,13 +488,13 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
             async_items=lambda: [], async_update_item=AsyncMock(),
             async_create_item=AsyncMock(), async_delete_item=AsyncMock(),
         )
-        self.hass.data["lovelace"] = SimpleNamespace(mode="storage", resources=resources)
+        self.hass.data["lovelace"] = SimpleNamespace(resource_mode="storage", resources=resources)
         resolve = AsyncMock()
         namespace = {
             "asyncio": __import__("asyncio"),
             "HomeAssistant": object, "LovelaceData": object, "Path": Path,
-            "MAJOR_VERSION": 2025, "MINOR_VERSION": 5,
             "MODE_STORAGE": "storage", "URL_BASE": "/wiser",
+            "dashboard_cards_enabled": lambda hass: True,
             "CARD_CACHE_URL": "/wiser/cards", "_LOGGER": Mock(),
             "get_manifest": lambda hass: [{
                 "filename": "wiser-hub-panel.js", "name": "Hub", "card": False,
@@ -515,12 +521,12 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
             async_update_item=AsyncMock(), async_create_item=AsyncMock(),
             async_delete_item=AsyncMock(),
         )
-        self.hass.data["lovelace"] = SimpleNamespace(mode="storage", resources=resources)
+        self.hass.data["lovelace"] = SimpleNamespace(resource_mode="storage", resources=resources)
         namespace = {
             "asyncio": __import__("asyncio"),
             "HomeAssistant": object, "LovelaceData": object, "Path": Path,
-            "MAJOR_VERSION": 2025, "MINOR_VERSION": 5,
             "MODE_STORAGE": "storage", "URL_BASE": "/wiser",
+            "dashboard_cards_enabled": lambda hass: True,
             "CARD_CACHE_URL": "/wiser/cards", "_LOGGER": Mock(),
             "get_manifest": lambda hass: [{
                 "filename": "wiser-controls-card.js", "name": "Controls",
@@ -543,12 +549,12 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
             async_items=lambda: [resource], async_update_item=AsyncMock(),
             async_create_item=AsyncMock(), async_delete_item=AsyncMock(),
         )
-        self.hass.data["lovelace"] = SimpleNamespace(mode="storage", resources=resources)
+        self.hass.data["lovelace"] = SimpleNamespace(resource_mode="storage", resources=resources)
         namespace = {
             "asyncio": __import__("asyncio"),
             "HomeAssistant": object, "LovelaceData": object, "Path": Path,
-            "MAJOR_VERSION": 2025, "MINOR_VERSION": 5,
             "MODE_STORAGE": "storage", "URL_BASE": "/wiser",
+            "dashboard_cards_enabled": lambda hass: True,
             "CARD_CACHE_URL": "/wiser/cards", "_LOGGER": Mock(),
             "get_manifest": lambda hass: [{
                 "filename": "wiser-controls-card.js",

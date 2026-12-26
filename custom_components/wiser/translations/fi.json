@@ -8,7 +8,13 @@
         "data": {
           "host": "IP-osoite tai isäntänimi",
           "port": "Portin numero",
-          "password": "Salainen avain"
+          "password": "Salainen avain",
+          "require_https": "Vaadi varmennettu HTTPS",
+          "https_fingerprint": "Varmenteen SHA-256-sormenjälki"
+        },
+        "data_description": {
+          "require_https": "Muodosta yhteys HTTPS:llä ja varmista keskittimen varmenne.",
+          "https_fingerprint": "Jos keskittimen varmenne on itse allekirjoitettu, anna sen luotettu SHA-256-sormenjälki. Kun varmennettu HTTPS on käytössä, tyhjä kenttä käyttää järjestelmän luotettuja varmenteita."
         }
       },
       "zeroconf_confirm": {
@@ -17,7 +23,13 @@
         "data": {
           "host": "IP-osoite tai isäntänimi",
           "port": "Portin numero",
-          "password": "Salainen avain"
+          "password": "Salainen avain",
+          "require_https": "Vaadi varmennettu HTTPS",
+          "https_fingerprint": "Varmenteen SHA-256-sormenjälki"
+        },
+        "data_description": {
+          "require_https": "Muodosta yhteys HTTPS:llä ja varmista keskittimen varmenne.",
+          "https_fingerprint": "Jos keskittimen varmenne on itse allekirjoitettu, anna sen luotettu SHA-256-sormenjälki. Kun varmennettu HTTPS on käytössä, tyhjä kenttä käyttää järjestelmän luotettuja varmenteita."
         }
       }
     },
@@ -31,7 +43,9 @@
       "auth_failure": "Todennus Wiser-keskittimeen epäonnistui. Tarkista salainen avain ja yritä uudelleen.",
       "timeout_error": "Yhteys Wiser-keskittimeen aikakatkaistiin. Tarkista IP-osoite ja yritä uudelleen.",
       "timeout_error_discovery": "Yhteys Wiser-keskittimeen aikakatkaistiin. Tarkista, että keskitin on yhä verkossa, ja yritä uudelleen.",
-      "unknown": "Tuntematon virhe yhdistettäessä Wiser-keskittimeen. Tarkista lokit."
+      "unknown": "Tuntematon virhe yhdistettäessä Wiser-keskittimeen. Tarkista lokit.",
+      "invalid_https_fingerprint": "Anna 64 heksadesimaalimerkkiä kaksoispisteillä eroteltuina tai ilman erottimia.",
+      "verified_https_failed": "Yhteyden muodostaminen varmennetulla HTTPS:llä epäonnistui. Tarkista keskittimen osoite, portti ja varmenne tai sormenjälki."
     }
   },
   "options": {
@@ -42,25 +56,58 @@
         "menu_options": {
           "main_params": "Pääparametrit",
           "automation_params": "Automaatioparametrit",
-          "external_room_control": "External Room Control",
+          "external_room_control": "Ulkoinen huoneohjaus",
           "opentherm": "OpenTherm",
           "equipment_sensors": "Laiteanturit",
-          "ui_options": "Käyttöliittymän asetukset"
+          "ui_options": "Käyttöliittymän asetukset",
+          "tariffs": "Tariffit",
+          "connection_security": "Yhteyden suojaus"
         }
       },
-      "external_room_control": {"title": "External Room Control", "menu_options": {"external_climate_devices": "External climate devices", "external_temperature_sensors": "Temperature sensor feedback"}},
-      "external_climate_devices": {"title": "External climate devices", "description": "Assign one or more external climate devices from each room's matching Home Assistant area."},
-      "external_temperature_sensors": {"title": "Temperature sensor feedback", "description": "Assign one temperature sensor from each eligible room's matching Home Assistant area and configure its boost behaviour.", "data": {"external_temperature_tolerance": "Temperature tolerance", "external_temperature_boost_duration": "Boost duration", "external_temperature_boost_mode": "Boost calculation", "external_temperature_fixed_boost": "Fixed boost amount", "external_temperature_proportional_multiplier": "Proportional multiplier", "external_temperature_max_boost": "Maximum boost amount", "external_temperature_stale_minutes": "Sensor stale timeout"}, "data_description": {"external_temperature_tolerance": "Start a boost only when the measured temperature is more than this far below the scheduled target.", "external_temperature_boost_duration": "How long each boost created by temperature feedback should run.", "external_temperature_stale_minutes": "Ignore the sensor and stop feedback control when it has not updated within this time."}},
+      "external_room_control": {
+        "title": "Ulkoinen huoneohjaus",
+        "menu_options": {
+          "external_climate_devices": "Ulkoiset ilmastointilaitteet",
+          "external_temperature_sensors": "Lämpötila-anturin palauteohjaus"
+        }
+      },
+      "external_climate_devices": {
+        "title": "Ulkoiset ilmastointilaitteet",
+        "description": "Määritä kullekin huoneelle yksi tai useampi ulkoinen ilmastointilaite vastaavalta Home Assistant -alueelta."
+      },
+      "external_temperature_sensors": {
+        "title": "Lämpötila-anturin palauteohjaus",
+        "description": "Määritä kullekin soveltuvalle huoneelle yksi lämpötila-anturi vastaavalta Home Assistant -alueelta ja määritä tilapäisen lämpötilan noston asetukset.",
+        "data": {
+          "external_temperature_tolerance": "Lämpötilatoleranssi",
+          "external_temperature_boost_duration": "Lämpötilan noston kesto",
+          "external_temperature_boost_mode": "Lämpötilan noston laskenta",
+          "external_temperature_fixed_boost": "Kiinteä lämpötilan nosto",
+          "external_temperature_proportional_multiplier": "Suhteellinen kerroin",
+          "external_temperature_max_boost": "Lämpötilan enimmäisnosto",
+          "external_temperature_stale_minutes": "Anturitiedon vanhenemisen aikaraja"
+        },
+        "data_description": {
+          "external_temperature_tolerance": "Aloita lämpötilan nosto vain, kun mitattu lämpötila on yli tämän arvon verran ajastettua tavoitetta alhaisempi.",
+          "external_temperature_boost_duration": "Kunkin lämpötila-anturin palauteohjauksen käynnistämän lämpötilan noston kesto.",
+          "external_temperature_stale_minutes": "Ohita anturi ja lopeta palauteohjaus, jos anturi ei ole päivittynyt tämän ajan kuluessa."
+        }
+      },
       "ui_options": {
         "title": "Käyttöliittymän asetukset",
         "data": {
           "legacy_naming": "Vanha nimeämistapa",
           "show_wiser_sidebar": "Näytä Wiser sivupalkissa",
-          "wiser_climate_controls": "Use Wiser climate controls"
+          "load_dashboard_cards": "Lataa kojelaudan kortit",
+          "wiser_climate_controls": "Käytä Wiserin ilmastointiohjaimia",
+          "pre_cache_resource_images": "Esilataa resurssikuvat"
         },
         "data_description": {
           "legacy_naming": "Sisällytä huoneiden nimet Wiser-laitteiden nimiin. Jos tämä on käytössä, entiteettitunnusten luominen uudelleen Home Assistantin oletusmuodolla kohdassa Asetukset → Järjestelmä → Entiteettitunnuksen muoto (Home Assistant 2026.8 ja uudemmat) kahdentaa alueiden nimet, kun alueen ja Wiser-huoneen nimet ovat samat. Tämän asetuksen muuttaminen ei nimeä nykyisiä entiteettitunnuksia uudelleen.",
-          "wiser_climate_controls": "Apply Wiser demand and passive-mode styling to Wiser room Thermostat cards and the climate control inside More Info, using the same theme variables. Home Assistant's native temperature handling, dialog, history and settings are retained."
+          "show_wiser_sidebar": "Näytä Wiser Home Assistantin sivupalkissa, jotta pääset sen paneeleihin.",
+          "load_dashboard_cards": "Lataa Wiser-kortit automaattisesti kojelaudoille. Poista käytöstä poistaaksesi niiden kojelautaresurssit. Sivupalkin paneelit pysyvät käytettävissä. Päivitä selain muutoksen jälkeen.",
+          "wiser_climate_controls": "Käytä samoilla teemamuuttujilla Wiserin lämmöntarpeen ja passiivisen tilan tyylejä Wiser-huoneiden termostaattikorteissa ja Lisätiedot-ikkunan ilmastointiohjaimessa. Home Assistantin oma lämpötilankäsittely, valintaikkuna, historia ja asetukset säilyvät.",
+          "pre_cache_resource_images": "Lataa jaetut Wiser-laitekuvat etukäteen. Poista käytöstä ladataksesi kuvat vain tarvittaessa. Päivitä selain muutoksen jälkeen."
         }
       },
       "main_params": {
@@ -86,6 +133,7 @@
             "description": "Ota passiivitila käyttöön. Ohjausstrategiat määritetään erikseen kullekin yhteensopivalle huonelaitteelle.",
             "data": {
               "automations_passive_mode": "Passiivinen tila",
+              "disable_when_away": "Poista passiivinen tila käytöstä poissaolotilan ollessa aktiivinen",
               "temperature_increment": "Lämpötilan lisäys"
             }
           },
@@ -94,13 +142,13 @@
             "description": "Määritä ulkoiset ilmastointilaitteet Wiser-huoneisiin, jotta ne seuraavat huoneen nykyistä tavoitelämpötilaa passiivitilan kanssa tai ilman sitä.",
             "data": {
               "automations_external_room_control": "Ulkoinen huoneohjaus",
-              "external_temperature_tolerance": "Temperature tolerance",
-              "external_temperature_boost_duration": "Boost duration",
-              "external_temperature_boost_mode": "Boost calculation",
-              "external_temperature_fixed_boost": "Fixed boost amount",
-              "external_temperature_proportional_multiplier": "Proportional multiplier",
-              "external_temperature_max_boost": "Maximum boost amount",
-              "external_temperature_stale_minutes": "Sensor stale timeout"
+              "external_temperature_tolerance": "Lämpötilatoleranssi",
+              "external_temperature_boost_duration": "Lämpötilan noston kesto",
+              "external_temperature_boost_mode": "Lämpötilan noston laskenta",
+              "external_temperature_fixed_boost": "Kiinteä lämpötilan nosto",
+              "external_temperature_proportional_multiplier": "Suhteellinen kerroin",
+              "external_temperature_max_boost": "Lämpötilan enimmäisnosto",
+              "external_temperature_stale_minutes": "Anturitiedon vanhenemisen aikaraja"
             }
           },
           "hotwater_climate": {
@@ -141,8 +189,16 @@
         "title": "OpenTherm",
         "description": "Määritä OpenTherm-ominaisuudet.",
         "menu_options": {
+          "opentherm_command_retries": "Komentojen uusintayritykset",
           "opentherm_hot_water_control": "Käyttöveden ohjaus",
           "opentherm_sensors": "Anturit"
+        }
+      },
+      "opentherm_command_retries": {
+        "title": "Komentojen uusintayritykset",
+        "description": "Lisäyritysten määrä, jos ilmoitettu asetusarvo poikkeaa pyydetystä. Valitse 0, jos et halua uusintayrityksiä.",
+        "data": {
+          "opentherm_command_retries": "Komentojen uusintayritykset"
         }
       },
       "opentherm_sensors": {
@@ -237,20 +293,63 @@
           "slave_status": "OpenTherm-orjalaitteen tila",
           "tracked_room_id": "Seurattavan huoneen tunnus"
         }
+      },
+      "ui_options_multi_hub": {
+        "title": "Käyttöliittymän asetukset",
+        "data": {
+          "legacy_naming": "Vanha nimeämistapa",
+          "show_wiser_sidebar": "Näytä Wiser sivupalkissa",
+          "load_dashboard_cards": "Lataa kojelaudan kortit",
+          "wiser_climate_controls": "Käytä Wiserin ilmastointiohjaimia",
+          "pre_cache_resource_images": "Esilataa resurssikuvat"
+        },
+        "data_description": {
+          "legacy_naming": "Sisällytä huoneiden nimet Wiser-laitteiden nimiin. Jos tämä on käytössä, entiteettitunnusten luominen uudelleen Home Assistantin oletusmuodolla kohdassa Asetukset → Järjestelmä → Entiteettitunnuksen muoto (Home Assistant 2026.8 ja uudemmat) kahdentaa alueiden nimet, kun alueen ja Wiser-huoneen nimet ovat samat. Tämän asetuksen muuttaminen ei nimeä nykyisiä entiteettitunnuksia uudelleen.",
+          "show_wiser_sidebar": "Sisällytä tämä keskitin Wiserin sivupalkin paneeleihin. Sivupalkin valinta pysyy näkyvissä, kun vähintään yksi keskitin ottaa tämän asetuksen käyttöön.",
+          "load_dashboard_cards": "Lataa Wiser-kortit automaattisesti kojelaudoille. Poista käytöstä kaikissa Wiser-keskittimissä poistaaksesi niiden kojelautaresurssit. Sivupalkin paneelit pysyvät käytettävissä. Päivitä selain muutoksen jälkeen.",
+          "wiser_climate_controls": "Käytä samoilla teemamuuttujilla Wiserin lämmöntarpeen ja passiivisen tilan tyylejä Wiser-huoneiden termostaattikorteissa ja Lisätiedot-ikkunan ilmastointiohjaimessa. Home Assistantin oma lämpötilankäsittely, valintaikkuna, historia ja asetukset säilyvät.",
+          "pre_cache_resource_images": "Lataa jaetut Wiser-laitekuvat etukäteen. Poista käytöstä ladataksesi kuvat vain tarvittaessa. Usean keskittimen tapauksessa yhden keskittimen valinta riittää. Päivitä selain muutoksen jälkeen."
+        }
+      },
+      "tariffs": {
+        "title": "Tariffit",
+        "data": {
+          "tariff_currency": "Valuutan ohitus"
+        },
+        "data_description": {
+          "tariff_currency": "Jätä tyhjäksi käyttääksesi Home Assistantin valuuttaa. Muussa tapauksessa anna keskittimen kolmikirjaiminen valuuttakoodi (esim. EUR tai GBP). Muuttaa vain yksikön nimeä, ei hintoja."
+        }
+      },
+      "connection_security": {
+        "title": "Yhteyden suojaus",
+        "description": "Valitse, miten Home Assistant varmentaa yhteyden tähän keskittimeen. Yhteys testataan ennen varmennetun HTTPS:n käyttöönottoa.\n\n[Lue, mitä varmennettu HTTPS tarkoittaa ja miten se otetaan käyttöön.]({documentation_url})",
+        "data": {
+          "require_https": "Vaadi varmennettu HTTPS",
+          "https_fingerprint": "Varmenteen SHA-256-sormenjälki"
+        },
+        "data_description": {
+          "require_https": "Muodosta yhteys HTTPS:llä ja varmista keskittimen varmenne.",
+          "https_fingerprint": "Jos keskittimen varmenne on itse allekirjoitettu, anna sen luotettu SHA-256-sormenjälki. Kun varmennettu HTTPS on käytössä, tyhjä kenttä käyttää järjestelmän luotettuja varmenteita."
+        }
       }
     },
     "abort": {
       "opentherm_not_available": "OpenTherm-tietoja ei ole saatavilla tälle Wiser-keskittimelle.",
       "equipment_not_available": "Laitetietoja ei ole saatavilla tälle Wiser-keskittimelle.",
-      "no_external_temperature_rooms": "No compatible rooms found. Temperature sensor feedback is only available for rooms controlled by a Wiser TRV that do not already have a Wiser thermostat or temperature/humidity sensor."
+      "no_external_temperature_rooms": "Yhteensopivia huoneita ei löytynyt. Lämpötila-anturin palauteohjaus on käytettävissä vain Wiser-patteritermostaatilla ohjatuissa huoneissa, joissa ei vielä ole Wiser-termostaattia tai lämpötila- ja kosteusanturia."
     },
     "error": {
+      "invalid_hot_water_presets": "Yksi tai useampi käyttöveden esiasetus on virheellinen.",
       "external_climate_must_not_be_wiser": "Valitse ulkoinen ilmastointientiteetti. Wiser-ilmastointientiteettiä ei voi ohjata ulkoisena laitteena.",
       "external_climate_duplicate_assignment": "Ulkoinen ilmastointientiteetti voidaan määrittää vain yhteen Wiser-huoneeseen.",
-      "external_sensor_must_not_be_wiser": "Select an external temperature sensor. A Wiser entity cannot be used as external feedback.",
-      "external_sensor_duplicate_assignment": "An external temperature sensor can only be assigned to one Wiser room.",
-      "external_sensor_requires_no_wiser_thermostat": "An external temperature sensor can only be selected for a room without a Wiser Room Thermostat.",
-      "external_room_control_conflicting_assignment": "Choose either external climate devices or an external temperature sensor for each Wiser room, not both."
+      "external_sensor_must_not_be_wiser": "Valitse ulkoinen lämpötila-anturi. Wiser-entiteettiä ei voi käyttää ulkoisena palautteena.",
+      "external_sensor_duplicate_assignment": "Ulkoisen lämpötila-anturin voi määrittää vain yhteen Wiser-huoneeseen.",
+      "external_sensor_requires_no_wiser_thermostat": "Ulkoisen lämpötila-anturin voi valita vain huoneeseen, jossa ei ole Wiser-huonetermostaattia.",
+      "external_room_control_conflicting_assignment": "Valitse kullekin Wiser-huoneelle joko ulkoiset ilmastointilaitteet tai ulkoinen lämpötila-anturi, ei molempia.",
+      "invalid_tariff_currency": "Anna kolmikirjaiminen valuuttakoodi, esimerkiksi EUR tai GBP.",
+      "auth_failure": "Todennus Wiser-keskittimeen epäonnistui. Tarkista salainen avain ja yritä uudelleen.",
+      "invalid_https_fingerprint": "Anna 64 heksadesimaalimerkkiä kaksoispisteillä eroteltuina tai ilman erottimia.",
+      "verified_https_failed": "Yhteyden muodostaminen varmennetulla HTTPS:llä epäonnistui. Tarkista keskittimen osoite, portti ja varmenne tai sormenjälki."
     }
   },
   "services": {
@@ -274,7 +373,12 @@
     }
   },
   "selector": {
-    "external_temperature_boost_mode": {"options": {"proportional": "Proportional to temperature shortfall", "fixed": "Fixed amount"}},
+    "external_temperature_boost_mode": {
+      "options": {
+        "proportional": "Suhteessa lämpötilavajeeseen",
+        "fixed": "Kiinteä arvo"
+      }
+    },
     "opentherm_parameter": {
       "options": {
         "ch_flow_active_lower_setpoint": "Keskuslämmityksen aktiivinen ala-asetusarvo",
@@ -308,13 +412,52 @@
       "message": "OpenTherm-parametria {parameter} ei voitu asettaa: {error}"
     },
     "opentherm_confirmation_failed": {
-      "message": "OpenTherm-parametri {parameter} ei pysynyt arvossa {requested} °C yhden uusintayrityksen ja {window} sekunnin vahvistusjakson jälkeen. Wiser ilmoittaa {reported} °C. Uusia yrityksiä ei lähetetä."
+      "message": "OpenTherm-parametri {parameter} ei pysynyt arvossa {requested} °C viimeisen {window} sekunnin vahvistusjakson jälkeen. Wiser ilmoittaa {reported} °C. Uusia yrityksiä ei lähetetä."
     },
     "opentherm_retry_failed": {
       "message": "OpenTherm-parametri {parameter} ei pysynyt arvossa {requested} °C eikä uusintayritystä voitu lähettää: {error}. Wiser ilmoittaa {reported} °C. Uusia yrityksiä ei lähetetä."
     },
     "opentherm_notification_title": {
       "message": "Wiser OpenTherm -komento"
+    },
+    "device_update_rejected": {
+      "message": "Wiser-keskitin hylkäsi muutoksen."
+    },
+    "power_on_level_integer_required": {
+      "message": "Kirkkauden käynnistettäessä on oltava kokonaisluku väliltä 0–100."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Lämpötilan rajoitusjaksot edellyttävät ulkoista huoneohjausta jokaisessa liitetyssä huoneessa."
+    },
+    "card_release_unavailable": {
+      "message": "Wiser-kortista ei ole saatavilla varmennettua versiota."
+    },
+    "card_install_failed": {
+      "message": "Wiser-kortin päivitystä ei voi asentaa: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Tämä Wiser-keskitin ei tue käyttövettä."
+    },
+    "schedule_save_failed": {
+      "message": "Ajastusta {schedule} ei voi tallentaa tiedostoon {filename}."
+    },
+    "schedule_load_failed": {
+      "message": "Ajastusta {schedule} ei voi ladata tiedostosta {filename}."
+    },
+    "schedule_update_failed": {
+      "message": "Ajastusta {schedule} ei voi päivittää: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "Wiser ei voinut suorittaa pyyntöä."
+    },
+    "schedule_invalid": {
+      "message": "Wiser-aikataulu on virheellinen. Tarkista päivät, ajat, lämpötilat ja esiasetukset."
+    },
+    "panel_configuration_invalid": {
+      "message": "Wiser-paneelin määritys on virheellinen."
+    },
+    "notification_refresh_failed": {
+      "message": "Wiser hyväksyi muutoksen, mutta päivitettyä tilaa ei voitu lukea."
     }
   },
   "entity": {
@@ -329,6 +472,239 @@
               "boost_30m": "Tehostus 30 min",
               "boost_1h": "Tehostus 1 h",
               "boost_2h": "Tehostus 2 h",
+              "boost_3h": "Tehostus 3 h",
+              "away_boost": "Tehostus poissaolotilassa",
+              "away_override": "Ohitus poissaolotilassa",
+              "override": "Ohitus",
+              "passive": "Passiivinen tila",
+              "modulating": "Modulointi",
+              "temperature_limiter": "Rajoitin"
+            }
+          },
+          "percentage_demand": {
+            "name": "Lämmitystarve"
+          },
+          "passive_control_type": {
+            "name": "Passiivitilan strategia",
+            "state": {
+              "modulating": "Moduloiva",
+              "temperature_limiter": "Lämpötilan rajoitin"
+            }
+          },
+          "window_state": {
+            "name": "Ikkunan tila",
+            "state": {
+              "open": "Auki",
+              "closed": "Suljettu"
+            }
+          },
+          "is_boosted": {
+            "name": "Tehostus käytössä"
+          },
+          "is_override": {
+            "name": "Ohitus käytössä"
+          },
+          "is_external_room_control": {
+            "name": "Ulkoinen huoneohjaus"
+          },
+          "is_external_temperature_feedback": {
+            "name": "Ulkoisen lämpötilan palaute"
+          },
+          "control_output_state": {
+            "name": "Ohjauslähtö"
+          },
+          "heating_rate": {
+            "name": "Lämmitysnopeus"
+          },
+          "demand_type": {
+            "name": "Tarpeen tyyppi",
+            "state": {
+              "modulating": "Moduloiva",
+              "on_off": "Päälle/pois-säätö"
+            }
+          },
+          "is_calling_for_heat": {
+            "name": "Lämmityspyyntö aktiivinen"
+          },
+          "comfort_mode_score": {
+            "name": "Mukavuustilan pisteet"
+          },
+          "displayed_setpoint": {
+            "name": "Näytetty asetusarvo"
+          },
+          "floor_sensor_state": {
+            "name": "Lattia-anturin tila",
+            "state": {
+              "fault_signal_lost": "Vika: signaali kadonnut"
+            }
+          },
+          "is_roomstat_locked": {
+            "name": "Termostaatti lukittu"
+          },
+          "next_schedule_temp": {
+            "name": "Aikataulun seuraava lämpötila"
+          },
+          "is_passive": {
+            "name": "Passiivinen tila"
+          },
+          "is_heating": {
+            "name": "Lämmitys aktiivinen"
+          },
+          "boost_time_remaining": {
+            "name": "Tehostusaikaa jäljellä"
+          },
+          "current_schedule_temp": {
+            "name": "Nykyinen aikataulutettu lämpötila"
+          },
+          "schedule_id": {
+            "name": "Ajastuksen tunnus"
+          },
+          "schedule_name": {
+            "name": "Ajastuksen nimi"
+          },
+          "next_day_change": {
+            "name": "Seuraavan muutoksen päivä"
+          },
+          "next_schedule_change": {
+            "name": "Seuraava ajastusmuutos"
+          },
+          "next_schedule_datetime": {
+            "name": "Seuraavan muutoksen päivämäärä ja aika"
+          },
+          "ambient_temperature": {
+            "name": "Huonelämpötila"
+          },
+          "away_mode_supressed": {
+            "name": "Poissaolotila ohitettu"
+          },
+          "boost_end": {
+            "name": "Tehostuksen päättymisaika"
+          },
+          "control_direction": {
+            "name": "Säätösuunta",
+            "state": {
+              "heat": "Lämmitys",
+              "cool": "Jäähdytys"
+            }
+          },
+          "cooling_supported": {
+            "name": "Jäähdytystä tuetaan"
+          },
+          "custom_ui_more_info": {
+            "name": "Lisätietokomponentti"
+          },
+          "external_climate_entities": {
+            "name": "Ulkoiset ilmastointientiteetit"
+          },
+          "external_temperature_available": {
+            "name": "Ulkoinen lämpötila saatavilla"
+          },
+          "external_temperature_delta_entity_id": {
+            "name": "Lämpötilaeroentiteetti"
+          },
+          "external_temperature_sensor": {
+            "name": "Ulkoinen lämpötila-anturi"
+          },
+          "heating_supported": {
+            "name": "Lämmitystä tuetaan"
+          },
+          "heating_type": {
+            "name": "Lämmitystyyppi",
+            "state": {
+              "radiator": "Patteri",
+              "under_floor": "Lattialämmitys",
+              "electric": "Sähköinen"
+            }
+          },
+          "hydronic_channel_selection": {
+            "name": "Vesikiertoisen kanavan valinta"
+          },
+          "include_in_summer_comfort": {
+            "name": "Sisällytä kesämukavuuteen"
+          },
+          "maximum_cool_set_point": {
+            "name": "Jäähdytyksen enimmäisasetus"
+          },
+          "maximum_heat_set_point": {
+            "name": "Lämmityksen enimmäisasetus"
+          },
+          "minimum_cool_set_point": {
+            "name": "Jäähdytyksen vähimmäisasetus"
+          },
+          "minimum_heat_set_point": {
+            "name": "Lämmityksen vähimmäisasetus"
+          },
+          "name": {
+            "name": "Nimi"
+          },
+          "number_of_heating_actuators": {
+            "name": "Lämmitystoimilaitteiden määrä"
+          },
+          "number_of_trvs": {
+            "name": "Patteritermostaattien määrä"
+          },
+          "number_of_trvs_locked": {
+            "name": "Lukitut patteritermostaatit"
+          },
+          "occupancy": {
+            "name": "Läsnäolo",
+            "state": {
+              "occupied": "Läsnä",
+              "unoccupied": "Poissa"
+            }
+          },
+          "occupancy_capable": {
+            "name": "Läsnäolotunnistusta tuetaan"
+          },
+          "occupied_heating_set_point": {
+            "name": "Lämmityksen asetus läsnä ollessa"
+          },
+          "on_off_supported": {
+            "name": "Päälle/pois-ohjausta tuetaan"
+          },
+          "open_window_detection": {
+            "name": "Ikkunantunnistus"
+          },
+          "passive_mode_temp_increment": {
+            "name": "Passiivitilan lämpötila-askel"
+          },
+          "setpoint_step": {
+            "name": "Asetusarvon askel"
+          },
+          "target_temperature_origin": {
+            "name": "Tavoitelämpötilan lähde",
+            "state": {
+              "from_schedule": "Ajastus",
+              "from_manual": "Manuaalinen ohjaus",
+              "from_override": "Ohitus",
+              "from_boost": "Tehostus",
+              "from_away_mode": "Poissa-tila",
+              "boost": "Tehostus",
+              "from_manual_mode": "Manuaalinen ohjaus",
+              "from_manual_override": "Ohitus",
+              "from_boost_during_away": "Tehostus poissaolotilassa",
+              "from_manual_override_during_away": "Ohitus poissaolotilassa",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Mukavuustila",
+              "from_no_control": "Ei ohjausta"
+            }
+          },
+          "temperature_control": {
+            "name": "Lämpötilan säätö"
+          },
+          "unoccupied_heating_set_point": {
+            "name": "Lämmityksen asetus poissa ollessa"
+          },
+          "window_detection_active": {
+            "name": "Ikkunantunnistus aktiivinen"
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Siirry seuraavaan ajastusjaksoon",
+              "cancel_overrides": "Peruuta ohitukset",
+              "boost_30m": "Tehostus 30 min",
+              "boost_1h": "Tehostus 1 h",
+              "boost_2h": "Tehostus 2 h",
               "boost_3h": "Tehostus 3 h"
             }
           }
@@ -336,10 +712,105 @@
       },
       "floor_temperature": {
         "name": "Lattialämpötila"
+      },
+      "hot_water": {
+        "state_attributes": {
+          "is_boosted": {
+            "name": "Tehostus käytössä"
+          },
+          "is_override": {
+            "name": "Ohitus käytössä"
+          },
+          "is_heating": {
+            "name": "Lämmitys aktiivinen"
+          },
+          "control_output_state": {
+            "name": "Ohjauslähtö"
+          },
+          "boost_time_remaining": {
+            "name": "Tehostusaikaa jäljellä"
+          },
+          "schedule_id": {
+            "name": "Ajastuksen tunnus"
+          },
+          "schedule_name": {
+            "name": "Ajastuksen nimi"
+          },
+          "current_schedule_temp": {
+            "name": "Nykyinen aikataulutettu lämpötila"
+          },
+          "next_day_change": {
+            "name": "Seuraavan muutoksen päivä"
+          },
+          "next_schedule_change": {
+            "name": "Seuraava ajastusmuutos"
+          },
+          "next_schedule_datetime": {
+            "name": "Seuraavan muutoksen päivämäärä ja aika"
+          },
+          "next_schedule_temp": {
+            "name": "Aikataulun seuraava lämpötila"
+          },
+          "current_control_source": {
+            "name": "Ohjauslähde",
+            "state": {
+              "manual": "Manuaalinen",
+              "auto": "Automaattinen",
+              "from_schedule": "Ajastus",
+              "from_manual": "Manuaalinen ohjaus",
+              "from_override": "Ohitus",
+              "schedule": "Ajastus",
+              "boost": "Tehostus",
+              "override": "Ohitus",
+              "away_mode": "Poissaolotila",
+              "from_boost": "Tehostus",
+              "from_away_mode": "Poissa-tila",
+              "from_manual_mode": "Manuaalinen ohjaus",
+              "from_manual_override": "Ohitus",
+              "from_boost_during_away": "Tehostus poissaolotilassa",
+              "from_manual_override_during_away": "Ohitus poissaolotilassa",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Mukavuustila",
+              "from_no_control": "Ei ohjausta"
+            }
+          },
+          "away_mode_supressed": {
+            "name": "Poissaolotila ohitettu"
+          },
+          "boost_end": {
+            "name": "Tehostuksen päättymisaika"
+          },
+          "custom_ui_more_info": {
+            "name": "Lisätietokomponentti"
+          },
+          "wiser_hot_water": {
+            "name": "Wiser-käyttövesiohjaus"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Siirry seuraavaan ajastusjaksoon",
+              "cancel_overrides": "Peruuta ohitukset",
+              "boost_30m": "Tehostus 30 min",
+              "boost_1h": "Tehostus 1 h",
+              "boost_2h": "Tehostus 2 h",
+              "boost_3h": "Tehostus 3 h",
+              "away_boost": "Tehostus poissaolotilassa",
+              "away_override": "Ohitus poissaolotilassa",
+              "override": "Ohitus"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Siirry seuraavaan ajastusjaksoon",
+              "cancel_overrides": "Peruuta ohitukset",
+              "boost_30m": "Tehostus 30 min",
+              "boost_1h": "Tehostus 1 h",
+              "boost_2h": "Tehostus 2 h",
+              "boost_3h": "Tehostus 3 h"
+            }
+          }
+        }
       }
-    },
-    "water_heater": {
-      "opentherm_hot_water": { "name": "OpenTherm-käyttövesi" }
     },
     "number": {
       "away_mode_target_temperature": {
@@ -479,6 +950,55 @@
       }
     },
     "switch": {
+      "respect_seasonal_comfort": {
+        "name": "Huomioi kausimukavuus",
+        "state_attributes": {
+          "room_temperature_name": {
+            "name": "Lämpötilan vertailuhuone"
+          },
+          "room_with_temperature_sensor": {
+            "name": "Lämpötilan vertailuhuone"
+          },
+          "use_average_temperature": {
+            "name": "Käytä keskilämpötilaa"
+          },
+          "covering_type": {
+            "name": "Kaihtimen tyyppi",
+            "state": {
+              "window": "Ikkuna",
+              "door": "Ovi"
+            }
+          },
+          "facade": {
+            "name": "Julkisivu",
+            "state": {
+              "north": "Pohjoinen",
+              "northeast": "Koillinen",
+              "east": "Itä",
+              "southeast": "Kaakko",
+              "south": "Etelä",
+              "southwest": "Lounas",
+              "west": "Länsi",
+              "northwest": "Luode"
+            }
+          },
+          "seasonal_target_lift": {
+            "name": "Kausittainen tavoiteasento"
+          },
+          "seasonal_derogation_utc_timestamp": {
+            "name": "Manuaalinen ohitus päättyy"
+          },
+          "respect_seasonal_comfort": {
+            "name": "Huomioi kausimukavuus"
+          },
+          "summer_comfort_lift": {
+            "name": "Kesän tavoiteasento"
+          },
+          "summer_comfort_tilt": {
+            "name": "Kesän tavoitekallistus"
+          }
+        }
+      },
       "valve_protection": {
         "name": "Venttiilin suojaus"
       },
@@ -492,13 +1012,26 @@
         "name": "Mukavuustila"
       },
       "away_mode": {
-        "name": "Poissa-tila"
+        "name": "Poissa-tila",
+        "state_attributes": {
+          "away_mode_temperature": {
+            "name": "Poissa-tilan tavoitelämpötila"
+          }
+        }
       },
       "daylight_saving": {
-        "name": "Kesäaika"
+        "name": "Kesäaika",
+        "state_attributes": {
+          "hub_time": {
+            "name": "Keskittimen aika"
+          }
+        }
       },
       "summer_comfort_enabled": {
-        "name": "Kesämukavuus käytössä"
+        "name": "Kesämukavuustila"
+      },
+      "seasonal_comfort_enabled": {
+        "name": "Kausimukavuustila"
       },
       "window_detection": {
         "name": "Ikkunantunnistus"
@@ -512,10 +1045,6 @@
       "identify": {
         "name": "Tunnista"
       },
-      "outlet": {
-        "name": "Pistorasia"
-      },
-      "ev_charger": { "name": "Sähköauton latauslaite" },
       "away_mode_turns_off": {
         "name": "Poissa-tila sammuttaa"
       },
@@ -526,7 +1055,15 @@
         "name": "Passiivinen tila"
       },
       "respect_summer_comfort": {
-        "name": "Noudata kesämukavuutta"
+        "name": "Noudata kesämukavuutta",
+        "state_attributes": {
+          "summer_comfort_lift": {
+            "name": "Kesän tavoiteasento"
+          },
+          "summer_comfort_tilt": {
+            "name": "Kesän tavoitekallistus"
+          }
+        }
       },
       "interacts_with_room_climate": {
         "name": "Vaikuttaa huoneilmastoon"
@@ -547,24 +1084,183 @@
         "name": "Manuaalinen lämmitys"
       },
       "hot_water": {
-        "name": "Käyttövesi"
+        "name": "Käyttövesi",
+        "state_attributes": {
+          "boost_end": {
+            "name": "Tehostuksen päättymisaika"
+          },
+          "is_boosted": {
+            "name": "Tehostus käytössä"
+          },
+          "next_day_change": {
+            "name": "Seuraavan muutoksen päivä"
+          },
+          "next_schedule_change": {
+            "name": "Seuraava ajastusmuutos"
+          },
+          "next_schedule_datetime": {
+            "name": "Seuraavan muutoksen päivämäärä ja aika"
+          },
+          "next_schedule_state": {
+            "name": "Seuraava ajastettu tila"
+          },
+          "schedule_id": {
+            "name": "Ajastuksen tunnus"
+          },
+          "schedule_name": {
+            "name": "Ajastuksen nimi"
+          }
+        }
       },
       "ev_charger": {
-        "name": "Sähköauton latauslaite"
+        "name": "Sähköauton latauslaite",
+        "state_attributes": {
+          "control_state": {
+            "name": "Ohjaustila",
+            "state": {
+              "self_management": "Itseohjautuva",
+              "consumption_force_off": "Kulutus pakotettu pois"
+            }
+          }
+        }
+      },
+      "away_mode_turns_off_channel": {
+        "name": "{channel} Poissa-tila sammuttaa"
+      },
+      "outlet": {
+        "state_attributes": {
+          "away_mode_action": {
+            "name": "Poissaolotilan toiminto",
+            "state": {
+              "off": "Pois",
+              "no_change": "Ennallaan"
+            }
+          },
+          "control_source": {
+            "name": "Ohjauslähde",
+            "state": {
+              "from_seasonal_comfort": "Kausimukavuus",
+              "from_summer_comfort": "Kesämukavuus",
+              "from_schedule": "Ajastus",
+              "from_manual": "Manuaalinen ohjaus",
+              "from_override": "Ohitus",
+              "from_boost": "Tehostus",
+              "from_away_mode": "Poissa-tila"
+            }
+          },
+          "manual_state": {
+            "name": "Manuaalinen tila"
+          },
+          "mode": {
+            "name": "Toimintatila",
+            "state": {
+              "manual": "Manuaalinen",
+              "auto": "Automaattinen"
+            }
+          },
+          "name": {
+            "name": "Nimi"
+          },
+          "next_day_change": {
+            "name": "Seuraavan muutoksen päivä"
+          },
+          "next_schedule_change": {
+            "name": "Seuraava ajastusmuutos"
+          },
+          "next_schedule_datetime": {
+            "name": "Seuraavan muutoksen päivämäärä ja aika"
+          },
+          "next_schedule_state": {
+            "name": "Seuraava ajastettu tila"
+          },
+          "next_scheduled_date": {
+            "name": "Seuraavan ajastuksen alku"
+          },
+          "next_scheduled_end_date": {
+            "name": "Seuraavan ajastuksen loppu"
+          },
+          "output_state": {
+            "name": "Lähdön tila"
+          },
+          "room": {
+            "name": "Huone"
+          },
+          "schedule_id": {
+            "name": "Ajastuksen tunnus"
+          },
+          "schedule_name": {
+            "name": "Ajastuksen nimi"
+          },
+          "scheduled_state": {
+            "name": "Ajastettu tila"
+          }
+        }
       }
     },
     "binary_sensor": {
       "summer_discomfort_prevention": {
-        "name": "Kesäajan epämukavuuden esto"
+        "name": "Kesäajan epämukavuuden esto",
+        "state_attributes": {
+          "indoor_discomfort_temperature": {
+            "name": "Sisätilojen epämukavuuslämpötila"
+          },
+          "outdoor_discomfort_temperature": {
+            "name": "Ulkoilman epämukavuuslämpötila"
+          }
+        }
       },
       "summer_comfort_available": {
         "name": "Kesämukavuus saatavilla"
       },
       "pcm_device_limit_reached": {
-        "name": "PCM-laiteraja saavutettu"
+        "name": "PCM-laiteraja saavutettu",
+        "state_attributes": {
+          "can_activate_pcm": {
+            "name": "PCM voidaan aktivoida"
+          },
+          "pcm_online": {
+            "name": "PCM verkossa"
+          },
+          "pcm_status": {
+            "name": "PCM-tila",
+            "state": {
+              "fault_signal_lost": "Vika: signaali kadonnut",
+              "faulted_grid_unavailable": "Vika: verkko ei ole käytettävissä"
+            }
+          },
+          "pcm_version": {
+            "name": "PCM-versio"
+          }
+        }
+      },
+      "pcm_online": {
+        "name": "PCM verkossa"
+      },
+      "can_activate_pcm": {
+        "name": "PCM voidaan aktivoida"
+      },
+      "rmb_follow_smart": {
+        "name": "RMB seuraa älytilaa"
       },
       "smoke_alarm": {
-        "name": "Palovaroitin"
+        "name": "Palovaroitin",
+        "state_attributes": {
+          "alarm_sound_level": {
+            "name": "Hälytyksen äänenvoimakkuus"
+          },
+          "alarm_sound_mode": {
+            "name": "Hälytysäänitila"
+          },
+          "hush_duration": {
+            "name": "Hälytyksen vaimennusaika"
+          },
+          "led_brightness": {
+            "name": "LED-kirkkaus"
+          },
+          "life_time": {
+            "name": "Käyttöikä"
+          }
+        }
       },
       "heat_alarm": {
         "name": "Lämpöhälytys"
@@ -581,9 +1277,6 @@
       "battery_defect": {
         "name": "Akkuvika"
       },
-      "ac_mains": { "name": "Verkkovirta" },
-      "test_mode": { "name": "Testitila" },
-      "hush_mode": { "name": "Hiljainen tila" },
       "controllable": {
         "name": "Ohjattavissa"
       },
@@ -615,7 +1308,16 @@
         "name": "Suljettu"
       },
       "active": {
-        "name": "Aktiivinen"
+        "name": "Aktiivinen",
+        "state_attributes": {
+          "type": {
+            "name": "Laitetyyppi",
+            "state": {
+              "window": "Ikkuna",
+              "door": "Ovi"
+            }
+          }
+        }
       },
       "boiler_ch_max_setpoint_read_write": {
         "name": "Kattilan keskuslämmityksen enimmäisasetusarvon luku/kirjoitus"
@@ -676,55 +1378,536 @@
       },
       "test_mode": {
         "name": "Testitila"
+      },
+      "is_dimmable_channel": {
+        "name": "{channel} Himmennettävä"
+      },
+      "is_led_indicator_supported_channel": {
+        "name": "{channel} LED-merkkivaloa tuetaan"
+      },
+      "is_output_mode_supported_channel": {
+        "name": "{channel} Lähtötilaa tuetaan"
+      },
+      "is_power_on_behaviour_supported_channel": {
+        "name": "{channel} Käynnistyskäyttäytymistä tuetaan"
       }
     },
     "sensor": {
-      "signal": {
-        "name": "Signaali"
+      "weather_temperature": {
+        "name": "Sään lämpötila"
       },
-      "report_count": { "name": "Raporttien määrä" },
-      "signal_strength": { "name": "Signaalin voimakkuus" },
-      "wifi_signal_strength": { "name": "Wi-Fi-signaalin voimakkuus" },
-      "link_quality": { "name": "Linkin laatu" },
+      "weather_next_day_2pm_temperature": {
+        "name": "Seuraavan päivän lämpötila klo 14"
+      },
+      "signal": {
+        "name": "Signaali",
+        "state": {
+          "online": "Verkossa",
+          "no_signal": "Ei signaalia",
+          "poor": "Heikko",
+          "medium": "Keskitasoinen",
+          "good": "Hyvä",
+          "very_good": "Erittäin hyvä"
+        },
+        "state_attributes": {
+          "active": {
+            "name": "Aktiivinen"
+          },
+          "alarm_sound_level": {
+            "name": "Hälytyksen äänenvoimakkuus"
+          },
+          "alarm_sound_mode": {
+            "name": "Hälytysäänitila"
+          },
+          "api_version": {
+            "name": "API-versio"
+          },
+          "can_activate_pcm": {
+            "name": "PCM voidaan aktivoida"
+          },
+          "controller_reception_lqi": {
+            "name": "Keskusyksikön LQI"
+          },
+          "controller_reception_percent": {
+            "name": "Ohjaimen vastaanotto"
+          },
+          "controller_reception_rssi": {
+            "name": "Keskusyksikön RSSI"
+          },
+          "device_id": {
+            "name": "Laitetunnus"
+          },
+          "device_reception_lqi": {
+            "name": "Laitteen LQI"
+          },
+          "device_reception_percent": {
+            "name": "Laitteen vastaanotto"
+          },
+          "device_reception_rssi": {
+            "name": "Laitteen RSSI"
+          },
+          "displayed_signal_strength": {
+            "name": "Signaalin laatu",
+            "state": {
+              "online": "Verkossa",
+              "no_signal": "Ei signaalia",
+              "poor": "Heikko",
+              "medium": "Keskitasoinen",
+              "good": "Hyvä",
+              "very_good": "Erittäin hyvä"
+            }
+          },
+          "enable_notification": {
+            "name": "Ilmoitukset käytössä"
+          },
+          "firmware": {
+            "name": "Laiteohjelmiston versio"
+          },
+          "hardware_generation": {
+            "name": "Laitteistosukupolvi"
+          },
+          "hub_route": {
+            "name": "Hub reitti",
+            "state": {
+              "direct": "Suora",
+              "repeater": "Toistin"
+            }
+          },
+          "humidity": {
+            "name": "Ilmankosteus"
+          },
+          "hush_duration": {
+            "name": "Hälytyksen vaimennusaika"
+          },
+          "indoor_discomfort_temperature": {
+            "name": "Sisätilojen epämukavuuslämpötila"
+          },
+          "integration_version": {
+            "name": "Integraation versio"
+          },
+          "interacts_with_room_climate": {
+            "name": "Vaikuttaa huoneilmastoon"
+          },
+          "last_reset_reason": {
+            "name": "Viimeisimmän uudelleenkäynnistyksen syy"
+          },
+          "led_brightness": {
+            "name": "LED-kirkkaus"
+          },
+          "life_time": {
+            "name": "Käyttöikä"
+          },
+          "model_identifier": {
+            "name": "Mallin tunniste"
+          },
+          "name": {
+            "name": "Nimi"
+          },
+          "node_id": {
+            "name": "Zigbee-solmun tunnus"
+          },
+          "outdoor_discomfort_temperature": {
+            "name": "Ulkoilman epämukavuuslämpötila"
+          },
+          "output_type": {
+            "name": "Lähtötyyppi",
+            "state": {
+              "relay": "Rele",
+              "pilot_wire": "Ohjausjohdin"
+            }
+          },
+          "parent_node_id": {
+            "name": "Yläsolmun tunnus"
+          },
+          "pcm_device_limit_reached": {
+            "name": "PCM-laiteraja saavutettu"
+          },
+          "pcm_online": {
+            "name": "PCM verkossa"
+          },
+          "pcm_status": {
+            "name": "PCM-tila",
+            "state": {
+              "fault_signal_lost": "Vika: signaali kadonnut",
+              "faulted_grid_unavailable": "Vika: verkko ei ole käytettävissä"
+            }
+          },
+          "pcm_version": {
+            "name": "PCM-versio"
+          },
+          "product_identifier": {
+            "name": "Tuotetunniste"
+          },
+          "product_model": {
+            "name": "Viite"
+          },
+          "product_type": {
+            "name": "Tuotetyyppi"
+          },
+          "repeater": {
+            "name": "Toistin"
+          },
+          "rmb_follow_smart": {
+            "name": "RMB seuraa älytilaa"
+          },
+          "serial_number": {
+            "name": "Sarjanumero"
+          },
+          "summer_comfort_available": {
+            "name": "Kesämukavuus saatavilla"
+          },
+          "summer_comfort_enabled": {
+            "name": "Kesämukavuustila"
+          },
+          "summer_discomfort_prevention": {
+            "name": "Kesäajan epämukavuuden esto"
+          },
+          "target_temperature": {
+            "name": "Tavoitelämpötila"
+          },
+          "temperature": {
+            "name": "Lämpötila"
+          },
+          "type": {
+            "name": "Laitetyyppi",
+            "state": {
+              "window": "Ikkuna",
+              "door": "Ovi"
+            }
+          },
+          "uptime": {
+            "name": "Käyntiaika"
+          },
+          "uuid": {
+            "name": "UUID"
+          },
+          "vendor": {
+            "name": "Valmistaja"
+          },
+          "wec_version": {
+            "name": "WEC-versio"
+          },
+          "wes_status_available": {
+            "name": "WES-tila saatavilla"
+          },
+          "wifi_ip": {
+            "name": "Keskusyksikön IP-osoite"
+          },
+          "wifi_ssid": {
+            "name": "Wi-Fi-verkko"
+          },
+          "wifi_strength": {
+            "name": "Keskusyksikön Wi-Fi-RSSI"
+          },
+          "wifi_strength_percent": {
+            "name": "Keskusyksikön Wi-Fi-laatu"
+          },
+          "zigbee_channel": {
+            "name": "Zigbee-kanava"
+          }
+        }
+      },
+      "link_quality": {
+        "name": "Linkin laatu"
+      },
       "cloud": {
-        "name": "Pilvi"
+        "name": "Pilvi",
+        "state": {
+          "connected": "Yhdistetty",
+          "disconnected": "Yhteys katkaistu"
+        }
       },
       "heating_operation_mode": {
-        "name": "Lämmityksen toimintatila"
+        "name": "Lämmityksen toimintatila",
+        "state": {
+          "normal": "Normaali",
+          "away_mode": "Poissaolotila"
+        },
+        "state_attributes": {
+          "last_update_status": {
+            "name": "Viimeisimmän päivityksen tila",
+            "state": {
+              "success": "Onnistui",
+              "failed": "Epäonnistui"
+            }
+          },
+          "last_updated": {
+            "name": "Viimeksi päivitetty"
+          },
+          "minutes_since_last_update": {
+            "name": "Minuuttia viimeisimmästä päivityksestä"
+          }
+        }
       },
       "heating": {
         "name": "Lämmitys",
-        "state": {
-          "off": "Pois",
-          "on": "Päällä"
+        "state_attributes": {
+          "ch_flow_temperature": {
+            "name": "Kattilan menoveden lämpötila"
+          },
+          "ch_pressure_bar": {
+            "name": "Keskuslämmityksen paine"
+          },
+          "ch_return_temperature": {
+            "name": "Kattilan paluuveden lämpötila"
+          },
+          "heating_channel_name": {
+            "name": "Lämmityskanavan nimi"
+          },
+          "hw_temperature": {
+            "name": "Käyttöveden lämpötila"
+          },
+          "is_smartvalve_preventing_demand": {
+            "name": "Älyventtiili estää lämmöntarpeen"
+          },
+          "percentage_demand": {
+            "name": "Lämmitystarve"
+          },
+          "relative_modulation_level": {
+            "name": "Suhteellinen modulaatiotaso"
+          },
+          "room_ids": {
+            "name": "Huonetunnukset"
+          }
         }
       },
       "heating_channel": {
         "name": "Lämmityskanava {channel}",
-        "state": {
-          "off": "Pois",
-          "on": "Päällä"
+        "state_attributes": {
+          "ch_flow_temperature": {
+            "name": "Kattilan menoveden lämpötila"
+          },
+          "ch_pressure_bar": {
+            "name": "Keskuslämmityksen paine"
+          },
+          "ch_return_temperature": {
+            "name": "Kattilan paluuveden lämpötila"
+          },
+          "heating_channel_name": {
+            "name": "Lämmityskanavan nimi"
+          },
+          "hw_temperature": {
+            "name": "Käyttöveden lämpötila"
+          },
+          "is_smartvalve_preventing_demand": {
+            "name": "Älyventtiili estää lämmöntarpeen"
+          },
+          "percentage_demand": {
+            "name": "Lämmitystarve"
+          },
+          "relative_modulation_level": {
+            "name": "Suhteellinen modulaatiotaso"
+          },
+          "room_ids": {
+            "name": "Huonetunnukset"
+          }
         }
       },
       "hot_water": {
         "name": "Käyttövesi",
-        "state": {
-          "off": "Pois",
-          "on": "Päällä"
+        "state_attributes": {
+          "away_mode_supressed": {
+            "name": "Poissaolotila ohitettu"
+          },
+          "boost_end": {
+            "name": "Tehostuksen päättymisaika"
+          },
+          "boost_time_remaining": {
+            "name": "Tehostusaikaa jäljellä"
+          },
+          "is_away_mode": {
+            "name": "Poissa-tila"
+          },
+          "is_boosted": {
+            "name": "Tehostus käytössä"
+          },
+          "is_override": {
+            "name": "Ohitus käytössä"
+          },
+          "next_day_change": {
+            "name": "Seuraavan muutoksen päivä"
+          },
+          "next_schedule_change": {
+            "name": "Seuraava ajastusmuutos"
+          },
+          "next_schedule_datetime": {
+            "name": "Seuraavan muutoksen päivämäärä ja aika"
+          },
+          "next_schedule_state": {
+            "name": "Seuraava ajastettu tila"
+          },
+          "schedule_id": {
+            "name": "Ajastuksen tunnus"
+          },
+          "schedule_name": {
+            "name": "Ajastuksen nimi"
+          }
         }
       },
       "hot_water_operation_mode": {
-        "name": "Käyttöveden toimintatila"
+        "name": "Käyttöveden toimintatila",
+        "state": {
+          "manual": "Manuaalinen",
+          "auto": "Automaattinen",
+          "boost": "Tehostus",
+          "override": "Ohitus",
+          "away_mode": "Poissaolotila"
+        },
+        "state_attributes": {
+          "boost_time_remaining": {
+            "name": "Tehostusaikaa jäljellä"
+          }
+        }
       },
       "target_temperature": {
         "name": "Tavoitelämpötila"
       },
-      "current_schedule_temperature": { "name": "Nykyinen ajastettu lämpötila" },
       "floor_temperature": {
         "name": "Lattialämpötila"
       },
       "boiler_flow_temperature": {
-        "name": "Kattilan menoveden lämpötila"
+        "name": "Kattilan menoveden lämpötila",
+        "state_attributes": {
+          "boiler_ch_max_setpoint_read_write": {
+            "name": "Kattilan keskuslämmityksen enimmäisasetusarvon luku/kirjoitus"
+          },
+          "boiler_ch_max_setpoint_transfer_enable": {
+            "name": "Kattilan keskuslämmityksen enimmäisasetusarvon siirto käytössä"
+          },
+          "boiler_ch_setpoint": {
+            "name": "Kattilan keskuslämmityksen asetusarvo"
+          },
+          "boiler_ch_setpoint_lower_bound": {
+            "name": "Kattilan keskuslämmityksen asetusarvon alaraja"
+          },
+          "boiler_ch_setpoint_upper_bound": {
+            "name": "Kattilan keskuslämmityksen asetusarvon yläraja"
+          },
+          "boiler_exhaust_temperature": {
+            "name": "Kattilan savukaasun lämpötila"
+          },
+          "boiler_fault": {
+            "name": "Kattilavika"
+          },
+          "boiler_hw_setpoint": {
+            "name": "Kattilan käyttöveden asetusarvo"
+          },
+          "boiler_hw_setpoint_lower_bound": {
+            "name": "Kattilan käyttöveden asetusarvon alaraja"
+          },
+          "boiler_hw_setpoint_read_write": {
+            "name": "Kattilan käyttöveden asetusarvon luku/kirjoitus"
+          },
+          "boiler_hw_setpoint_transfer_enable": {
+            "name": "Kattilan käyttöveden asetusarvon siirto käytössä"
+          },
+          "boiler_hw_setpoint_upper_bound": {
+            "name": "Kattilan käyttöveden asetusarvon yläraja"
+          },
+          "central_heating_2_active": {
+            "name": "Keskuslämmitys 2 aktiivinen"
+          },
+          "central_heating_active": {
+            "name": "Keskuslämmitys aktiivinen"
+          },
+          "ch1_flow_enabled": {
+            "name": "Keskuslämmityspiirin 1 meno käytössä"
+          },
+          "ch1_flow_setpoint": {
+            "name": "Keskuslämmityspiirin 1 menoveden asetusarvo"
+          },
+          "ch2_flow_enabled": {
+            "name": "Keskuslämmityspiirin 2 meno käytössä"
+          },
+          "ch2_flow_setpoint": {
+            "name": "Keskuslämmityspiirin 2 menoveden asetusarvo"
+          },
+          "ch_flow_active_lower_setpoint": {
+            "name": "Keskuslämmityksen menoveden aktiivinen ala-asetusarvo"
+          },
+          "ch_flow_active_upper_setpoint": {
+            "name": "Keskuslämmityksen menoveden aktiivinen yläasetusarvo"
+          },
+          "ch_flow_temperature": {
+            "name": "Kattilan menoveden lämpötila"
+          },
+          "ch_pressure_bar": {
+            "name": "Keskuslämmityksen paine"
+          },
+          "ch_return_temperature": {
+            "name": "Kattilan paluuveden lämpötila"
+          },
+          "connection_status": {
+            "name": "Yhteyden tila",
+            "state": {
+              "connected": "Yhdistetty",
+              "disconnected": "Yhteys katkaistu"
+            }
+          },
+          "cooling_active": {
+            "name": "Jäähdytys aktiivinen"
+          },
+          "coprocessor_update_status": {
+            "name": "OpenTherm-apuprosessorin päivitystila",
+            "state": {
+              "success": "Onnistui"
+            }
+          },
+          "coprocessor_version": {
+            "name": "OpenTherm-apuprosessorin versio"
+          },
+          "delta_t": {
+            "name": "Delta-T"
+          },
+          "diagnostic_event": {
+            "name": "Diagnostiikkatapahtuma"
+          },
+          "estimated_boiler_output": {
+            "name": "Kattilan arvioitu teho"
+          },
+          "flame_active": {
+            "name": "Liekki aktiivinen"
+          },
+          "hot_water_active": {
+            "name": "Käyttövesi aktiivinen"
+          },
+          "hw_enabled": {
+            "name": "Käyttövesi käytössä"
+          },
+          "hw_flow_rate": {
+            "name": "Käyttöveden virtausnopeus"
+          },
+          "hw_flow_setpoint": {
+            "name": "Käyttöveden menoveden asetusarvo"
+          },
+          "hw_temperature": {
+            "name": "Käyttöveden lämpötila"
+          },
+          "maximum_capacity_kw": {
+            "name": "Kattilan enimmäisteho"
+          },
+          "minimum_modulation_level": {
+            "name": "Modulaation vähimmäistaso"
+          },
+          "operating_mode": {
+            "name": "Toimintatila"
+          },
+          "relative_modulation_level": {
+            "name": "Suhteellinen modulaatiotaso"
+          },
+          "room_setpoint": {
+            "name": "Huoneen asetusarvo"
+          },
+          "room_temperature": {
+            "name": "Huonelämpötila"
+          },
+          "slave_status": {
+            "name": "OpenTherm-orjalaitteen tila"
+          },
+          "tracked_room_id": {
+            "name": "Seurattavan huoneen tunnus"
+          }
+        }
       },
       "boiler_return_temperature": {
         "name": "Kattilan paluuveden lämpötila"
@@ -769,10 +1952,17 @@
         "name": "Keskuslämmityksen paine"
       },
       "connection_status": {
-        "name": "Yhteyden tila"
+        "name": "Yhteyden tila",
+        "state": {
+          "connected": "Yhdistetty",
+          "disconnected": "Yhteys katkaistu"
+        }
       },
       "coprocessor_update_status": {
-        "name": "OpenTherm-apuprosessorin päivitystila"
+        "name": "OpenTherm-apuprosessorin päivitystila",
+        "state": {
+          "success": "Onnistui"
+        }
       },
       "coprocessor_version": {
         "name": "OpenTherm-apuprosessorin versio"
@@ -834,14 +2024,272 @@
       "energy_received": {
         "name": "Vastaanotettu energia"
       },
+      "phase_power": {
+        "name": "Vaiheen {phase} teho"
+      },
+      "phase_voltage": {
+        "name": "Vaiheen {phase} jännite"
+      },
+      "phase_current": {
+        "name": "Vaiheen {phase} virta"
+      },
       "equipment_power": {
-        "name": "Laitteisto"
+        "name": "Laitteisto",
+        "state_attributes": {
+          "active_power": {
+            "name": "Pätöteho"
+          },
+          "available_control_states": {
+            "name": "Käytettävissä olevat ohjaustilat",
+            "state": {
+              "self_management": "Itseohjautuva",
+              "consumption_force_off": "Kulutus pakotettu pois"
+            }
+          },
+          "cable_stated_power": {
+            "name": "Kaapelin nimellisteho"
+          },
+          "can_be_scheduled": {
+            "name": "Ajastusta tuetaan"
+          },
+          "cloud_managed": {
+            "name": "Pilvihallittu"
+          },
+          "controllable": {
+            "name": "Ohjattavissa"
+          },
+          "current_control_mode": {
+            "name": "Nykyinen ohjaustila",
+            "state": {
+              "self_management": "Itseohjautuva",
+              "consumption_force_off": "Kulutus pakotettu pois"
+            }
+          },
+          "device_type": {
+            "name": "Laitetyyppi"
+          },
+          "direction": {
+            "name": "Energian virtaussuunta"
+          },
+          "energy": {
+            "name": "Kokonaisenergia"
+          },
+          "energy_delivered": {
+            "name": "Toimitettu energia"
+          },
+          "energy_export": {
+            "name": "Energian vienti"
+          },
+          "energy_received": {
+            "name": "Vastaanotettu energia"
+          },
+          "equipment_device_id": {
+            "name": "Laitteiston laitetunnus"
+          },
+          "equipment_id": {
+            "name": "Laitteiston tunnus"
+          },
+          "equipment_name": {
+            "name": "Laitteiston nimi"
+          },
+          "equipment_uuid": {
+            "name": "Laitteiston UUID"
+          },
+          "family": {
+            "name": "Laitteistoperhe"
+          },
+          "fault_status": {
+            "name": "Vikatila"
+          },
+          "functional_control_mode": {
+            "name": "Toiminnallinen ohjaustila"
+          },
+          "grid_limit": {
+            "name": "Verkon raja"
+          },
+          "grid_limit_uom": {
+            "name": "Verkon rajan yksikkö"
+          },
+          "installation_type": {
+            "name": "Asennustyyppi"
+          },
+          "load_setpoint_command_prio": {
+            "name": "Ensisijainen kuorman asetusarvo"
+          },
+          "load_shedding_status": {
+            "name": "Kuormanpudotuksen tila"
+          },
+          "load_state_command_optimized": {
+            "name": "Optimoitu kuormakomento"
+          },
+          "load_state_command_prio": {
+            "name": "Ensisijainen kuormakomento"
+          },
+          "load_state_status": {
+            "name": "Kuorman tila"
+          },
+          "monitored": {
+            "name": "Valvottu"
+          },
+          "number_of_phases": {
+            "name": "Vaiheiden määrä"
+          },
+          "onoff_cost_schedule_supported": {
+            "name": "Kustannusperusteista ajastusta tuetaan"
+          },
+          "onoff_green_schedule_supported": {
+            "name": "Uusiutuvan energian ajastusta tuetaan"
+          },
+          "operating_status": {
+            "name": "Toimintatila"
+          },
+          "overview_schedule_id": {
+            "name": "Yleisaikataulun tunnus"
+          },
+          "pcm_mode": {
+            "name": "PCM-tila"
+          },
+          "pcm_priority": {
+            "name": "PCM-prioriteetti"
+          },
+          "pcm_supported": {
+            "name": "PCM-tuki"
+          },
+          "product_identifier": {
+            "name": "Tuotetunniste"
+          },
+          "rms_current": {
+            "name": "Virran tehollisarvo"
+          },
+          "rms_voltage": {
+            "name": "Jännitteen tehollisarvo"
+          },
+          "self_consumption": {
+            "name": "Oma kulutus"
+          },
+          "smart_compatible": {
+            "name": "Yhteensopiva älyohjauksen kanssa"
+          },
+          "smart_supported": {
+            "name": "Älyohjausta tuetaan"
+          },
+          "stated_power": {
+            "name": "Nimellisteho"
+          },
+          "total_active_power": {
+            "name": "Kokonaispätöteho"
+          }
+        }
+      },
+      "temperature_delta": {
+        "name": "Lämpötilaero",
+        "state_attributes": {
+          "difference_direction": {
+            "name": "Erotuksen laskenta",
+            "state": {
+              "external_minus_wiser": "Ulkoinen miinus Wiser"
+            }
+          },
+          "external_temperature_sensor": {
+            "name": "Ulkoinen lämpötila-anturi"
+          }
+        }
       },
       "current_schedule_temperature": {
         "name": "Nykyinen aikataulutettu lämpötila"
       },
       "report_count": {
         "name": "Raporttien määrä"
+      },
+      "energy_tariff_daily_average": {
+        "name": "Energian vuorokauden keskihinta",
+        "state_attributes": {
+          "currency": {
+            "name": "Valuutta"
+          },
+          "price_multiplier": {
+            "name": "Hinnan kerroin"
+          }
+        }
+      },
+      "energy_tariff_daily_average_100_multiplier": {
+        "name": "Energian vuorokauden keskihinta ×100",
+        "state_attributes": {
+          "currency": {
+            "name": "Valuutta"
+          },
+          "price_multiplier": {
+            "name": "Hinnan kerroin"
+          }
+        }
+      },
+      "energy_tariff_current_price": {
+        "name": "Energian nykyinen hinta",
+        "state_attributes": {
+          "currency": {
+            "name": "Valuutta"
+          },
+          "price_multiplier": {
+            "name": "Hinnan kerroin"
+          }
+        }
+      },
+      "energy_tariff_current_price_100_multiplier": {
+        "name": "Energian nykyinen hinta ×100",
+        "state_attributes": {
+          "currency": {
+            "name": "Valuutta"
+          },
+          "price_multiplier": {
+            "name": "Hinnan kerroin"
+          }
+        }
+      },
+      "energy_tariff_forecast": {
+        "name": "Energian hintaennuste",
+        "unit_of_measurement": "aikaväliä",
+        "state_attributes": {
+          "currency": {
+            "name": "Valuutta"
+          },
+          "intervals": {
+            "name": "Tariffijaksot"
+          },
+          "price_unit": {
+            "name": "Hinnan yksikkö"
+          }
+        }
+      },
+      "energy_tariff_current_day": {
+        "name": "Tämän päivän energiahinnat",
+        "unit_of_measurement": "aikaväliä",
+        "state_attributes": {
+          "currency": {
+            "name": "Valuutta"
+          },
+          "intervals": {
+            "name": "Tariffijaksot"
+          },
+          "price_unit": {
+            "name": "Hinnan yksikkö"
+          }
+        }
+      },
+      "battery": {
+        "state_attributes": {
+          "battery_level": {
+            "name": "Pariston kunto",
+            "state": {
+              "normal": "Normaali",
+              "two_thirds": "⅔",
+              "one_third": "⅓",
+              "low": "Matala"
+            }
+          },
+          "battery_voltage": {
+            "name": "Pariston jännite"
+          }
+        }
       }
     },
     "water_heater": {
@@ -854,6 +2302,415 @@
               "idle": "Valmiustila",
               "heating": "Lämmitys"
             }
+          },
+          "operation_mode": {
+            "state": {
+              "manual": "Manuaalinen",
+              "auto": "Automaattinen",
+              "boost_15m": "Tehostus 15 min",
+              "boost_30m": "Tehostus 30 min",
+              "boost_45m": "Tehostus 45 min"
+            }
+          },
+          "boost_end": {
+            "name": "Tehostuksen päättymisaika"
+          },
+          "control_output_state": {
+            "name": "Ohjauslähtö"
+          },
+          "custom_ui_more_info": {
+            "name": "Lisätietokomponentti"
+          },
+          "flame_active": {
+            "name": "Liekki aktiivinen"
+          },
+          "hot_water_active": {
+            "name": "Käyttövesi aktiivinen"
+          },
+          "is_boosted": {
+            "name": "Tehostus käytössä"
+          },
+          "is_heating": {
+            "name": "Lämmitys aktiivinen"
+          },
+          "next_schedule_event": {
+            "name": "Seuraava ajastustapahtuma"
+          },
+          "next_schedule_temp": {
+            "name": "Aikataulun seuraava lämpötila"
+          },
+          "opentherm_presets": {
+            "name": "OpenTherm-esiasetukset"
+          },
+          "schedule_id": {
+            "name": "Ajastuksen tunnus"
+          },
+          "schedule_name": {
+            "name": "Ajastuksen nimi"
+          },
+          "wiser_opentherm_hot_water": {
+            "name": "Wiser OpenTherm -käyttövesiohjaus"
+          },
+          "operation_list": {
+            "name": "Käytettävissä olevat toimintatilat",
+            "state": {
+              "manual": "Manuaalinen",
+              "auto": "Automaattinen",
+              "boost_15m": "Tehostus 15 min",
+              "boost_30m": "Tehostus 30 min",
+              "boost_45m": "Tehostus 45 min"
+            }
+          },
+          "temperature": {
+            "name": "Tavoitelämpötila"
+          },
+          "temperature_unit": {
+            "name": "Lämpötilayksikkö"
+          },
+          "target_temp_step": {
+            "name": "Tavoitelämpötilan askel"
+          }
+        },
+        "state": {
+          "manual": "Manuaalinen",
+          "auto": "Automaattinen",
+          "boost_15m": "Tehostus 15 min",
+          "boost_30m": "Tehostus 30 min",
+          "boost_45m": "Tehostus 45 min"
+        }
+      }
+    },
+    "cover": {
+      "shutter": {
+        "state_attributes": {
+          "control_source": {
+            "name": "Ohjauslähde",
+            "state": {
+              "from_seasonal_comfort": "Kausimukavuus",
+              "from_summer_comfort": "Kesämukavuus",
+              "from_schedule": "Ajastus",
+              "from_manual": "Manuaalinen ohjaus",
+              "from_override": "Ohitus",
+              "from_boost": "Tehostus",
+              "from_away_mode": "Poissa-tila"
+            }
+          },
+          "manual_lift": {
+            "name": "Manuaalinen asento"
+          },
+          "target_lift": {
+            "name": "Tavoiteasento"
+          },
+          "scheduled_lift": {
+            "name": "Ajastettu asento"
+          },
+          "manual_tilt": {
+            "name": "Manuaalinen kallistus"
+          },
+          "target_tilt": {
+            "name": "Tavoitekallistus"
+          },
+          "schedule_id": {
+            "name": "Ajastuksen tunnus"
+          },
+          "schedule_name": {
+            "name": "Ajastuksen nimi"
+          },
+          "next_day_change": {
+            "name": "Seuraavan muutoksen päivä"
+          },
+          "next_schedule_change": {
+            "name": "Seuraava ajastusmuutos"
+          },
+          "next_schedule_datetime": {
+            "name": "Seuraavan muutoksen päivämäärä ja aika"
+          },
+          "next_schedule_state": {
+            "name": "Seuraava ajastettu tila"
+          },
+          "respect_summer_comfort": {
+            "name": "Noudata kesämukavuutta"
+          },
+          "summer_comfort_lift": {
+            "name": "Kesän tavoiteasento"
+          },
+          "summer_comfort_tilt": {
+            "name": "Kesän tavoitekallistus"
+          },
+          "away_mode_action": {
+            "name": "Poissaolotilan toiminto",
+            "state": {
+              "close": "Sulje",
+              "no_change": "Ennallaan"
+            }
+          },
+          "current_lift": {
+            "name": "Nykyinen asento"
+          },
+          "current_state": {
+            "name": "Nykyinen tila",
+            "state": {
+              "open": "Auki",
+              "closed": "Suljettu",
+              "middle": "Osittain auki"
+            }
+          },
+          "current_tilt": {
+            "name": "Nykyinen kallistusasento"
+          },
+          "device_id": {
+            "name": "Laitetunnus"
+          },
+          "endpoint": {
+            "name": "Zigbee-päätepiste"
+          },
+          "firmware": {
+            "name": "Laiteohjelmiston versio"
+          },
+          "is_closed": {
+            "name": "Suljettu"
+          },
+          "is_lift_position_supported": {
+            "name": "Asennonohjausta tuetaan"
+          },
+          "is_open": {
+            "name": "Avoin"
+          },
+          "is_tilt_supported": {
+            "name": "Kallistusta tuetaan"
+          },
+          "lift_close_time": {
+            "name": "Sulkemisaika"
+          },
+          "lift_movement": {
+            "name": "Kaihtimen liike",
+            "state": {
+              "stopped": "Pysähtynyt",
+              "opening": "Avautuu",
+              "closing": "Sulkeutuu",
+              "increasing": "Kasvaa",
+              "decreasing": "Vähenee"
+            }
+          },
+          "lift_open_time": {
+            "name": "Avaamisaika"
+          },
+          "mode": {
+            "name": "Toimintatila",
+            "state": {
+              "manual": "Manuaalinen",
+              "auto": "Automaattinen"
+            }
+          },
+          "model": {
+            "name": "Malli"
+          },
+          "name": {
+            "name": "Nimi"
+          },
+          "product_identifier": {
+            "name": "Tuotetunniste"
+          },
+          "product_model": {
+            "name": "Viite"
+          },
+          "product_type": {
+            "name": "Tuotetyyppi"
+          },
+          "room": {
+            "name": "Huone"
+          },
+          "serial_number": {
+            "name": "Sarjanumero"
+          },
+          "shutter_id": {
+            "name": "Kaihtimen tunnus"
+          },
+          "tilt_angle_closed": {
+            "name": "Kallistuskulma suljettuna"
+          },
+          "tilt_angle_open": {
+            "name": "Kallistuskulma avoimena"
+          },
+          "tilt_movement": {
+            "name": "Kallistusliike",
+            "state": {
+              "stopped": "Pysähtynyt",
+              "opening": "Avautuu",
+              "closing": "Sulkeutuu",
+              "increasing": "Kasvaa",
+              "decreasing": "Vähenee"
+            }
+          },
+          "tilt_time": {
+            "name": "Kallistusaika"
+          },
+          "type": {
+            "name": "Laitetyyppi"
+          },
+          "uuid": {
+            "name": "UUID"
+          },
+          "vendor": {
+            "name": "Valmistaja"
+          }
+        }
+      }
+    },
+    "light": {
+      "light": {
+        "state_attributes": {
+          "away_mode_action": {
+            "name": "Poissaolotilan toiminto",
+            "state": {
+              "off": "Pois",
+              "no_change": "Ennallaan"
+            }
+          },
+          "control_source": {
+            "name": "Ohjauslähde",
+            "state": {
+              "from_seasonal_comfort": "Kausimukavuus",
+              "from_summer_comfort": "Kesämukavuus",
+              "from_schedule": "Ajastus",
+              "from_manual": "Manuaalinen ohjaus",
+              "from_override": "Ohitus",
+              "from_boost": "Tehostus",
+              "from_away_mode": "Poissa-tila"
+            }
+          },
+          "current_level": {
+            "name": "Nykyinen taso"
+          },
+          "current_percentage": {
+            "name": "Nykyinen kirkkaus"
+          },
+          "current_state": {
+            "name": "Nykyinen tila"
+          },
+          "device_id": {
+            "name": "Laitetunnus"
+          },
+          "endpoint": {
+            "name": "Zigbee-päätepiste"
+          },
+          "firmware": {
+            "name": "Laiteohjelmiston versio"
+          },
+          "is_dimmable": {
+            "name": "Himmennettävä"
+          },
+          "is_led_indicator_supported": {
+            "name": "LED-merkkivaloa tuetaan"
+          },
+          "is_output_mode_supported": {
+            "name": "Lähtötilaa tuetaan"
+          },
+          "is_power_on_behaviour_supported": {
+            "name": "Käynnistyskäyttäytymistä tuetaan"
+          },
+          "led_indicator": {
+            "name": "LED-merkkivalo",
+            "state": {
+              "reverse_with_load": "Kuorman vastainen",
+              "consistent_with_load": "Seuraa kuormaa",
+              "always_on": "Aina päällä",
+              "always_off": "Aina pois",
+              "off_after_2s": "Pois 2 sekunnin jälkeen"
+            }
+          },
+          "manual_level": {
+            "name": "Manuaalinen taso"
+          },
+          "mode": {
+            "name": "Toimintatila",
+            "state": {
+              "manual": "Manuaalinen",
+              "auto": "Automaattinen"
+            }
+          },
+          "model": {
+            "name": "Malli"
+          },
+          "name": {
+            "name": "Nimi"
+          },
+          "next_day_change": {
+            "name": "Seuraavan muutoksen päivä"
+          },
+          "next_schedule_change": {
+            "name": "Seuraava ajastusmuutos"
+          },
+          "next_schedule_datetime": {
+            "name": "Seuraavan muutoksen päivämäärä ja aika"
+          },
+          "next_schedule_percentage": {
+            "name": "Seuraava ajastettu kirkkaus"
+          },
+          "next_schedule_state": {
+            "name": "Seuraava ajastettu tila"
+          },
+          "output_mode": {
+            "name": "Lähtötila",
+            "state": {
+              "auto": "Automaattinen",
+              "rl_led": "RL LED -tila"
+            }
+          },
+          "output_range_max": {
+            "name": "Lähdön enimmäistaso"
+          },
+          "output_range_min": {
+            "name": "Lähdön vähimmäistaso"
+          },
+          "override_level": {
+            "name": "Ohitustaso"
+          },
+          "power_on_behaviour": {
+            "name": "Käynnistyskäyttäytyminen",
+            "state": {
+              "last_brightness": "Viimeisin kirkkaus",
+              "specified_brightness": "Määritetty kirkkaus"
+            }
+          },
+          "power_on_level": {
+            "name": "Käynnistystaso"
+          },
+          "product_identifier": {
+            "name": "Tuotetunniste"
+          },
+          "product_model": {
+            "name": "Viite"
+          },
+          "product_type": {
+            "name": "Tuotetyyppi"
+          },
+          "room": {
+            "name": "Huone"
+          },
+          "schedule_id": {
+            "name": "Ajastuksen tunnus"
+          },
+          "schedule_name": {
+            "name": "Ajastuksen nimi"
+          },
+          "scheduled_percentage": {
+            "name": "Ajastettu kirkkaus"
+          },
+          "serial_number": {
+            "name": "Sarjanumero"
+          },
+          "target_percentage": {
+            "name": "Tavoitekirkkaus"
+          },
+          "target_state": {
+            "name": "Tavoitetila"
+          },
+          "type": {
+            "name": "Laitetyyppi"
+          },
+          "uuid": {
+            "name": "UUID"
           }
         }
       }
@@ -867,5 +2724,41 @@
       "target_temperature_increased": "Entiteetin {entity_name} tavoitelämpötilaa nostettiin",
       "target_temperature_decreased": "Entiteetin {entity_name} tavoitelämpötilaa laskettiin"
     }
+  },
+  "common": {
+    "boost_mode_help": "Valitse kiinteä tavoitelämpötilan korotus tai laske se mitatun lämpötilavajeen perusteella.",
+    "boost_fixed_boost_help": "Nostaa Wiserin tavoitelämpötilaa tällä määrällä, kun säätö pyytää lämmitystä.",
+    "boost_proportional_multiplier_help": "Kertoo ajastetun tavoitelämpötilan ja mitatun lämpötilan erotuksen.",
+    "boost_maximum_boost_help": "Rajoittaa suhteellisen säädön laskemaa tavoitelämpötilan korotusta.",
+    "boost_proportional": "Suhteessa lämpötilavajeeseen",
+    "failure_notifications": "Virheilmoitukset",
+    "mobile_notification": "Mobiili-ilmoitus",
+    "preset_name_duplicate": "Esiasetusten nimien on oltava yksilöllisiä.",
+    "preset_name_reserved": "Off, Manual, Auto ja Custom ovat varattuja nimiä. Valitse esiasetukselle toinen nimi.",
+    "panel_import_title": "Tuo paneeliasetukset",
+    "panel_restore_layout": "Palauta paneelien järjestys ja otsikot",
+    "panel_import_selected": "Tuo valitut",
+    "panel_export_too_large": "Wiser-paneeliasetukset ylittävät 2 MiB:n tuontirajan, eikä niitä voi viedä.",
+    "panel_file_too_large": "Wiser-paneeliasetusten tiedosto on liian suuri.",
+    "panel_file_invalid": "Tätä Wiser-paneeliasetusten tiedostoa ei tueta.",
+    "panel_file_read_error": "Wiser-paneeliasetusten tiedostoa ei voi lukea.",
+    "panel_import_summary": "Tallennetuista paneeleista voidaan tuoda {available}/{total}.",
+    "panel_saved_invalid": "Paneelin {panel} tallennetut asetukset ovat virheelliset.",
+    "panel_hubs_skipped": "Saavuttamattomien keskittimien asetukset ohitettiin: {hubs}.",
+    "panel_nothing_restorable": "Valittuja paneeliasetuksia tai asettelua ei voi palauttaa.",
+    "panel_select_restore": "Valitse vähintään yksi paneeli tai palauta paneelien asettelu.",
+    "panel_imported": "Tuodut Wiser-paneeliasetukset: {count}.",
+    "panel_layout_restored": "Wiser-paneelien asettelu on palautettu.",
+    "panel_import_error": "Paneeliasetuksia ei voi tuoda.",
+    "panel_tabs_save_error": "Wiser-paneelien välilehtien asettelua ei voi tallentaa.",
+    "panel_empty": "Wiser-paneeleja ei ole saatavilla.",
+    "panel_load_error": "Paneelia {panel} ei voi ladata.",
+    "climate_show_heating_glow": "Näytä taustan hehku lämmityksen aikana",
+    "climate_glow_low": "Matala",
+    "climate_glow_high": "Korkea",
+    "climate_show_humidity": "Näytä ilmankosteus",
+    "climate_inline_layout_description": "Käyttää käytettävissä olevaa leveyttä dynaamisesti ja rivittää tarvittaessa",
+    "climate_target_temperature_missing": "Tämä Wiser-huone ei tarjoa tavoitelämpötilaa.",
+    "climate_control_load_failed": "Wiserin lämmityksen ohjausta ei voi ladata."
   }
 }

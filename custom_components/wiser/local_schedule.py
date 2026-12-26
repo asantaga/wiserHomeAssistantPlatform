@@ -26,6 +26,19 @@ WEEKDAYS = (
 )
 
 
+class ScheduleValidationError(ValueError):
+    """Keep detailed English validation text plus metadata for translated UIs."""
+
+    def __init__(
+        self, message, *, translation_domain=DOMAIN,
+        translation_key="schedule_invalid", translation_placeholders=None,
+    ):
+        super().__init__(message)
+        self.translation_domain = translation_domain
+        self.translation_key = translation_key
+        self.translation_placeholders = translation_placeholders
+
+
 def _schedule_preset_options(presets, minimum, maximum):
     """Return schedule-safe presets, excluding temporary boosts."""
     options = []
@@ -121,10 +134,10 @@ def _validated_schedule(
 ):
     """Return a normalized schedule or raise ValueError."""
     if not isinstance(schedule, dict):
-        raise ValueError("Schedule must be an object")
+        raise ScheduleValidationError("Schedule must be an object")
     days = schedule.get("ScheduleData")
     if not isinstance(days, list):
-        raise ValueError("ScheduleData must be a list")
+        raise ScheduleValidationError("ScheduleData must be a list")
 
     preset_options = _schedule_preset_options(presets, minimum, maximum)
     preset_names = {
@@ -135,24 +148,24 @@ def _validated_schedule(
     seen_days = set()
     for day_data in days:
         if not isinstance(day_data, dict) or day_data.get("day") not in WEEKDAYS:
-            raise ValueError("Schedule contains an invalid day")
+            raise ScheduleValidationError("Schedule contains an invalid day")
         day = day_data["day"]
         if day in seen_days:
-            raise ValueError(f"Schedule contains duplicate {day} data")
+            raise ScheduleValidationError(f"Schedule contains duplicate {day} data")
         seen_days.add(day)
         slots = day_data.get("slots")
         if not isinstance(slots, list):
-            raise ValueError(f"Schedule slots for {day} must be a list")
+            raise ScheduleValidationError(f"Schedule slots for {day} must be a list")
         normalized_slots = []
         seen_times = set()
         for slot in slots:
             if not isinstance(slot, dict):
-                raise ValueError(f"Schedule slot for {day} must be an object")
+                raise ScheduleValidationError(f"Schedule slot for {day} must be an object")
             value = str(slot.get("Time", ""))
             try:
                 parsed_time = strptime(value, "%H:%M")
             except ValueError as err:
-                raise ValueError(f"Invalid schedule time {value!r}") from err
+                raise ScheduleValidationError(f"Invalid schedule time {value!r}") from err
             raw_setpoint = slot.get("Setpoint")
             raw_text = str(raw_setpoint).strip()
             preset_name = preset_names.get(raw_text.casefold())
@@ -167,18 +180,25 @@ def _validated_schedule(
                     if replace_unknown_presets:
                         setpoint = minimum
                     else:
-                        raise ValueError(
+                        raise ScheduleValidationError(
                             f"Unknown hot-water preset {raw_text!r}"
                         ) from err
                 if not minimum <= setpoint <= maximum:
-                    raise ValueError(
+                    raise ScheduleValidationError(
                         f"Schedule temperature must be between {minimum:g} and "
-                        f"{maximum:g} °C"
+                        f"{maximum:g} °C",
+                        translation_domain="climate",
+                        translation_key="temp_out_of_range",
+                        translation_placeholders={
+                            "check_temp": str(setpoint),
+                            "min_temp": str(minimum),
+                            "max_temp": str(maximum),
+                        },
                     )
                 normalized_setpoint = f"{setpoint:g}"
             canonical_time = f"{parsed_time.tm_hour:02}:{parsed_time.tm_min:02}"
             if canonical_time in seen_times:
-                raise ValueError(f"Schedule contains duplicate {day} time")
+                raise ScheduleValidationError(f"Schedule contains duplicate {day} time")
             seen_times.add(canonical_time)
             normalized_slots.append(
                 {
@@ -194,7 +214,7 @@ def _validated_schedule(
         )
 
     if not any(day["slots"] for day in normalized_days):
-        raise ValueError("Schedule must contain at least one time slot")
+        raise ScheduleValidationError("Schedule must contain at least one time slot")
     normalized_by_day = {day["day"]: day for day in normalized_days}
     name = str(schedule.get("Name") or LOCAL_HOT_WATER_SCHEDULE_NAME)
     return {

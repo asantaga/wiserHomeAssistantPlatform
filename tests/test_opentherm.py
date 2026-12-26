@@ -1,6 +1,8 @@
 """OpenTherm action regression tests, without a running hub or HA instance."""
 
 import ast
+from attribute_test_helpers import load_attribute_helpers
+from exception_test_helpers import HomeAssistantError
 from datetime import UTC, datetime
 import importlib.util
 import inspect
@@ -66,6 +68,7 @@ class HotWaterCurrentActionTest(unittest.TestCase):
             and node.name in {"current_action", "extra_state_attributes"}
         ]
         namespace = {
+            **load_attribute_helpers(),
             "opentherm_sensor_value": HELPER.opentherm_sensor_value,
             "LOCAL_HOT_WATER_SCHEDULE_ID": -1000,
             "HVACAction": SimpleNamespace(IDLE="idle", HEATING="heating"),
@@ -73,7 +76,14 @@ class HotWaterCurrentActionTest(unittest.TestCase):
             "TemperatureConverter": SimpleNamespace(convert=Mock()),
         }
         exec(
-            compile(ast.Module(body=methods, type_ignores=[]), "<hot water>", "exec"),
+            compile(
+                ast.Module(body=[
+                    *[n for n in tree.body if getattr(n, "name", "")
+                      in {"_preset_operation", "_preset_icon"}],
+                    *methods,
+                ], type_ignores=[]),
+                "<hot water>", "exec",
+            ),
             namespace,
         )
         cls.properties = namespace
@@ -126,6 +136,32 @@ class HotWaterCurrentActionTest(unittest.TestCase):
         attributes = self.properties["extra_state_attributes"].fget(entity)
         self.assertTrue(attributes["is_boosted"])
         self.assertEqual(attributes["boost_end"], entity._boost_end)
+
+    def test_presets_expose_service_ids_without_changing_configured_names(self):
+        presets = [
+            {"name":"Boost 15 Mins", "duration_minutes":15, "temperature":50},
+            {"name":"Hand Wash", "duration_minutes":0, "temperature":40},
+        ]
+        entity = SimpleNamespace(_schedule=SimpleNamespace(
+            current=lambda:(None,None,None),name="Hot water"),
+            _presets=presets,_boost_end=None,current_action="idle")
+        result=self.properties["extra_state_attributes"].fget(entity)["opentherm_presets"]
+        self.assertEqual(result[0]["mode"],"boost_15m")
+        self.assertEqual(result[0]["name"],"Boost 15 Mins")
+        self.assertEqual(result[1]["mode"],"Hand Wash")
+        self.assertEqual(result[1]["name"],"Hand Wash")
+        self.assertNotIn("mode",presets[0])
+        for index, minutes in enumerate((15, 30, 45), start=1):
+            stock = {"name": f"Boost {minutes} Mins", "duration_minutes": minutes,
+                     "temperature": 55, "icon": f"mdi:numeric-{index}"}
+            custom = {**stock, "icon": "mdi:star"}
+            renamed = {**stock, "name": "My boost"}
+            entity._presets = [stock, custom, renamed]
+            result = self.properties["extra_state_attributes"].fget(entity)["opentherm_presets"]
+            self.assertEqual(result[0]["icon"], f"wiser:boost-{minutes}")
+            self.assertEqual(result[1]["icon"], "mdi:star")
+            self.assertEqual(result[2]["icon"], f"mdi:numeric-{index}")
+            self.assertEqual(stock["icon"], f"mdi:numeric-{index}")
 
     def test_next_scheduled_temperature_uses_display_units(self):
         convert = self.properties["TemperatureConverter"].convert
@@ -644,10 +680,6 @@ class OpenThermWriteTest(unittest.IsolatedAsyncioTestCase):
                 system.opentherm._wiser_rest_controller._do_hub_action.assert_not_awaited()
 
 
-class HomeAssistantError(Exception):
-    pass
-
-
 class ServiceValidationError(HomeAssistantError):
     def __init__(
         self,
@@ -681,23 +713,26 @@ class OpenThermActionTest(unittest.IsolatedAsyncioTestCase):
                 return remove_listener
 
             return SimpleNamespace(
+                config_entry=SimpleNamespace(
+                    options={}, async_create_background_task=create_task
+                ),
                 wiserhub=SimpleNamespace(system=_system()),
                 async_refresh=AsyncMock(),
                 async_add_listener=add_listener,
                 last_update_status="Success",
             )
 
-        self.first = coordinator("first")
-        self.second = coordinator("second")
         self.tasks = []
 
-        def create_task(coro, _name):
+        def create_task(_hass, coro, _name, *, eager_start):
+            self.assertFalse(eager_start)
             task = __import__("asyncio").create_task(coro)
             self.tasks.append(task)
             return task
 
+        self.first = coordinator("first")
+        self.second = coordinator("second")
         self.hass = SimpleNamespace(
-            async_create_task=create_task,
             bus=SimpleNamespace(async_fire=Mock()),
             services=SimpleNamespace(async_call=AsyncMock()),
             config=SimpleNamespace(language="en"),
@@ -720,6 +755,8 @@ class OpenThermActionTest(unittest.IsolatedAsyncioTestCase):
             "ATTR_OPENTHERM_PARAM_VALUE": "parameter_value", "ATTR_HUB": "hub",
             "ATTR_OPENTHERM_TEMPERATURE": "temperature",
             "ATTR_OPENTHERM_REQUEST_ID": "request_id",
+            "CONF_OPENTHERM_COMMAND_RETRIES": "opentherm_command_retries",
+            "DEFAULT_OPENTHERM_COMMAND_RETRIES": 1,
             "EVENT_OPENTHERM_COMMAND_FAILED": "wiser_opentherm_command_failed",
             "get_instance_count": lambda hass: len(hass.data["wiser"]),
             "is_wiser_config_id": lambda hass, hub: hub in hass.data["wiser"],
@@ -741,7 +778,14 @@ class OpenThermActionTest(unittest.IsolatedAsyncioTestCase):
                        if isinstance(node, ast.AsyncFunctionDef)
                        and node.name == "async_set_opentherm_parameter")
         self.assertEqual(handler.decorator_list, [])
-        exec(compile(ast.Module(body=[handler], type_ignores=[]), "services.py", "exec"), self.env)
+        writer_functions = [
+            node
+            for node in source.body
+            if getattr(node, "name", "") in (
+                "_opentherm_validation_error", "async_write_opentherm_parameter"
+            )
+        ]
+        exec(compile(ast.Module(body=[*writer_functions, handler], type_ignores=[]), "services.py", "exec"), self.env)
         self.handler = self.env[handler.name]
         self.assertTrue(inspect.iscoroutinefunction(self.handler))
 
@@ -851,6 +895,24 @@ class OpenThermActionTest(unittest.IsolatedAsyncioTestCase):
             blocking=False,
         )
         self.hass.bus.async_fire.assert_not_called()
+
+    async def test_retry_limits_follow_the_target_hubs_options(self):
+        self.env["OPENTHERM_CONFIRMATION_WINDOW"] = 0.01
+        for hub, instance, limit in (
+            ("first", self.first, 0),
+            ("second", self.second, 2),
+        ):
+            with self.subTest(hub=hub, limit=limit):
+                instance.config_entry.options["opentherm_command_retries"] = limit
+                instance.wiserhub.system.opentherm.hw_flow_setpoint = 35
+                self.hass.bus.async_fire.reset_mock()
+                await self.call(hub)
+                await self.tasks[-1]
+
+                transport = instance.wiserhub.system.opentherm._wiser_rest_controller
+                self.assertEqual(transport._do_hub_action.await_count, 1 + limit)
+                self.assertEqual(instance.async_refresh.await_count, 1 + limit)
+                self.hass.bus.async_fire.assert_called_once()
 
     async def test_matching_feedback_is_not_retried(self):
         del self.hass.data["wiser"]["second"]

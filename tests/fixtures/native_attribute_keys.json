@@ -1,0 +1,310 @@
+{
+  "source": "Home Assistant Core dev, 2026-12-06; attribute keys only",
+  "global": [
+    "assumed_state",
+    "attribution",
+    "device_class",
+    "entity_picture",
+    "friendly_name",
+    "icon",
+    "supported_features",
+    "unit_of_measurement"
+  ],
+  "domains": {
+    "switch": {},
+    "sensor": {
+      "last_reset": {
+        "name": true,
+        "states": []
+      },
+      "options": {
+        "name": true,
+        "states": []
+      },
+      "state_class": {
+        "name": true,
+        "states": [
+          "measurement",
+          "measurement_angle",
+          "total",
+          "total_increasing"
+        ]
+      }
+    },
+    "number": {
+      "max": {
+        "name": true,
+        "states": []
+      },
+      "min": {
+        "name": true,
+        "states": []
+      },
+      "mode": {
+        "name": true,
+        "states": [
+          "auto",
+          "box",
+          "slider"
+        ]
+      },
+      "step": {
+        "name": true,
+        "states": []
+      }
+    },
+    "binary_sensor": {},
+    "light": {
+      "brightness": {
+        "name": true,
+        "states": []
+      },
+      "color_mode": {
+        "name": true,
+        "states": [
+          "brightness",
+          "color_temp",
+          "hs",
+          "onoff",
+          "rgb",
+          "rgbw",
+          "rgbww",
+          "unknown",
+          "white",
+          "xy"
+        ]
+      },
+      "color_temp_kelvin": {
+        "name": true,
+        "states": []
+      },
+      "effect": {
+        "name": true,
+        "states": [
+          "off"
+        ]
+      },
+      "effect_list": {
+        "name": true,
+        "states": []
+      },
+      "max_color_temp_kelvin": {
+        "name": true,
+        "states": []
+      },
+      "min_color_temp_kelvin": {
+        "name": true,
+        "states": []
+      },
+      "supported_color_modes": {
+        "name": true,
+        "states": [
+          "brightness",
+          "color_temp",
+          "hs",
+          "onoff",
+          "rgb",
+          "rgbw",
+          "rgbww",
+          "unknown",
+          "white",
+          "xy"
+        ]
+      }
+    },
+    "button": {},
+    "water_heater": {
+      "away_mode": {
+        "name": true,
+        "states": [
+          "off",
+          "on"
+        ]
+      },
+      "current_operation": {
+        "name": true,
+        "states": []
+      },
+      "current_temperature": {
+        "name": true,
+        "states": []
+      },
+      "max_temp": {
+        "name": true,
+        "states": []
+      },
+      "min_temp": {
+        "name": true,
+        "states": []
+      },
+      "operation_mode": {
+        "name": true,
+        "states": [
+          "eco",
+          "electric",
+          "gas",
+          "heat_pump",
+          "high_demand",
+          "off",
+          "performance"
+        ]
+      },
+      "target_temp_high": {
+        "name": true,
+        "states": []
+      },
+      "target_temp_low": {
+        "name": true,
+        "states": []
+      }
+    },
+    "climate": {
+      "current_humidity": {
+        "name": true,
+        "states": []
+      },
+      "current_temperature": {
+        "name": true,
+        "states": []
+      },
+      "fan_mode": {
+        "name": true,
+        "states": [
+          "auto",
+          "diffuse",
+          "focus",
+          "high",
+          "low",
+          "medium",
+          "middle",
+          "off",
+          "on",
+          "top"
+        ]
+      },
+      "fan_modes": {
+        "name": true,
+        "states": []
+      },
+      "humidity": {
+        "name": true,
+        "states": []
+      },
+      "hvac_action": {
+        "name": true,
+        "states": [
+          "cooling",
+          "defrosting",
+          "drying",
+          "fan",
+          "heating",
+          "idle",
+          "off",
+          "preheating"
+        ]
+      },
+      "hvac_modes": {
+        "name": true,
+        "states": []
+      },
+      "max_humidity": {
+        "name": true,
+        "states": []
+      },
+      "max_temp": {
+        "name": true,
+        "states": []
+      },
+      "min_humidity": {
+        "name": true,
+        "states": []
+      },
+      "min_temp": {
+        "name": true,
+        "states": []
+      },
+      "preset_mode": {
+        "name": true,
+        "states": [
+          "activity",
+          "away",
+          "boost",
+          "comfort",
+          "eco",
+          "home",
+          "none",
+          "sleep"
+        ]
+      },
+      "preset_modes": {
+        "name": true,
+        "states": []
+      },
+      "swing_horizontal_mode": {
+        "name": true,
+        "states": [
+          "off",
+          "on"
+        ]
+      },
+      "swing_horizontal_modes": {
+        "name": true,
+        "states": []
+      },
+      "swing_mode": {
+        "name": true,
+        "states": [
+          "both",
+          "horizontal",
+          "off",
+          "on",
+          "vertical"
+        ]
+      },
+      "swing_modes": {
+        "name": true,
+        "states": []
+      },
+      "target_temp_high": {
+        "name": true,
+        "states": []
+      },
+      "target_temp_low": {
+        "name": true,
+        "states": []
+      },
+      "target_temp_step": {
+        "name": true,
+        "states": []
+      },
+      "temperature": {
+        "name": true,
+        "states": []
+      }
+    },
+    "cover": {
+      "current_position": {
+        "name": true,
+        "states": []
+      },
+      "current_tilt_position": {
+        "name": true,
+        "states": []
+      },
+      "speed": {
+        "name": true,
+        "states": [
+          "fast",
+          "medium",
+          "slow"
+        ]
+      }
+    },
+    "select": {
+      "options": {
+        "name": true,
+        "states": []
+      }
+    }
+  }
+}

@@ -1,6 +1,7 @@
 """Regression tests for room climate state attributes."""
 
 import ast
+from attribute_test_helpers import load_attribute_helpers
 from pathlib import Path
 import unittest
 
@@ -96,7 +97,7 @@ class ClimateControlsFrontendTest(unittest.TestCase):
             "--passive-heat-color",
             "--radial-glow-color",
             "--label-text-highlight-color",
-            "--wiser-extra-info-text",
+            "wiser-climate-status",
         ):
             self.assertIn(value, self.source)
 
@@ -107,21 +108,29 @@ class ClimateControlsFrontendTest(unittest.TestCase):
         self.assertIn("applyWiserClimateStyle(this, this.stateObj)", self.source)
         self.assertIn("clearWiserClimateStyle(this)", self.source)
 
-    def test_extra_info_is_not_clipped_by_native_label_overflow(self) -> None:
-        self.assertIn(".info::after", self.source)
+    def test_extra_info_fits_inside_the_dial(self) -> None:
+        self.assertIn(
+            ".container:not(.xs) .info { translate: 0 -1em; }", self.source
+        )
+        _, _, status_style = self.source.partition(".info > wiser-climate-status {")
+        status_style = status_style.split("}", 1)[0]
         self.assertIn("--extra-info-margin-top, -6px", self.source)
-        self.assertIn("max-width: 90%", self.source)
+        self.assertNotIn("font-size", status_style)
+        self.assertIn("max-inline-size: 72%", status_style)
+        self.assertIn("flex-wrap: wrap", status_style)
+        self.assertIn("text-wrap: balance", status_style)
+        self.assertNotIn("white-space: nowrap", status_style)
         self.assertNotIn(".info > p:last-of-type::after", self.source)
 
     def test_extra_info_uses_passive_mode_or_generic_demand(self) -> None:
-        self.assertIn("attributes.passive_control_type", self.source)
-        self.assertIn('return `Demand · ${demandForState(stateObj)}%`', self.source)
+        self.assertIn('formatEntityAttributeValue?.(stateObj, "passive_control_type")', self.source)
+        self.assertIn('formatEntityAttributeName?.(stateObj, "percentage_demand")', self.source)
         self.assertNotIn("attributes?.demand_type", self.source)
 
     def test_hot_water_uses_native_water_heater_state_colours(self) -> None:
         for value in (
             "wiser_hot_water",
-            "Heating water",
+            '"hvac_action", attributes.is_heating ? "heating" : "idle"',
             "--state-water_heater-active-color",
             "--state-active-color",
             "--state-inactive-color",
@@ -197,9 +206,9 @@ class ClimateControlsFrontendTest(unittest.TestCase):
         self.assertIn('options: ["bottom", "inline"]', self.source)
         self.assertIn("tile_features_position_${value}.svg", self.source)
         self.assertIn(
-            "Uses available width dynamically and wraps when needed", self.source
+            "component.wiser.common.climate_inline_layout_description", self.source
         )
-        self.assertIn("renderThermostatFeaturePositionEditor", self.source)
+        self.assertIn("renderThermostatSettingsEditor", self.source)
 
     def test_preserves_native_climate_actions(self) -> None:
         self.assertIn('"set_hvac_mode"', self.source)
@@ -207,11 +216,33 @@ class ClimateControlsFrontendTest(unittest.TestCase):
 
     def test_coordinator_captures_the_config_entry_option(self) -> None:
         coordinator = (COMPONENT_PATH / "coordinator.py").read_text()
-        self.assertIn(
-            "(MAJOR_VERSION, MINOR_VERSION) >= WISER_CLIMATE_CONTROLS_MIN_HA_VERSION",
-            coordinator,
+        self.assertIn("CONF_WISER_CLIMATE_CONTROLS, True", coordinator)
+
+
+class NativeClimateAttributeValuesTest(unittest.TestCase):
+    """Exercise the data types used by HA's native attribute formatter."""
+
+    def test_enum_and_date_values_are_language_neutral(self):
+        from datetime import datetime
+
+        helpers = load_attribute_helpers()
+        normalize = helpers["normalize_wiser_attributes"]
+        attributes = normalize(
+            {
+                "window_state": "Closed",
+                "demand_type": "OnOff",
+                "floor_sensor_state": "Unknown",
+            }
         )
-        self.assertIn("CONF_WISER_CLIMATE_CONTROLS, False", coordinator)
+        self.assertEqual(attributes["window_state"], "closed")
+        self.assertEqual(attributes["demand_type"], "on_off")
+        self.assertIsNone(attributes["floor_sensor_state"])
+        self.assertEqual(
+            normalize({"demand_type": "Modulating"})["demand_type"], "modulating"
+        )
+        self.assertIsNone(normalize({"window_state": None})["window_state"])
+        for value in (datetime(2026, 12, 6, 18), "2026-12-06T18:00:00+00:00"):
+            self.assertEqual(helpers["get_schedule_change_date"](value), "2026-12-06")
 
 
 if __name__ == "__main__":

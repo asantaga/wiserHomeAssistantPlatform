@@ -51,10 +51,13 @@ class WiserSidebarTest(unittest.IsolatedAsyncioTestCase):
         package.async_card_resource = card_resource
         constants = ModuleType("wiser_sidebar_test.const")
         for name, value in {
+            "CONF_OPENTHERM_COMMAND_RETRIES": "opentherm_command_retries",
             "CONF_SHOW_WISER_SIDEBAR": "show_wiser_sidebar",
             "CONF_WISER_PANEL_CONFIG": "wiser_panel_config",
             "DATA": "data",
             "DOMAIN": "wiser",
+            "CONF_OPTIONAL_ENTITY_SUPPORT": "optional_entity_support",
+            "CONF_KNOWN_CAPABILITIES": "known_capabilities",
             "URL_BASE": "/wiser",
         }.items():
             setattr(constants, name, value)
@@ -125,11 +128,14 @@ class WiserSidebarTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(args["frontend_url_path"], "wiser-panel")
         self.assertEqual(args["webcomponent_name"], "wiser-panel")
         self.assertEqual(args["sidebar_icon"], "wiser:wiser")
+        self.assertEqual(set(args["config"]), {"config_id"})
+        self.assertFalse(args.get("require_admin", False))
+        state = self.hass.data[self.sidebar.PANEL_STATE]
         self.assertEqual(
-            [panel["id"] for panel in args["config"]["panels"]],
+            [panel["id"] for panel in state["panels"]],
             ["schedule", "zigbee", "rooms"],
         )
-        schedule, zigbee, rooms = args["config"]["panels"]
+        schedule, zigbee, rooms = state["panels"]
         self.assertEqual(schedule["default_title"], "Schedules")
         self.assertEqual(rooms["default_title"], "Rooms")
         self.assertEqual(schedule["config"]["hubs"], ["hub-one", "hub-two"])
@@ -162,6 +168,10 @@ class WiserSidebarTest(unittest.IsolatedAsyncioTestCase):
         updated = self.frontend.async_register_built_in_panel.call_args.kwargs
         self.assertEqual(updated["frontend_url_path"], registered["frontend_url_path"])
         self.assertTrue(updated["update"])
+        self.assertNotEqual(
+            updated["config"]["config_id"], registered["config"]["config_id"]
+        )
+        self.assertNotIn("panels", updated["config"])
         self.assertEqual(
             updated["config"]["_panel_custom"]["module_url"], registered["module_url"]
         )
@@ -185,7 +195,7 @@ class WiserSidebarTest(unittest.IsolatedAsyncioTestCase):
         )
         await self.sidebar.async_update_wiser_panel(self.hass)
 
-        panels = self.custom.async_register_panel.call_args.kwargs["config"]["panels"]
+        panels = self.hass.data[self.sidebar.PANEL_STATE]["panels"]
         self.assertEqual(panels[0]["default_title"], "Rooms")
         self.assertEqual(
             [(panel["id"], panel["title"]) for panel in panels],
@@ -224,7 +234,7 @@ class WiserSidebarTest(unittest.IsolatedAsyncioTestCase):
 
         await self.sidebar.async_update_wiser_panel(self.hass)
 
-        panels = self.custom.async_register_panel.call_args.kwargs["config"]["panels"]
+        panels = self.hass.data[self.sidebar.PANEL_STATE]["panels"]
         self.assertEqual(panels[0]["default_title"], "Controls")
         self.assertEqual(
             [(panel["id"], panel["title"]) for panel in panels],
@@ -316,7 +326,7 @@ class WiserSidebarTest(unittest.IsolatedAsyncioTestCase):
             'customElements.define("wiser-energy-panel", class extends HTMLElement {})'
         )
         await self.sidebar.async_update_wiser_panel(self.hass)
-        panels = self.custom.async_register_panel.call_args.kwargs["config"]["panels"]
+        panels = self.hass.data[self.sidebar.PANEL_STATE]["panels"]
         self.assertEqual(panels[-1]["id"], "new-registry-id")
         self.assertEqual(panels[-1]["config"]["panel_id"], "new-registry-id")
         self.hass.config_entries.async_update_entry = Mock()
@@ -387,6 +397,32 @@ class WiserSidebarTest(unittest.IsolatedAsyncioTestCase):
             await self.entry_updates.async_handle_entry_update(self.hass, entry)
             self.hass.config_entries.async_reload.assert_not_awaited()
             refresh.assert_awaited_once_with(self.hass)
+
+    async def test_opentherm_retry_changes_do_not_reload_the_integration(self):
+        entry = self.add_hub("hub", {})
+        entry.data = {"host": "wiser.local"}
+        loaded = self.hass.data["wiser"][entry.entry_id]
+        loaded["reload_settings"] = self.entry_updates.integration_reload_settings(entry)
+        self.hass.config_entries.async_reload = AsyncMock()
+        with patch.object(self.entry_updates, "async_update_wiser_panel", AsyncMock()):
+            entry.options["opentherm_command_retries"] = 0
+            await self.entry_updates.async_handle_entry_update(self.hass, entry)
+        self.hass.config_entries.async_reload.assert_not_awaited()
+
+    async def test_optional_support_metadata_does_not_reload_the_integration(self):
+        entry = self.add_hub("hub", {})
+        entry.data = {"host": "wiser.local"}
+        loaded = self.hass.data["wiser"][entry.entry_id]
+        loaded["reload_settings"] = self.entry_updates.integration_reload_settings(entry)
+        self.hass.config_entries.async_reload = AsyncMock()
+        with patch.object(self.entry_updates, "async_update_wiser_panel", AsyncMock()):
+            entry.data["optional_entity_support"] = ["sensor:tariff", "binary_sensor:pcm"]
+            entry.data["known_capabilities"] = ["tariff.current_price", "pcm.online"]
+            await self.entry_updates.async_handle_entry_update(self.hass, entry)
+        self.hass.config_entries.async_reload.assert_not_awaited()
+        entry.data["host"] = "new-hub.local"
+        await self.entry_updates.async_handle_entry_update(self.hass, entry)
+        self.hass.config_entries.async_reload.assert_awaited_once_with(entry.entry_id)
 
     def test_invalid_panel_settings_do_not_partially_save(self):
         self.add_hub("first", {})

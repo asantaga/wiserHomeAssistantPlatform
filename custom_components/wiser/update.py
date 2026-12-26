@@ -68,6 +68,9 @@ def _validate_release(definition, release, allow_prerelease=False):
         raise ValueError("Invalid card release download URL")
     if not 100 <= asset["size"] <= _MAX_DOWNLOAD:
         raise ValueError("Invalid card release asset size")
+    digest = asset.get("digest")
+    if not isinstance(digest, str) or not re.fullmatch(r"sha256:[0-9a-f]{64}", digest):
+        raise ValueError("Card release asset is missing a valid SHA-256 digest")
     return {
         "version": version,
         "asset": asset,
@@ -107,7 +110,7 @@ def _validate_download(definition, release, contents):
     if len(contents) != asset["size"]:
         raise ValueError("Card download size does not match release metadata")
     digest = "sha256:" + sha256(contents).hexdigest()
-    if asset.get("digest") and asset["digest"] != digest:
+    if asset.get("digest") != digest:
         raise ValueError("Card download checksum does not match release metadata")
     if contents.lstrip().lower().startswith((b"<!doctype html", b"<html")):
         raise ValueError("Downloaded HTML instead of JavaScript")
@@ -249,7 +252,11 @@ class CardUpdateCoordinator(DataUpdateCoordinator):
             state = self.data.get(card, {})
             release = state.get("release")
             if not release:
-                raise HomeAssistantError("No verified card release is available")
+                # No verified Wiser card release is available to install.
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="card_release_unavailable",
+                )
             definition = self.cards[card]
             filename = definition["filename"]
             active_path, _, installed = await async_card_resource(self.hass, filename)
@@ -298,7 +305,11 @@ class CardUpdateCoordinator(DataUpdateCoordinator):
                 aiohttp.ClientError, TimeoutError, OSError, ValueError,
                 RuntimeError, HomeAssistantError,
             ) as err:
-                raise HomeAssistantError(f"Unable to install card update: {err}") from err
+                raise HomeAssistantError(
+                    translation_domain=DOMAIN,
+                    translation_key="card_install_failed",  # Installation failed; retain the underlying diagnostic.
+                    translation_placeholders={"error": str(err)},
+                ) from err
             finally:
                 self.installing.discard(card)
                 self.async_update_listeners()

@@ -21,6 +21,10 @@ def _module(name: str, **attributes: object) -> ModuleType:
 
 
 def _load_diagnostics(entity_entries, device_entries=()):
+    def anonymise(data):
+        data["Network"]["SSID"] = "ANON_SSID"
+        return data
+
     entity_registry = _module(
         "homeassistant.helpers.entity_registry",
         async_get=Mock(return_value="entity-registry"),
@@ -55,7 +59,7 @@ def _load_diagnostics(entity_entries, device_entries=()):
         "aioWiserHeatAPI": _module("aioWiserHeatAPI"),
         "aioWiserHeatAPI.cli": _module(
             "aioWiserHeatAPI.cli",
-            anonymise_data=lambda value: {"anonymised": value},
+            anonymise_data=anonymise,
         ),
         "wiser_diagnostics_test": package,
         "wiser_diagnostics_test.const": _module(
@@ -100,13 +104,18 @@ class DiagnosticsTest(unittest.TestCase):
         diagnostics, entity_registry = _load_diagnostics(
             [registry_entry], [device_entry]
         )
+        hub_data = {
+            "Room": [{"Name": "Kitchen", "id": 12}],
+            "Network": {"SSID": "Home"},
+            "SECRET": "hub-secret",
+        }
         hass = SimpleNamespace(
             data={
                 "wiser": {
                     "entry-id": {
                         "data": SimpleNamespace(
                             wiserhub=SimpleNamespace(
-                                raw_hub_data={"Room": "Kitchen"}
+                                raw_hub_data=hub_data
                             )
                         )
                     }
@@ -120,30 +129,26 @@ class DiagnosticsTest(unittest.TestCase):
         self.assertEqual(
             result,
             {
-                "diagnostics_version": 3,
-                "hub": {"anonymised": {"Room": "Kitchen"}},
+                "diagnostics_version": 4,
+                "hub": {
+                    "Room": [{"Name": "**REDACTED**", "id": 12}],
+                    "Network": {"SSID": "ANON_SSID"},
+                    "SECRET": "**REDACTED**",
+                },
                 "entity_registry": [
                     {
-                        "entity_id": "sensor.wiser_itrv_kitchen_battery_4",
-                        "unique_id": "stable-battery-id",
-                        "device_id": "device-row-four",
+                        "device": 1,
                         "domain": "sensor",
                         "platform": "wiser",
-                        "original_name": "Battery",
-                        "name": "Custom battery",
+                        "has_custom_name": True,
                         "has_entity_name": True,
-                        "object_id_base": "battery",
-                        "suggested_object_id": None,
                         "disabled_by": None,
-                        "created_at": "2026-11-03T00:00:00+00:00",
                     }
                 ],
                 "device_registry": [
                     {
-                        "id": "device-row-four",
-                        "name": "Wiser iTRV",
-                        "name_by_user": "Kitchen radiator",
-                        "effective_name": "Kitchen radiator",
+                        "device": 1,
+                        "has_custom_name": True,
                     }
                 ],
             },
@@ -154,12 +159,12 @@ class DiagnosticsTest(unittest.TestCase):
         diagnostics.dr.async_entries_for_config_entry.assert_called_once_with(
             "device-registry", "entry-id"
         )
+        self.assertEqual(hub_data["Network"]["SSID"], "Home")
+        self.assertEqual(hub_data["Room"][0]["Name"], "Kitchen")
 
         device_entry.name_by_user = None
-        del registry_entry.object_id_base
         result = diagnostics._async_get_diagnostics(hass, entry)
-        self.assertEqual(result["device_registry"][0]["effective_name"], "Wiser iTRV")
-        self.assertIsNone(result["entity_registry"][0]["object_id_base"])
+        self.assertFalse(result["device_registry"][0]["has_custom_name"])
 
 
 if __name__ == "__main__":

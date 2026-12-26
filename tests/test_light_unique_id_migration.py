@@ -49,8 +49,10 @@ def _load_helpers_module() -> ModuleType:
     package.__path__ = []
     _module(
         "wiser.const",
+        CONF_ADDITIONAL_SENSORS="additional_sensors",
         CONF_AUTOMATIONS_EXTERNAL_ROOM_CONTROL="automations_external_room_control",
         CONF_EXTERNAL_ROOM_CONTROL_ASSIGNMENTS="external_room_control_assignments",
+        CONF_SCHEDULE_SETPOINT_ROOMS="schedule_setpoint_rooms",
         DOMAIN="wiser",
         ENTITY_PREFIX=ENTITY_PREFIX,
         MANUFACTURER="Drayton",

@@ -17,7 +17,7 @@ from .opentherm import (
 
 
 def opentherm_is_detected(config_entry, opentherm) -> bool:
-    """Return whether OpenTherm is connected now or has connected before.
+    """Return whether OpenTherm is configured or has a confirmed connection.
 
     This sticky predicate controls entity creation and registry visibility so a
     temporary outage does not discard entities or history. Entity availability
@@ -25,8 +25,10 @@ def opentherm_is_detected(config_entry, opentherm) -> bool:
     """
     return bool(
         opentherm
+        and not getattr(opentherm, "is_relay_controlled", False)
         and (
-            config_entry.data.get(CONF_OPENTHERM_EVER_CONNECTED, False)
+            getattr(opentherm, "is_configured", False)
+            or config_entry.data.get(CONF_OPENTHERM_EVER_CONNECTED, False)
             or getattr(opentherm, "connection_status", None) == "Connected"
         )
     )
@@ -77,14 +79,14 @@ def ensure_opentherm_timed_presets(presets, minimum, maximum):
 
     names = {str(preset.get("name", "")).strip().casefold() for preset in presets}
     temperature = min(max(DEFAULT_OPENTHERM_HOT_WATER_PRESET_TEMP, minimum), maximum)
-    for index, duration in enumerate(OPENTHERM_HOT_WATER_DEFAULT_BOOSTS, start=1):
+    for duration in OPENTHERM_HOT_WATER_DEFAULT_BOOSTS:
         name = f"Boost {duration} Mins"
         while name.casefold() in names:
             name += " (timed)"
         presets.append(
             {
                 "name": name,
-                "icon": f"mdi:numeric-{index}",
+                "icon": f"wiser:boost-{duration}",
                 "temperature": temperature,
                 "duration_minutes": duration,
             }

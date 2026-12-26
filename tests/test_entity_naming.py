@@ -33,6 +33,7 @@ ENTITY_BASE_CLASSES = {
 }
 
 TRANSLATED_ENTITY_BASE_CLASSES = {
+    "light.py": {"WiserLight"},
     "binary_sensor.py": {
         "BaseBinarySensor",
         "SystemBinarySensor",
@@ -56,6 +57,13 @@ TRANSLATED_ENTITY_BASE_CLASSES = {
 
 class EntityNamingTest(unittest.TestCase):
     """Ensure entity names rely on Home Assistant's device context."""
+
+    def test_closed_sensor_uses_native_boolean_states_not_inverted_opening_states(self):
+        tree = ast.parse((COMPONENT_PATH / "binary_sensor.py").read_text())
+        closed = next(node for node in tree.body if isinstance(node, ast.ClassDef)
+                      and node.name == "WiserStateIsClosed")
+        self.assertFalse(any(isinstance(node, ast.Attribute) and node.attr == "OPENING"
+                             for node in ast.walk(closed)))
 
     def test_entity_bases_enable_modern_naming(self) -> None:
         for filename, class_names in ENTITY_BASE_CLASSES.items():
@@ -283,7 +291,14 @@ class EntityNamingTest(unittest.TestCase):
         labels = strings["entity"]["climate"]["heating"][
             "state_attributes"
         ]["preset_mode"]["state"]
-        self.assertEqual(set(labels), set(preset_icons["state"]))
+        # Compact strategy translations are display-only; they are not preset
+        # actions and deliberately do not add entries to the icon/action list.
+        self.assertEqual(
+            set(labels),
+            set(preset_icons["state"])
+            | {"away_boost", "away_override", "override", "passive"}
+            | {"modulating", "temperature_limiter"},
+        )
         self.assertTrue(
             all(re.fullmatch(r"[a-z0-9]+(?:_[a-z0-9]+)*", key) for key in labels)
         )
@@ -379,8 +394,10 @@ class EntityNamingTest(unittest.TestCase):
             "power",
             "temperature",
             "voltage",
+            "signal_strength",
+            "wifi_signal_strength",
         ):
-            self.assertNotIn(key, sensor_translations)
+            self.assertNotIn("name", sensor_translations.get(key, {}))
 
         sensor_source = (COMPONENT_PATH / "sensor.py").read_text()
         self.assertNotIn("self._attr_name = None", sensor_source)
@@ -434,7 +451,6 @@ class EntityNamingTest(unittest.TestCase):
         expected = {
             ("select", "mode"): "Mode",
             ("switch", "identify"): "Identify",
-            ("switch", "outlet"): "Outlet",
             ("binary_sensor", "is_open"): "Open",
             ("binary_sensor", "is_closed"): "Closed",
             ("binary_sensor", "active"): "Active",

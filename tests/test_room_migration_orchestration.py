@@ -8,7 +8,9 @@ from pathlib import Path
 import sys
 from types import ModuleType, SimpleNamespace
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
+
+from test_ui_options import load_functions
 
 
 COMPONENT_PATH = Path(__file__).parents[1] / "custom_components/wiser"
@@ -131,7 +133,6 @@ def _load_wiser_init() -> ModuleType:
         async_update_wiser_panel=Mock(),
     )
     helper_names = (
-        "active_wiser_rooms",
         "build_light_unique_id_migration",
         "build_physical_entity_unique_id_migration",
         "get_device_name",
@@ -149,9 +150,16 @@ def _load_wiser_init() -> ModuleType:
         "get_uuid_unique_id",
     )
     helper_stubs = {name: Mock(name=name) for name in helper_names}
-    helper_stubs["active_wiser_rooms"] = (
-        lambda data: data.wiserhub.rooms.all
+    room_helpers = load_functions(
+        "helpers.py",
+        {"active_wiser_rooms", "schedule_setpoint_room_ids"},
+        {
+            "CONF_ADDITIONAL_SENSORS": "additional_sensors",
+            "CONF_SCHEDULE_SETPOINT_ROOMS": "schedule_setpoint_rooms",
+        },
     )
+    helper_stubs["active_wiser_rooms"] = room_helpers.active_wiser_rooms
+    helper_stubs["schedule_setpoint_room_ids"] = room_helpers.schedule_setpoint_room_ids
     helper_stubs["get_hub_via_device_info"] = Mock(
         return_value={"via_device_id": "hub-device"}
     )
@@ -246,13 +254,97 @@ class RoomMigrationOrchestrationTest(unittest.TestCase):
         self.assertEqual(previous, {})
         self.assertIsNone(runtime)
 
-    def test_current_room_names_use_only_active_rooms(self) -> None:
-        self.wiser.active_wiser_rooms = Mock(return_value=[self.room])
+    def test_current_room_names_retain_opted_in_schedule_only_rooms(self) -> None:
+        inactive = {"Invalid": "NothingAssigned"}
+        self.coordinator.wiserhub.rooms.all.extend(
+            [
+                SimpleNamespace(id=8, name="Schedule Room", devices=[], _data=inactive),
+                SimpleNamespace(id=9, name="Unused Room", devices=[], _data=inactive),
+            ]
+        )
+        self.entry.options["additional_sensors"] = {
+            "schedule_setpoint_rooms": ["8"]
+        }
 
         self.assertEqual(
-            self.wiser._current_wiser_room_names(self.coordinator),
-            {"7": "Lounge"},
+            self.wiser._current_wiser_room_names(self.coordinator, self.entry),
+            {"7": "Lounge", "8": "Schedule Room"},
         )
+
+    def test_deselecting_schedule_sensor_removes_device_free_ha_room(self) -> None:
+        """A device-free room exists in HA only while its sensor is selected."""
+        schedule_room = SimpleNamespace(
+            id=8,
+            name="Schedule Room",
+            devices=[],
+            _data={"Invalid": "NothingAssigned"},
+        )
+        hub_rooms = self.coordinator.wiserhub.rooms.all
+        hub_rooms.append(schedule_room)
+        self.entry.options["additional_sensors"] = {"schedule_setpoint_rooms": ["8"]}
+        entry_data = self.hass.data["wiser"][self.entry.entry_id]
+        previous = self.wiser._current_wiser_room_names(self.coordinator, self.entry)
+        entry_data["conf_wiser_room_names"] = previous
+
+        room_device = SimpleNamespace(id="schedule-room-device")
+        schedule_sensor = "sensor.schedule_room_scheduled_setpoint"
+        device_registry = SimpleNamespace(
+            async_get_device_by_identifier=Mock(
+                side_effect=lambda identifier, _: (
+                    room_device if identifier == ("wiser", "room-8") else None
+                )
+            ),
+            async_remove_device=Mock(),
+        )
+        entity_registry = SimpleNamespace(
+            entities={
+                schedule_sensor: SimpleNamespace(
+                    device_id=room_device.id, entity_id=schedule_sensor
+                )
+            },
+            async_remove=Mock(),
+        )
+        device_helpers = load_functions(
+            "device.py",
+            {
+                "confirmed_deleted_room_ids",
+                "remove_room_devices",
+                "room_names_with_pending_deletions",
+            },
+            {},
+        )
+
+        self.entry.options["additional_sensors"]["schedule_setpoint_rooms"] = []
+        with patch.multiple(
+            self.wiser,
+            confirmed_deleted_room_ids=device_helpers.confirmed_deleted_room_ids,
+            remove_room_devices=device_helpers.remove_room_devices,
+            room_names_with_pending_deletions=(
+                device_helpers.room_names_with_pending_deletions
+            ),
+            dr=SimpleNamespace(async_get=lambda _: device_registry),
+            er=SimpleNamespace(async_get=lambda _: entity_registry),
+            get_identifier=lambda _data, room_id, _kind: f"room-{room_id}",
+            sync_wiser_room_areas=Mock(),
+        ):
+            current = self.wiser._current_wiser_room_names(
+                self.coordinator, self.entry
+            )
+            # Setup after reload records the first observation. The next poll confirms it.
+            self.assertEqual(
+                self.wiser._confirmed_deleted_room_ids(
+                    self.hass, self.entry, previous, current
+                ),
+                set(),
+            )
+            self.wiser._sync_wiser_room_names(
+                self.hass, self.entry, self.coordinator
+            )
+
+        device_registry.async_remove_device.assert_called_once_with(room_device.id)
+        entity_registry.async_remove.assert_called_once_with(schedule_sensor)
+        self.assertIn(schedule_room, hub_rooms)
+        self.assertEqual(self.store.saved, [({"7": "Lounge"}, 1)])
 
     def test_legacy_room_entity_types_include_raw_and_uuid_ids(self) -> None:
         legacy_id = self.wiser.get_legacy_unique_id

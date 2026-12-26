@@ -8,7 +8,13 @@
         "data": {
           "host": "IP-cím vagy állomásnév",
           "port": "Portszám",
-          "password": "Titkos kulcs"
+          "password": "Titkos kulcs",
+          "require_https": "Ellenőrzött HTTPS megkövetelése",
+          "https_fingerprint": "A tanúsítvány SHA-256-ujjlenyomata"
+        },
+        "data_description": {
+          "require_https": "A kapcsolat HTTPS-sel indul, a központ tanúsítványának ellenőrzésével.",
+          "https_fingerprint": "Önaláírt tanúsítvány esetén adja meg a központ megbízható SHA-256-ujjlenyomatát. Bekapcsolt ellenőrzött HTTPS esetén az üres mező a rendszer megbízható tanúsítványtárát használja."
         }
       },
       "zeroconf_confirm": {
@@ -17,7 +23,13 @@
         "data": {
           "host": "IP-cím vagy állomásnév",
           "port": "Portszám",
-          "password": "Titkos kulcs"
+          "password": "Titkos kulcs",
+          "require_https": "Ellenőrzött HTTPS megkövetelése",
+          "https_fingerprint": "A tanúsítvány SHA-256-ujjlenyomata"
+        },
+        "data_description": {
+          "require_https": "A kapcsolat HTTPS-sel indul, a központ tanúsítványának ellenőrzésével.",
+          "https_fingerprint": "Önaláírt tanúsítvány esetén adja meg a központ megbízható SHA-256-ujjlenyomatát. Bekapcsolt ellenőrzött HTTPS esetén az üres mező a rendszer megbízható tanúsítványtárát használja."
         }
       }
     },
@@ -31,7 +43,9 @@
       "auth_failure": "Nem sikerült hitelesíteni a Wiser központnál. Ellenőrizze a titkos kulcsot, majd próbálja újra.",
       "timeout_error": "Időtúllépés történt a Wiser központhoz való csatlakozáskor. Ellenőrizze az IP-címet, majd próbálja újra.",
       "timeout_error_discovery": "Időtúllépés történt a Wiser központhoz való csatlakozáskor. Ellenőrizze, hogy a központ továbbra is elérhető-e, majd próbálja újra.",
-      "unknown": "Ismeretlen hiba történt a Wiser központhoz való csatlakozáskor. Ellenőrizze a naplókat."
+      "unknown": "Ismeretlen hiba történt a Wiser központhoz való csatlakozáskor. Ellenőrizze a naplókat.",
+      "invalid_https_fingerprint": "Adjon meg 64 hexadecimális számjegyet kettőspontokkal vagy azok nélkül.",
+      "verified_https_failed": "Nem sikerült ellenőrzött HTTPS-kapcsolatot létesíteni. Ellenőrizze a központ címét, portját és tanúsítványát vagy ujjlenyomatát."
     }
   },
   "options": {
@@ -42,25 +56,58 @@
         "menu_options": {
           "main_params": "Fő paraméterek",
           "automation_params": "Automatizálási paraméterek",
-          "external_room_control": "External Room Control",
+          "external_room_control": "Külső helyiségszabályozás",
           "opentherm": "OpenTherm",
           "equipment_sensors": "Berendezésérzékelők",
-          "ui_options": "Felhasználói felület beállításai"
+          "ui_options": "Felhasználói felület beállításai",
+          "tariffs": "Tarifák",
+          "connection_security": "Kapcsolatbiztonság"
         }
       },
-      "external_room_control": {"title": "External Room Control", "menu_options": {"external_climate_devices": "External climate devices", "external_temperature_sensors": "Temperature sensor feedback"}},
-      "external_climate_devices": {"title": "External climate devices", "description": "Assign one or more external climate devices from each room's matching Home Assistant area."},
-      "external_temperature_sensors": {"title": "Temperature sensor feedback", "description": "Assign one temperature sensor from each eligible room's matching Home Assistant area and configure its boost behaviour.", "data": {"external_temperature_tolerance": "Temperature tolerance", "external_temperature_boost_duration": "Boost duration", "external_temperature_boost_mode": "Boost calculation", "external_temperature_fixed_boost": "Fixed boost amount", "external_temperature_proportional_multiplier": "Proportional multiplier", "external_temperature_max_boost": "Maximum boost amount", "external_temperature_stale_minutes": "Sensor stale timeout"}, "data_description": {"external_temperature_tolerance": "Start a boost only when the measured temperature is more than this far below the scheduled target.", "external_temperature_boost_duration": "How long each boost created by temperature feedback should run.", "external_temperature_stale_minutes": "Ignore the sensor and stop feedback control when it has not updated within this time."}},
+      "external_room_control": {
+        "title": "Külső helyiségszabályozás",
+        "menu_options": {
+          "external_climate_devices": "Külső klímaszabályozó eszközök",
+          "external_temperature_sensors": "Hőmérséklet-érzékelő visszacsatolása"
+        }
+      },
+      "external_climate_devices": {
+        "title": "Külső klímaszabályozó eszközök",
+        "description": "Rendeljen minden helyiséghez egy vagy több külső klímaszabályozó eszközt a megfelelő Home Assistant-területről."
+      },
+      "external_temperature_sensors": {
+        "title": "Hőmérséklet-érzékelő visszacsatolása",
+        "description": "Rendeljen minden megfelelő helyiséghez egy hőmérséklet-érzékelőt a megfelelő Home Assistant-területről, és állítsa be az ideiglenes hőmérséklet-emelést.",
+        "data": {
+          "external_temperature_tolerance": "Hőmérsékleti tűrés",
+          "external_temperature_boost_duration": "Hőmérséklet-emelés időtartama",
+          "external_temperature_boost_mode": "Hőmérséklet-emelés számítása",
+          "external_temperature_fixed_boost": "Rögzített hőmérséklet-emelés",
+          "external_temperature_proportional_multiplier": "Arányos szorzó",
+          "external_temperature_max_boost": "Maximális hőmérséklet-emelés",
+          "external_temperature_stale_minutes": "Érzékelőadatok elévülési ideje"
+        },
+        "data_description": {
+          "external_temperature_tolerance": "Csak akkor induljon hőmérséklet-emelés, ha a mért hőmérséklet ennél az értéknél nagyobb mértékben marad el az ütemezett célértéktől.",
+          "external_temperature_boost_duration": "Az érzékelő visszacsatolása által indított egyes hőmérséklet-emelések időtartama.",
+          "external_temperature_stale_minutes": "Hagyja figyelmen kívül az érzékelőt, és állítsa le a visszacsatolt szabályozást, ha az érzékelő ezen időn belül nem frissült."
+        }
+      },
       "ui_options": {
         "title": "Felhasználói felület beállításai",
         "data": {
           "legacy_naming": "Korábbi elnevezési mód",
           "show_wiser_sidebar": "Wiser megjelenítése az oldalsávon",
-          "wiser_climate_controls": "Use Wiser climate controls"
+          "load_dashboard_cards": "Irányítópult-kártyák betöltése",
+          "wiser_climate_controls": "Wiser klímavezérlők használata",
+          "pre_cache_resource_images": "Erőforrásképek előtöltése"
         },
         "data_description": {
           "legacy_naming": "A helyiségek neveinek hozzáadása a Wiser-eszközök nevéhez. Ha engedélyezve van, az entitásazonosítók Home Assistant általi újragenerálása az alapértelmezett formátummal a Beállítások → Rendszer → Entitásazonosító-formátum menüben (Home Assistant 2026.8-tól) megkettőzi a területneveket, ha a terület és a Wiser-helyiség neve megegyezik. A beállítás módosítása nem nevezi át a meglévő entitásazonosítókat.",
-          "wiser_climate_controls": "Apply Wiser demand and passive-mode styling to Wiser room Thermostat cards and the climate control inside More Info, using the same theme variables. Home Assistant's native temperature handling, dialog, history and settings are retained."
+          "show_wiser_sidebar": "A Wiser megjelenítése a Home Assistant oldalsávjában a panelek eléréséhez.",
+          "load_dashboard_cards": "A Wiser-kártyák automatikus betöltése az irányítópultokon. Kikapcsolva eltávolítja az irányítópult erőforrásait. Az oldalsáv paneljei továbbra is elérhetők. Módosítás után töltse újra a böngészőt.",
+          "wiser_climate_controls": "Alkalmazza a Wiser hőigény- és passzív módú megjelenítését a Wiser-helyiségek termosztátkártyáira és a További információk ablak klímavezérlőjére, ugyanazokkal a témaváltozókkal. A Home Assistant saját hőmérséklet-kezelése, párbeszédablaka, előzményei és beállításai megmaradnak.",
+          "pre_cache_resource_images": "A megosztott Wiser-eszközképek előzetes letöltése. Kikapcsolva a képek csak szükség esetén töltődnek le. Módosítás után töltse újra a böngészőt."
         }
       },
       "main_params": {
@@ -86,6 +133,7 @@
             "description": "Engedélyezi a passzív módot. A vezérlési stratégiák külön állíthatók be az egyes kompatibilis helyiségeszközökön.",
             "data": {
               "automations_passive_mode": "Passzív mód",
+              "disable_when_away": "Passzív mód kikapcsolása, amíg a távolléti mód aktív",
               "temperature_increment": "Hőmérséklet-növekmény"
             }
           },
@@ -94,13 +142,13 @@
             "description": "Rendelje hozzá a külső klímaeszközöket a Wiser-helyiségükhöz, hogy kövessék a helyiség aktuális célhőmérsékletét passzív móddal vagy anélkül.",
             "data": {
               "automations_external_room_control": "Külső helyiségvezérlés",
-              "external_temperature_tolerance": "Temperature tolerance",
-              "external_temperature_boost_duration": "Boost duration",
-              "external_temperature_boost_mode": "Boost calculation",
-              "external_temperature_fixed_boost": "Fixed boost amount",
-              "external_temperature_proportional_multiplier": "Proportional multiplier",
-              "external_temperature_max_boost": "Maximum boost amount",
-              "external_temperature_stale_minutes": "Sensor stale timeout"
+              "external_temperature_tolerance": "Hőmérsékleti tűrés",
+              "external_temperature_boost_duration": "Hőmérséklet-emelés időtartama",
+              "external_temperature_boost_mode": "Hőmérséklet-emelés számítása",
+              "external_temperature_fixed_boost": "Rögzített hőmérséklet-emelés",
+              "external_temperature_proportional_multiplier": "Arányos szorzó",
+              "external_temperature_max_boost": "Maximális hőmérséklet-emelés",
+              "external_temperature_stale_minutes": "Érzékelőadatok elévülési ideje"
             }
           },
           "hotwater_climate": {
@@ -141,8 +189,16 @@
         "title": "OpenTherm",
         "description": "OpenTherm funkciók beállítása.",
         "menu_options": {
+          "opentherm_command_retries": "Parancsok újrapróbálkozásai",
           "opentherm_hot_water_control": "Melegvíz-vezérlés",
           "opentherm_sensors": "Érzékelők"
+        }
+      },
+      "opentherm_command_retries": {
+        "title": "Parancsok újrapróbálkozásai",
+        "description": "A további próbálkozások száma, ha a jelentett célérték eltér a kérttől. Az újrapróbálkozások kikapcsolásához válassza a 0 értéket.",
+        "data": {
+          "opentherm_command_retries": "Parancsok újrapróbálkozásai"
         }
       },
       "opentherm_sensors": {
@@ -237,20 +293,63 @@
           "slave_status": "OpenTherm alárendelt eszköz állapota",
           "tracked_room_id": "Követett helyiség azonosítója"
         }
+      },
+      "ui_options_multi_hub": {
+        "title": "Felhasználói felület beállításai",
+        "data": {
+          "legacy_naming": "Korábbi elnevezési mód",
+          "show_wiser_sidebar": "Wiser megjelenítése az oldalsávon",
+          "load_dashboard_cards": "Irányítópult-kártyák betöltése",
+          "wiser_climate_controls": "Wiser klímavezérlők használata",
+          "pre_cache_resource_images": "Erőforrásképek előtöltése"
+        },
+        "data_description": {
+          "legacy_naming": "A helyiségek neveinek hozzáadása a Wiser-eszközök nevéhez. Ha engedélyezve van, az entitásazonosítók Home Assistant általi újragenerálása az alapértelmezett formátummal a Beállítások → Rendszer → Entitásazonosító-formátum menüben (Home Assistant 2026.8-tól) megkettőzi a területneveket, ha a terület és a Wiser-helyiség neve megegyezik. A beállítás módosítása nem nevezi át a meglévő entitásazonosítókat.",
+          "show_wiser_sidebar": "A központ felvétele a Wiser oldalsáv paneljeibe. Az oldalsáv bejegyzése látható marad, amíg legalább egy központnál engedélyezett ez a beállítás.",
+          "load_dashboard_cards": "A Wiser-kártyák automatikus betöltése az irányítópultokon. Az erőforrásaik eltávolításához kapcsolja ki minden Wiser-központnál. Az oldalsáv paneljei továbbra is elérhetők. Módosítás után töltse újra a böngészőt.",
+          "wiser_climate_controls": "Alkalmazza a Wiser hőigény- és passzív módú megjelenítését a Wiser-helyiségek termosztátkártyáira és a További információk ablak klímavezérlőjére, ugyanazokkal a témaváltozókkal. A Home Assistant saját hőmérséklet-kezelése, párbeszédablaka, előzményei és beállításai megmaradnak.",
+          "pre_cache_resource_images": "A megosztott Wiser-eszközképek előzetes letöltése. Kikapcsolva a képek csak szükség esetén töltődnek le. Több központ esetén elegendő egy központnál engedélyezni. Módosítás után töltse újra a böngészőt."
+        }
+      },
+      "tariffs": {
+        "title": "Tarifák",
+        "data": {
+          "tariff_currency": "Pénznem felülbírálása"
+        },
+        "data_description": {
+          "tariff_currency": "Hagyja üresen a Home Assistant pénznemének használatához. Egyébként adja meg a központ hárombetűs pénznemkódját (pl. EUR vagy GBP). Csak a címkéket módosítja, az árakat nem."
+        }
+      },
+      "connection_security": {
+        "title": "Kapcsolatbiztonság",
+        "description": "Adja meg, hogyan ellenőrizze a Home Assistant a kapcsolatot ezzel a központtal. Az ellenőrzött HTTPS bekapcsolása előtt a rendszer teszteli a kapcsolatot.\n\n[Tudjon meg többet az ellenőrzött HTTPS-ről és annak beállításáról.]({documentation_url})",
+        "data": {
+          "require_https": "Ellenőrzött HTTPS megkövetelése",
+          "https_fingerprint": "A tanúsítvány SHA-256-ujjlenyomata"
+        },
+        "data_description": {
+          "require_https": "A kapcsolat HTTPS-sel indul, a központ tanúsítványának ellenőrzésével.",
+          "https_fingerprint": "Önaláírt tanúsítvány esetén adja meg a központ megbízható SHA-256-ujjlenyomatát. Bekapcsolt ellenőrzött HTTPS esetén az üres mező a rendszer megbízható tanúsítványtárát használja."
+        }
       }
     },
     "abort": {
       "opentherm_not_available": "Ehhez a Wiser központhoz nem érhetők el OpenTherm-adatok.",
       "equipment_not_available": "Ehhez a Wiser központhoz nem érhetők el berendezésadatok.",
-      "no_external_temperature_rooms": "No compatible rooms found. Temperature sensor feedback is only available for rooms controlled by a Wiser TRV that do not already have a Wiser thermostat or temperature/humidity sensor."
+      "no_external_temperature_rooms": "Nem található kompatibilis helyiség. A hőmérséklet-érzékelő visszacsatolása csak olyan Wiser radiátortermosztáttal szabályozott helyiségekhez érhető el, amelyekben még nincs Wiser termosztát vagy hőmérséklet- és páratartalom-érzékelő."
     },
     "error": {
+      "invalid_hot_water_presets": "Egy vagy több melegvíz-előbeállítás érvénytelen.",
       "external_climate_must_not_be_wiser": "Válasszon külső klímaentitást. A Wiser klímaentitás nem vezérelhető külső eszközként.",
       "external_climate_duplicate_assignment": "Egy külső klímaentitás csak egy Wiser-helyiséghez rendelhető.",
-      "external_sensor_must_not_be_wiser": "Select an external temperature sensor. A Wiser entity cannot be used as external feedback.",
-      "external_sensor_duplicate_assignment": "An external temperature sensor can only be assigned to one Wiser room.",
-      "external_sensor_requires_no_wiser_thermostat": "An external temperature sensor can only be selected for a room without a Wiser Room Thermostat.",
-      "external_room_control_conflicting_assignment": "Choose either external climate devices or an external temperature sensor for each Wiser room, not both."
+      "external_sensor_must_not_be_wiser": "Válasszon külső hőmérséklet-érzékelőt. Wiser-entitás nem használható külső visszacsatolásként.",
+      "external_sensor_duplicate_assignment": "Egy külső hőmérséklet-érzékelő csak egy Wiser-helyiséghez rendelhető.",
+      "external_sensor_requires_no_wiser_thermostat": "Külső hőmérséklet-érzékelő csak Wiser szobatermosztát nélküli helyiséghez választható.",
+      "external_room_control_conflicting_assignment": "Minden Wiser-helyiséghez külső klímaszabályozó eszközöket vagy külső hőmérséklet-érzékelőt válasszon, ne mindkettőt.",
+      "invalid_tariff_currency": "Adjon meg egy hárombetűs pénznemkódot, például EUR vagy GBP.",
+      "auth_failure": "Nem sikerült hitelesíteni a Wiser központnál. Ellenőrizze a titkos kulcsot, majd próbálja újra.",
+      "invalid_https_fingerprint": "Adjon meg 64 hexadecimális számjegyet kettőspontokkal vagy azok nélkül.",
+      "verified_https_failed": "Nem sikerült ellenőrzött HTTPS-kapcsolatot létesíteni. Ellenőrizze a központ címét, portját és tanúsítványát vagy ujjlenyomatát."
     }
   },
   "services": {
@@ -274,7 +373,12 @@
     }
   },
   "selector": {
-    "external_temperature_boost_mode": {"options": {"proportional": "Proportional to temperature shortfall", "fixed": "Fixed amount"}},
+    "external_temperature_boost_mode": {
+      "options": {
+        "proportional": "A hőmérséklet-eltéréssel arányos",
+        "fixed": "Rögzített érték"
+      }
+    },
     "opentherm_parameter": {
       "options": {
         "ch_flow_active_lower_setpoint": "Központi fűtés aktív alsó célhőmérséklete",
@@ -308,13 +412,52 @@
       "message": "Nem sikerült beállítani az OpenTherm-paramétert ({parameter}): {error}"
     },
     "opentherm_confirmation_failed": {
-      "message": "Az OpenTherm-paraméter ({parameter}) egy újrapróbálkozás és a {window} másodperces ellenőrzési időablak után sem maradt a kért {requested} °C értéken. A Wiser által jelentett érték: {reported} °C. Nem történik további újrapróbálkozás."
+      "message": "Az OpenTherm-paraméter ({parameter}) az utolsó {window} másodperces ellenőrzési időablak után sem maradt a kért {requested} °C értéken. A Wiser által jelentett érték: {reported} °C. Nem történik további újrapróbálkozás."
     },
     "opentherm_retry_failed": {
       "message": "Az OpenTherm-paraméter ({parameter}) nem maradt a kért {requested} °C értéken, és az újrapróbálkozást nem sikerült elküldeni: {error}. A Wiser által jelentett érték: {reported} °C. Nem történik további újrapróbálkozás."
     },
     "opentherm_notification_title": {
       "message": "Wiser OpenTherm parancs"
+    },
+    "device_update_rejected": {
+      "message": "A Wiser központ elutasította a módosítást."
+    },
+    "power_on_level_integer_required": {
+      "message": "A bekapcsolási fényerőnek 0 és 100 közötti egész számnak kell lennie."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "A hőmérséklet-korlátozási időszakokhoz minden hozzárendelt helyiségben külső helyiségszabályozás szükséges."
+    },
+    "card_release_unavailable": {
+      "message": "Nem érhető el ellenőrzött Wiser-kártyakiadás."
+    },
+    "card_install_failed": {
+      "message": "A Wiser-kártya frissítése nem telepíthető: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Ez a Wiser központ nem támogatja a melegvíz-kezelést."
+    },
+    "schedule_save_failed": {
+      "message": "A(z) {schedule} ütemezés nem menthető a(z) {filename} fájlba."
+    },
+    "schedule_load_failed": {
+      "message": "A(z) {schedule} ütemezés nem tölthető be a(z) {filename} fájlból."
+    },
+    "schedule_update_failed": {
+      "message": "A(z) {schedule} ütemezés nem frissíthető: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "A Wiser nem tudta végrehajtani a kérést."
+    },
+    "schedule_invalid": {
+      "message": "A Wiser-ütemezés érvénytelen. Ellenőrizze a napokat, időpontokat, hőmérsékleteket és előbeállításokat."
+    },
+    "panel_configuration_invalid": {
+      "message": "A Wiser-panel beállítása érvénytelen."
+    },
+    "notification_refresh_failed": {
+      "message": "A Wiser elfogadta a módosítást, de a frissített állapot nem olvasható."
     }
   },
   "entity": {
@@ -329,6 +472,239 @@
               "boost_30m": "Felfűtés 30 perc",
               "boost_1h": "Felfűtés 1 óra",
               "boost_2h": "Felfűtés 2 óra",
+              "boost_3h": "Felfűtés 3 óra",
+              "away_boost": "Rásegítés távollét módban",
+              "away_override": "Felülbírálás távollét módban",
+              "override": "Felülbírálás",
+              "passive": "Passzív mód",
+              "modulating": "Moduláció",
+              "temperature_limiter": "Korlátozó"
+            }
+          },
+          "percentage_demand": {
+            "name": "Fűtési igény"
+          },
+          "passive_control_type": {
+            "name": "Passzív mód stratégiája",
+            "state": {
+              "modulating": "Moduláló",
+              "temperature_limiter": "Hőmérséklet-korlátozó"
+            }
+          },
+          "window_state": {
+            "name": "Ablak állapota",
+            "state": {
+              "open": "Nyitva",
+              "closed": "Zárva"
+            }
+          },
+          "is_boosted": {
+            "name": "Rásegítés aktív"
+          },
+          "is_override": {
+            "name": "Felülbírálás aktív"
+          },
+          "is_external_room_control": {
+            "name": "Külső helyiségvezérlés"
+          },
+          "is_external_temperature_feedback": {
+            "name": "Külső hőmérséklet-visszajelzés"
+          },
+          "control_output_state": {
+            "name": "Vezérlőkimenet"
+          },
+          "heating_rate": {
+            "name": "Felfűtési sebesség"
+          },
+          "demand_type": {
+            "name": "Igénytípus",
+            "state": {
+              "modulating": "Moduláló",
+              "on_off": "Be/ki szabályozás"
+            }
+          },
+          "is_calling_for_heat": {
+            "name": "Fűtési igény aktív"
+          },
+          "comfort_mode_score": {
+            "name": "Komfort mód pontszáma"
+          },
+          "displayed_setpoint": {
+            "name": "Megjelenített célérték"
+          },
+          "floor_sensor_state": {
+            "name": "Padlóérzékelő állapota",
+            "state": {
+              "fault_signal_lost": "Hiba: jelvesztés"
+            }
+          },
+          "is_roomstat_locked": {
+            "name": "Termosztát zárolva"
+          },
+          "next_schedule_temp": {
+            "name": "Következő ütemezett hőmérséklet"
+          },
+          "is_passive": {
+            "name": "Passzív mód"
+          },
+          "is_heating": {
+            "name": "Fűtés aktív"
+          },
+          "boost_time_remaining": {
+            "name": "Hátralévő rásegítési idő"
+          },
+          "current_schedule_temp": {
+            "name": "Aktuális ütemezett hőmérséklet"
+          },
+          "schedule_id": {
+            "name": "Ütemezés azonosítója"
+          },
+          "schedule_name": {
+            "name": "Ütemezés neve"
+          },
+          "next_day_change": {
+            "name": "Következő váltás napja"
+          },
+          "next_schedule_change": {
+            "name": "Következő ütemezésváltás"
+          },
+          "next_schedule_datetime": {
+            "name": "Következő váltás dátuma és ideje"
+          },
+          "ambient_temperature": {
+            "name": "Helyiség hőmérséklete"
+          },
+          "away_mode_supressed": {
+            "name": "Távolléti mód felülbírálva"
+          },
+          "boost_end": {
+            "name": "Rásegítés vége"
+          },
+          "control_direction": {
+            "name": "Szabályozás iránya",
+            "state": {
+              "heat": "Fűtés",
+              "cool": "Hűtés"
+            }
+          },
+          "cooling_supported": {
+            "name": "Hűtés támogatott"
+          },
+          "custom_ui_more_info": {
+            "name": "Részletek összetevője"
+          },
+          "external_climate_entities": {
+            "name": "Külső klímaentitások"
+          },
+          "external_temperature_available": {
+            "name": "Külső hőmérséklet elérhető"
+          },
+          "external_temperature_delta_entity_id": {
+            "name": "Hőmérséklet-különbség entitása"
+          },
+          "external_temperature_sensor": {
+            "name": "Külső hőmérséklet-érzékelő"
+          },
+          "heating_supported": {
+            "name": "Fűtés támogatott"
+          },
+          "heating_type": {
+            "name": "Fűtés típusa",
+            "state": {
+              "radiator": "Radiátor",
+              "under_floor": "Padlófűtés",
+              "electric": "Elektromos"
+            }
+          },
+          "hydronic_channel_selection": {
+            "name": "Hidraulikus csatorna kiválasztása"
+          },
+          "include_in_summer_comfort": {
+            "name": "Bevonás a nyári komfortba"
+          },
+          "maximum_cool_set_point": {
+            "name": "Maximális hűtési alapjel"
+          },
+          "maximum_heat_set_point": {
+            "name": "Maximális fűtési alapjel"
+          },
+          "minimum_cool_set_point": {
+            "name": "Minimális hűtési alapjel"
+          },
+          "minimum_heat_set_point": {
+            "name": "Minimális fűtési alapjel"
+          },
+          "name": {
+            "name": "Név"
+          },
+          "number_of_heating_actuators": {
+            "name": "Fűtési működtetők száma"
+          },
+          "number_of_trvs": {
+            "name": "Radiátortermosztátok száma"
+          },
+          "number_of_trvs_locked": {
+            "name": "Zárolt radiátortermosztátok"
+          },
+          "occupancy": {
+            "name": "Jelenlét",
+            "state": {
+              "occupied": "Foglalt",
+              "unoccupied": "Üres"
+            }
+          },
+          "occupancy_capable": {
+            "name": "Jelenlétérzékelés támogatott"
+          },
+          "occupied_heating_set_point": {
+            "name": "Fűtési alapjel jelenlét esetén"
+          },
+          "on_off_supported": {
+            "name": "Be- és kikapcsolás támogatott"
+          },
+          "open_window_detection": {
+            "name": "Ablaknyitás-érzékelés"
+          },
+          "passive_mode_temp_increment": {
+            "name": "Passzív mód hőmérsékletlépése"
+          },
+          "setpoint_step": {
+            "name": "Alapjel lépésköze"
+          },
+          "target_temperature_origin": {
+            "name": "Célhőmérséklet forrása",
+            "state": {
+              "from_schedule": "Ütemezés",
+              "from_manual": "Kézi vezérlés",
+              "from_override": "Felülbírálás",
+              "from_boost": "Turbó",
+              "from_away_mode": "Távoli mód",
+              "boost": "Rásegítés",
+              "from_manual_mode": "Kézi vezérlés",
+              "from_manual_override": "Felülbírálás",
+              "from_boost_during_away": "Rásegítés távollét módban",
+              "from_manual_override_during_away": "Felülbírálás távollét módban",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komfort mód",
+              "from_no_control": "Nincs vezérlés"
+            }
+          },
+          "temperature_control": {
+            "name": "Hőmérséklet-szabályozás"
+          },
+          "unoccupied_heating_set_point": {
+            "name": "Fűtési alapjel távollét esetén"
+          },
+          "window_detection_active": {
+            "name": "Ablaknyitás-érzékelés aktív"
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Ütemezés előreléptetése",
+              "cancel_overrides": "Felülbírálások törlése",
+              "boost_30m": "Felfűtés 30 perc",
+              "boost_1h": "Felfűtés 1 óra",
+              "boost_2h": "Felfűtés 2 óra",
               "boost_3h": "Felfűtés 3 óra"
             }
           }
@@ -336,10 +712,105 @@
       },
       "floor_temperature": {
         "name": "Padlóhőmérséklet"
+      },
+      "hot_water": {
+        "state_attributes": {
+          "is_boosted": {
+            "name": "Rásegítés aktív"
+          },
+          "is_override": {
+            "name": "Felülbírálás aktív"
+          },
+          "is_heating": {
+            "name": "Fűtés aktív"
+          },
+          "control_output_state": {
+            "name": "Vezérlőkimenet"
+          },
+          "boost_time_remaining": {
+            "name": "Hátralévő rásegítési idő"
+          },
+          "schedule_id": {
+            "name": "Ütemezés azonosítója"
+          },
+          "schedule_name": {
+            "name": "Ütemezés neve"
+          },
+          "current_schedule_temp": {
+            "name": "Aktuális ütemezett hőmérséklet"
+          },
+          "next_day_change": {
+            "name": "Következő váltás napja"
+          },
+          "next_schedule_change": {
+            "name": "Következő ütemezésváltás"
+          },
+          "next_schedule_datetime": {
+            "name": "Következő váltás dátuma és ideje"
+          },
+          "next_schedule_temp": {
+            "name": "Következő ütemezett hőmérséklet"
+          },
+          "current_control_source": {
+            "name": "Vezérlés forrása",
+            "state": {
+              "manual": "Kézi",
+              "auto": "Automatikus",
+              "from_schedule": "Ütemezés",
+              "from_manual": "Kézi vezérlés",
+              "from_override": "Felülbírálás",
+              "schedule": "Ütemezés",
+              "boost": "Rásegítés",
+              "override": "Felülbírálás",
+              "away_mode": "Távollét mód",
+              "from_boost": "Turbó",
+              "from_away_mode": "Távoli mód",
+              "from_manual_mode": "Kézi vezérlés",
+              "from_manual_override": "Felülbírálás",
+              "from_boost_during_away": "Rásegítés távollét módban",
+              "from_manual_override_during_away": "Felülbírálás távollét módban",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komfort mód",
+              "from_no_control": "Nincs vezérlés"
+            }
+          },
+          "away_mode_supressed": {
+            "name": "Távolléti mód felülbírálva"
+          },
+          "boost_end": {
+            "name": "Rásegítés vége"
+          },
+          "custom_ui_more_info": {
+            "name": "Részletek összetevője"
+          },
+          "wiser_hot_water": {
+            "name": "Wiser-melegvízvezérlés"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Ütemezés előreléptetése",
+              "cancel_overrides": "Felülbírálások törlése",
+              "boost_30m": "Felfűtés 30 perc",
+              "boost_1h": "Felfűtés 1 óra",
+              "boost_2h": "Felfűtés 2 óra",
+              "boost_3h": "Felfűtés 3 óra",
+              "away_boost": "Rásegítés távollét módban",
+              "away_override": "Felülbírálás távollét módban",
+              "override": "Felülbírálás"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Ütemezés előreléptetése",
+              "cancel_overrides": "Felülbírálások törlése",
+              "boost_30m": "Felfűtés 30 perc",
+              "boost_1h": "Felfűtés 1 óra",
+              "boost_2h": "Felfűtés 2 óra",
+              "boost_3h": "Felfűtés 3 óra"
+            }
+          }
+        }
       }
-    },
-    "water_heater": {
-      "opentherm_hot_water": { "name": "OpenTherm meleg víz" }
     },
     "number": {
       "away_mode_target_temperature": {
@@ -479,6 +950,55 @@
       }
     },
     "switch": {
+      "respect_seasonal_comfort": {
+        "name": "Szezonális komfort figyelembevétele",
+        "state_attributes": {
+          "room_temperature_name": {
+            "name": "Hőmérsékleti referenciahelyiség"
+          },
+          "room_with_temperature_sensor": {
+            "name": "Hőmérsékleti referenciahelyiség"
+          },
+          "use_average_temperature": {
+            "name": "Átlaghőmérséklet használata"
+          },
+          "covering_type": {
+            "name": "Nyílászáró típusa",
+            "state": {
+              "window": "Ablak",
+              "door": "Ajtó"
+            }
+          },
+          "facade": {
+            "name": "Homlokzat",
+            "state": {
+              "north": "Észak",
+              "northeast": "Északkelet",
+              "east": "Kelet",
+              "southeast": "Délkelet",
+              "south": "Dél",
+              "southwest": "Délnyugat",
+              "west": "Nyugat",
+              "northwest": "Északnyugat"
+            }
+          },
+          "seasonal_target_lift": {
+            "name": "Szezonális célpozíció"
+          },
+          "seasonal_derogation_utc_timestamp": {
+            "name": "Kézi felülbírálás vége"
+          },
+          "respect_seasonal_comfort": {
+            "name": "Szezonális komfort figyelembevétele"
+          },
+          "summer_comfort_lift": {
+            "name": "Nyári célpozíció"
+          },
+          "summer_comfort_tilt": {
+            "name": "Nyári céldőlésszög"
+          }
+        }
+      },
       "valve_protection": {
         "name": "Szelepvédelem"
       },
@@ -492,13 +1012,26 @@
         "name": "Komfort mód"
       },
       "away_mode": {
-        "name": "Távolléti mód"
+        "name": "Távolléti mód",
+        "state_attributes": {
+          "away_mode_temperature": {
+            "name": "Távolléti mód célhőmérséklete"
+          }
+        }
       },
       "daylight_saving": {
-        "name": "Nyári időszámítás"
+        "name": "Nyári időszámítás",
+        "state_attributes": {
+          "hub_time": {
+            "name": "Központ ideje"
+          }
+        }
       },
       "summer_comfort_enabled": {
-        "name": "Nyári komfort engedélyezve"
+        "name": "Nyári komfort mód"
+      },
+      "seasonal_comfort_enabled": {
+        "name": "Szezonális komfort mód"
       },
       "window_detection": {
         "name": "Ablaknyitás-érzékelés"
@@ -512,10 +1045,6 @@
       "identify": {
         "name": "Azonosítás"
       },
-      "outlet": {
-        "name": "Aljzat"
-      },
-      "ev_charger": { "name": "Elektromosjármű-töltő" },
       "away_mode_turns_off": {
         "name": "Távolléti módban kikapcsol"
       },
@@ -526,7 +1055,15 @@
         "name": "Passzív mód"
       },
       "respect_summer_comfort": {
-        "name": "Nyári komfort figyelembevétele"
+        "name": "Nyári komfort figyelembevétele",
+        "state_attributes": {
+          "summer_comfort_lift": {
+            "name": "Nyári célpozíció"
+          },
+          "summer_comfort_tilt": {
+            "name": "Nyári céldőlésszög"
+          }
+        }
       },
       "interacts_with_room_climate": {
         "name": "Hatással van a helyiség klímaszabályozására"
@@ -547,24 +1084,183 @@
         "name": "Kézi fűtés"
       },
       "hot_water": {
-        "name": "Meleg víz"
+        "name": "Meleg víz",
+        "state_attributes": {
+          "boost_end": {
+            "name": "Rásegítés vége"
+          },
+          "is_boosted": {
+            "name": "Rásegítés aktív"
+          },
+          "next_day_change": {
+            "name": "Következő váltás napja"
+          },
+          "next_schedule_change": {
+            "name": "Következő ütemezésváltás"
+          },
+          "next_schedule_datetime": {
+            "name": "Következő váltás dátuma és ideje"
+          },
+          "next_schedule_state": {
+            "name": "Következő ütemezett állapot"
+          },
+          "schedule_id": {
+            "name": "Ütemezés azonosítója"
+          },
+          "schedule_name": {
+            "name": "Ütemezés neve"
+          }
+        }
       },
       "ev_charger": {
-        "name": "Elektromosautó-töltő"
+        "name": "Elektromosautó-töltő",
+        "state_attributes": {
+          "control_state": {
+            "name": "Vezérlési állapot",
+            "state": {
+              "self_management": "Önvezérelt",
+              "consumption_force_off": "Fogyasztás kényszerítetten kikapcsolva"
+            }
+          }
+        }
+      },
+      "away_mode_turns_off_channel": {
+        "name": "{channel} Távolléti módban kikapcsol"
+      },
+      "outlet": {
+        "state_attributes": {
+          "away_mode_action": {
+            "name": "Távolléti mód művelete",
+            "state": {
+              "off": "Ki",
+              "no_change": "Változatlan"
+            }
+          },
+          "control_source": {
+            "name": "Vezérlés forrása",
+            "state": {
+              "from_seasonal_comfort": "Szezonális komfort",
+              "from_summer_comfort": "Nyári komfort",
+              "from_schedule": "Ütemezés",
+              "from_manual": "Kézi vezérlés",
+              "from_override": "Felülbírálás",
+              "from_boost": "Turbó",
+              "from_away_mode": "Távoli mód"
+            }
+          },
+          "manual_state": {
+            "name": "Kézi állapot"
+          },
+          "mode": {
+            "name": "Üzemmód",
+            "state": {
+              "manual": "Kézi",
+              "auto": "Automatikus"
+            }
+          },
+          "name": {
+            "name": "Név"
+          },
+          "next_day_change": {
+            "name": "Következő váltás napja"
+          },
+          "next_schedule_change": {
+            "name": "Következő ütemezésváltás"
+          },
+          "next_schedule_datetime": {
+            "name": "Következő váltás dátuma és ideje"
+          },
+          "next_schedule_state": {
+            "name": "Következő ütemezett állapot"
+          },
+          "next_scheduled_date": {
+            "name": "Következő ütemezés kezdete"
+          },
+          "next_scheduled_end_date": {
+            "name": "Következő ütemezés vége"
+          },
+          "output_state": {
+            "name": "Kimeneti állapot"
+          },
+          "room": {
+            "name": "Helyiség"
+          },
+          "schedule_id": {
+            "name": "Ütemezés azonosítója"
+          },
+          "schedule_name": {
+            "name": "Ütemezés neve"
+          },
+          "scheduled_state": {
+            "name": "Ütemezett állapot"
+          }
+        }
       }
     },
     "binary_sensor": {
       "summer_discomfort_prevention": {
-        "name": "Nyári túlmelegedés megelőzése"
+        "name": "Nyári túlmelegedés megelőzése",
+        "state_attributes": {
+          "indoor_discomfort_temperature": {
+            "name": "Beltéri diszkomfort-hőmérséklet"
+          },
+          "outdoor_discomfort_temperature": {
+            "name": "Kültéri diszkomfort-hőmérséklet"
+          }
+        }
       },
       "summer_comfort_available": {
         "name": "Nyári komfort elérhető"
       },
       "pcm_device_limit_reached": {
-        "name": "Elérte a PCM-eszközök maximális számát"
+        "name": "Elérte a PCM-eszközök maximális számát",
+        "state_attributes": {
+          "can_activate_pcm": {
+            "name": "A PCM aktiválható"
+          },
+          "pcm_online": {
+            "name": "PCM online állapotban"
+          },
+          "pcm_status": {
+            "name": "PCM állapota",
+            "state": {
+              "fault_signal_lost": "Hiba: jelvesztés",
+              "faulted_grid_unavailable": "Hiba: hálózat nem érhető el"
+            }
+          },
+          "pcm_version": {
+            "name": "PCM-verzió"
+          }
+        }
+      },
+      "pcm_online": {
+        "name": "PCM online állapotban"
+      },
+      "can_activate_pcm": {
+        "name": "A PCM aktiválható"
+      },
+      "rmb_follow_smart": {
+        "name": "Az RMB követi az intelligens módot"
       },
       "smoke_alarm": {
-        "name": "Füstjelzés"
+        "name": "Füstjelzés",
+        "state_attributes": {
+          "alarm_sound_level": {
+            "name": "Riasztás hangereje"
+          },
+          "alarm_sound_mode": {
+            "name": "Riasztási hangmód"
+          },
+          "hush_duration": {
+            "name": "Riasztás némításának időtartama"
+          },
+          "led_brightness": {
+            "name": "LED fényereje"
+          },
+          "life_time": {
+            "name": "Élettartam"
+          }
+        }
       },
       "heat_alarm": {
         "name": "Hőriasztás"
@@ -581,9 +1277,6 @@
       "battery_defect": {
         "name": "Akkumulátorhiba"
       },
-      "ac_mains": { "name": "Hálózati tápellátás" },
-      "test_mode": { "name": "Tesztmód" },
-      "hush_mode": { "name": "Csendes mód" },
       "controllable": {
         "name": "Vezérelhető"
       },
@@ -615,7 +1308,16 @@
         "name": "Zárva"
       },
       "active": {
-        "name": "Aktív"
+        "name": "Aktív",
+        "state_attributes": {
+          "type": {
+            "name": "Eszköztípus",
+            "state": {
+              "window": "Ablak",
+              "door": "Ajtó"
+            }
+          }
+        }
       },
       "boiler_ch_max_setpoint_read_write": {
         "name": "Kazán központifűtés-maximális célértékének olvasása/írása"
@@ -676,55 +1378,536 @@
       },
       "test_mode": {
         "name": "Tesztüzemmód"
+      },
+      "is_dimmable_channel": {
+        "name": "{channel} Fényerőszabályozható"
+      },
+      "is_led_indicator_supported_channel": {
+        "name": "{channel} LED-jelzőfény támogatott"
+      },
+      "is_output_mode_supported_channel": {
+        "name": "{channel} Kimeneti mód támogatott"
+      },
+      "is_power_on_behaviour_supported_channel": {
+        "name": "{channel} Bekapcsolás utáni viselkedés támogatott"
       }
     },
     "sensor": {
-      "signal": {
-        "name": "Jel"
+      "weather_temperature": {
+        "name": "Időjárási hőmérséklet"
       },
-      "report_count": { "name": "Jelentések száma" },
-      "signal_strength": { "name": "Jelerősség" },
-      "wifi_signal_strength": { "name": "Wi-Fi-jelerősség" },
-      "link_quality": { "name": "Kapcsolat minősége" },
+      "weather_next_day_2pm_temperature": {
+        "name": "Másnapi hőmérséklet 14 órakor"
+      },
+      "signal": {
+        "name": "Jel",
+        "state": {
+          "online": "Online",
+          "no_signal": "Nincs jel",
+          "poor": "Gyenge",
+          "medium": "Közepes",
+          "good": "Jó",
+          "very_good": "Nagyon jó"
+        },
+        "state_attributes": {
+          "active": {
+            "name": "Aktív"
+          },
+          "alarm_sound_level": {
+            "name": "Riasztás hangereje"
+          },
+          "alarm_sound_mode": {
+            "name": "Riasztási hangmód"
+          },
+          "api_version": {
+            "name": "API-verzió"
+          },
+          "can_activate_pcm": {
+            "name": "A PCM aktiválható"
+          },
+          "controller_reception_lqi": {
+            "name": "Központ LQI-értéke"
+          },
+          "controller_reception_percent": {
+            "name": "Vezérlő vételi minősége"
+          },
+          "controller_reception_rssi": {
+            "name": "Központ RSSI-értéke"
+          },
+          "device_id": {
+            "name": "Eszközazonosító"
+          },
+          "device_reception_lqi": {
+            "name": "Eszköz LQI-értéke"
+          },
+          "device_reception_percent": {
+            "name": "Eszköz vételi minősége"
+          },
+          "device_reception_rssi": {
+            "name": "Eszköz RSSI-értéke"
+          },
+          "displayed_signal_strength": {
+            "name": "Jelminőség",
+            "state": {
+              "online": "Online",
+              "no_signal": "Nincs jel",
+              "poor": "Gyenge",
+              "medium": "Közepes",
+              "good": "Jó",
+              "very_good": "Nagyon jó"
+            }
+          },
+          "enable_notification": {
+            "name": "Értesítések engedélyezve"
+          },
+          "firmware": {
+            "name": "Firmware verziója"
+          },
+          "hardware_generation": {
+            "name": "Hardvergeneráció"
+          },
+          "hub_route": {
+            "name": "Központ útvonala",
+            "state": {
+              "direct": "Közvetlen",
+              "repeater": "Jelismétlő"
+            }
+          },
+          "humidity": {
+            "name": "Páratartalom"
+          },
+          "hush_duration": {
+            "name": "Riasztás némításának időtartama"
+          },
+          "indoor_discomfort_temperature": {
+            "name": "Beltéri diszkomfort-hőmérséklet"
+          },
+          "integration_version": {
+            "name": "Integráció verziója"
+          },
+          "interacts_with_room_climate": {
+            "name": "Hatással van a helyiség klímaszabályozására"
+          },
+          "last_reset_reason": {
+            "name": "Utolsó újraindítás oka"
+          },
+          "led_brightness": {
+            "name": "LED fényereje"
+          },
+          "life_time": {
+            "name": "Élettartam"
+          },
+          "model_identifier": {
+            "name": "Modellazonosító"
+          },
+          "name": {
+            "name": "Név"
+          },
+          "node_id": {
+            "name": "Zigbee-csomópont azonosítója"
+          },
+          "outdoor_discomfort_temperature": {
+            "name": "Kültéri diszkomfort-hőmérséklet"
+          },
+          "output_type": {
+            "name": "Kimenet típusa",
+            "state": {
+              "relay": "Relé",
+              "pilot_wire": "Vezérlővezeték"
+            }
+          },
+          "parent_node_id": {
+            "name": "Szülőcsomópont azonosítója"
+          },
+          "pcm_device_limit_reached": {
+            "name": "Elérte a PCM-eszközök maximális számát"
+          },
+          "pcm_online": {
+            "name": "PCM online állapotban"
+          },
+          "pcm_status": {
+            "name": "PCM állapota",
+            "state": {
+              "fault_signal_lost": "Hiba: jelvesztés",
+              "faulted_grid_unavailable": "Hiba: hálózat nem érhető el"
+            }
+          },
+          "pcm_version": {
+            "name": "PCM-verzió"
+          },
+          "product_identifier": {
+            "name": "Termékazonosító"
+          },
+          "product_model": {
+            "name": "Hivatkozás"
+          },
+          "product_type": {
+            "name": "Terméktípus"
+          },
+          "repeater": {
+            "name": "Jelismétlő"
+          },
+          "rmb_follow_smart": {
+            "name": "Az RMB követi az intelligens módot"
+          },
+          "serial_number": {
+            "name": "Sorozatszám"
+          },
+          "summer_comfort_available": {
+            "name": "Nyári komfort elérhető"
+          },
+          "summer_comfort_enabled": {
+            "name": "Nyári komfort mód"
+          },
+          "summer_discomfort_prevention": {
+            "name": "Nyári túlmelegedés megelőzése"
+          },
+          "target_temperature": {
+            "name": "Célhőmérséklet"
+          },
+          "temperature": {
+            "name": "Hőmérséklet"
+          },
+          "type": {
+            "name": "Eszköztípus",
+            "state": {
+              "window": "Ablak",
+              "door": "Ajtó"
+            }
+          },
+          "uptime": {
+            "name": "Üzemidő"
+          },
+          "uuid": {
+            "name": "UUID"
+          },
+          "vendor": {
+            "name": "Gyártó"
+          },
+          "wec_version": {
+            "name": "WEC-verzió"
+          },
+          "wes_status_available": {
+            "name": "WES állapot elérhető"
+          },
+          "wifi_ip": {
+            "name": "Központ IP-címe"
+          },
+          "wifi_ssid": {
+            "name": "Wi-Fi-hálózat"
+          },
+          "wifi_strength": {
+            "name": "Központ Wi-Fi RSSI-értéke"
+          },
+          "wifi_strength_percent": {
+            "name": "Központ Wi-Fi-kapcsolatának minősége"
+          },
+          "zigbee_channel": {
+            "name": "Zigbee-csatorna"
+          }
+        }
+      },
+      "link_quality": {
+        "name": "Kapcsolat minősége"
+      },
       "cloud": {
-        "name": "Felhő"
+        "name": "Felhő",
+        "state": {
+          "connected": "Csatlakoztatva",
+          "disconnected": "Nincs kapcsolat"
+        }
       },
       "heating_operation_mode": {
-        "name": "Fűtési üzemmód"
+        "name": "Fűtési üzemmód",
+        "state": {
+          "normal": "Normál",
+          "away_mode": "Távollét mód"
+        },
+        "state_attributes": {
+          "last_update_status": {
+            "name": "Utolsó frissítés állapota",
+            "state": {
+              "success": "Sikeres",
+              "failed": "Sikertelen"
+            }
+          },
+          "last_updated": {
+            "name": "Utoljára frissítve"
+          },
+          "minutes_since_last_update": {
+            "name": "Utolsó frissítés óta eltelt percek"
+          }
+        }
       },
       "heating": {
         "name": "Fűtés",
-        "state": {
-          "off": "Ki",
-          "on": "Be"
+        "state_attributes": {
+          "ch_flow_temperature": {
+            "name": "Kazán előremenő hőmérséklete"
+          },
+          "ch_pressure_bar": {
+            "name": "Központi fűtés nyomása"
+          },
+          "ch_return_temperature": {
+            "name": "Kazán visszatérő hőmérséklete"
+          },
+          "heating_channel_name": {
+            "name": "Fűtési csatorna neve"
+          },
+          "hw_temperature": {
+            "name": "Melegvíz hőmérséklete"
+          },
+          "is_smartvalve_preventing_demand": {
+            "name": "Okosszelep blokkolja a hőigényt"
+          },
+          "percentage_demand": {
+            "name": "Fűtési igény"
+          },
+          "relative_modulation_level": {
+            "name": "Relatív modulációs szint"
+          },
+          "room_ids": {
+            "name": "Helyiségazonosítók"
+          }
         }
       },
       "heating_channel": {
         "name": "Fűtési csatorna {channel}",
-        "state": {
-          "off": "Ki",
-          "on": "Be"
+        "state_attributes": {
+          "ch_flow_temperature": {
+            "name": "Kazán előremenő hőmérséklete"
+          },
+          "ch_pressure_bar": {
+            "name": "Központi fűtés nyomása"
+          },
+          "ch_return_temperature": {
+            "name": "Kazán visszatérő hőmérséklete"
+          },
+          "heating_channel_name": {
+            "name": "Fűtési csatorna neve"
+          },
+          "hw_temperature": {
+            "name": "Melegvíz hőmérséklete"
+          },
+          "is_smartvalve_preventing_demand": {
+            "name": "Okosszelep blokkolja a hőigényt"
+          },
+          "percentage_demand": {
+            "name": "Fűtési igény"
+          },
+          "relative_modulation_level": {
+            "name": "Relatív modulációs szint"
+          },
+          "room_ids": {
+            "name": "Helyiségazonosítók"
+          }
         }
       },
       "hot_water": {
         "name": "Meleg víz",
-        "state": {
-          "off": "Ki",
-          "on": "Be"
+        "state_attributes": {
+          "away_mode_supressed": {
+            "name": "Távolléti mód felülbírálva"
+          },
+          "boost_end": {
+            "name": "Rásegítés vége"
+          },
+          "boost_time_remaining": {
+            "name": "Hátralévő rásegítési idő"
+          },
+          "is_away_mode": {
+            "name": "Távolléti mód"
+          },
+          "is_boosted": {
+            "name": "Rásegítés aktív"
+          },
+          "is_override": {
+            "name": "Felülbírálás aktív"
+          },
+          "next_day_change": {
+            "name": "Következő váltás napja"
+          },
+          "next_schedule_change": {
+            "name": "Következő ütemezésváltás"
+          },
+          "next_schedule_datetime": {
+            "name": "Következő váltás dátuma és ideje"
+          },
+          "next_schedule_state": {
+            "name": "Következő ütemezett állapot"
+          },
+          "schedule_id": {
+            "name": "Ütemezés azonosítója"
+          },
+          "schedule_name": {
+            "name": "Ütemezés neve"
+          }
         }
       },
       "hot_water_operation_mode": {
-        "name": "Melegvíz üzemmód"
+        "name": "Melegvíz üzemmód",
+        "state": {
+          "manual": "Kézi",
+          "auto": "Automatikus",
+          "boost": "Rásegítés",
+          "override": "Felülbírálás",
+          "away_mode": "Távollét mód"
+        },
+        "state_attributes": {
+          "boost_time_remaining": {
+            "name": "Hátralévő rásegítési idő"
+          }
+        }
       },
       "target_temperature": {
         "name": "Célhőmérséklet"
       },
-      "current_schedule_temperature": { "name": "Aktuális ütemezett hőmérséklet" },
       "floor_temperature": {
         "name": "Padlóhőmérséklet"
       },
       "boiler_flow_temperature": {
-        "name": "Kazán előremenő hőmérséklete"
+        "name": "Kazán előremenő hőmérséklete",
+        "state_attributes": {
+          "boiler_ch_max_setpoint_read_write": {
+            "name": "Kazán központifűtés-maximális célértékének olvasása/írása"
+          },
+          "boiler_ch_max_setpoint_transfer_enable": {
+            "name": "Kazán központifűtés-maximális célértékének átvitele engedélyezve"
+          },
+          "boiler_ch_setpoint": {
+            "name": "Kazán központifűtés-célértéke"
+          },
+          "boiler_ch_setpoint_lower_bound": {
+            "name": "Kazán központifűtés-célértékének alsó határa"
+          },
+          "boiler_ch_setpoint_upper_bound": {
+            "name": "Kazán központifűtés-célértékének felső határa"
+          },
+          "boiler_exhaust_temperature": {
+            "name": "Kazán füstgázhőmérséklete"
+          },
+          "boiler_fault": {
+            "name": "Kazánhiba"
+          },
+          "boiler_hw_setpoint": {
+            "name": "Kazán melegvíz-célhőmérséklete"
+          },
+          "boiler_hw_setpoint_lower_bound": {
+            "name": "Kazán melegvíz-célhőmérsékletének alsó határa"
+          },
+          "boiler_hw_setpoint_read_write": {
+            "name": "Kazán melegvíz-célhőmérsékletének olvasása/írása"
+          },
+          "boiler_hw_setpoint_transfer_enable": {
+            "name": "Kazán melegvíz-célhőmérsékletének átvitele engedélyezve"
+          },
+          "boiler_hw_setpoint_upper_bound": {
+            "name": "Kazán melegvíz-célhőmérsékletének felső határa"
+          },
+          "central_heating_2_active": {
+            "name": "2. központi fűtési kör aktív"
+          },
+          "central_heating_active": {
+            "name": "Központi fűtés aktív"
+          },
+          "ch1_flow_enabled": {
+            "name": "1. fűtési kör előremenő ága engedélyezve"
+          },
+          "ch1_flow_setpoint": {
+            "name": "1. fűtési kör előremenő célértéke"
+          },
+          "ch2_flow_enabled": {
+            "name": "2. fűtési kör előremenő ága engedélyezve"
+          },
+          "ch2_flow_setpoint": {
+            "name": "2. fűtési kör előremenő célértéke"
+          },
+          "ch_flow_active_lower_setpoint": {
+            "name": "Központi fűtés előremenő aktív alsó célértéke"
+          },
+          "ch_flow_active_upper_setpoint": {
+            "name": "Központi fűtés előremenő aktív felső célértéke"
+          },
+          "ch_flow_temperature": {
+            "name": "Kazán előremenő hőmérséklete"
+          },
+          "ch_pressure_bar": {
+            "name": "Központi fűtés nyomása"
+          },
+          "ch_return_temperature": {
+            "name": "Kazán visszatérő hőmérséklete"
+          },
+          "connection_status": {
+            "name": "Kapcsolat állapota",
+            "state": {
+              "connected": "Csatlakoztatva",
+              "disconnected": "Nincs kapcsolat"
+            }
+          },
+          "cooling_active": {
+            "name": "Hűtés aktív"
+          },
+          "coprocessor_update_status": {
+            "name": "OpenTherm koprocesszor frissítési állapota",
+            "state": {
+              "success": "Sikeres"
+            }
+          },
+          "coprocessor_version": {
+            "name": "OpenTherm koprocesszor verziója"
+          },
+          "delta_t": {
+            "name": "Hőmérséklet-különbség (ΔT)"
+          },
+          "diagnostic_event": {
+            "name": "Diagnosztikai esemény"
+          },
+          "estimated_boiler_output": {
+            "name": "Kazán becsült teljesítménye"
+          },
+          "flame_active": {
+            "name": "Láng aktív"
+          },
+          "hot_water_active": {
+            "name": "Melegvíz-készítés aktív"
+          },
+          "hw_enabled": {
+            "name": "Melegvíz-készítés engedélyezve"
+          },
+          "hw_flow_rate": {
+            "name": "Melegvíz térfogatárama"
+          },
+          "hw_flow_setpoint": {
+            "name": "Melegvíz előremenő célhőmérséklete"
+          },
+          "hw_temperature": {
+            "name": "Melegvíz hőmérséklete"
+          },
+          "maximum_capacity_kw": {
+            "name": "Kazán maximális teljesítménye"
+          },
+          "minimum_modulation_level": {
+            "name": "Minimális modulációs szint"
+          },
+          "operating_mode": {
+            "name": "Üzemmód"
+          },
+          "relative_modulation_level": {
+            "name": "Relatív modulációs szint"
+          },
+          "room_setpoint": {
+            "name": "Helyiség célhőmérséklete"
+          },
+          "room_temperature": {
+            "name": "Helyiség hőmérséklete"
+          },
+          "slave_status": {
+            "name": "OpenTherm alárendelt eszköz állapota"
+          },
+          "tracked_room_id": {
+            "name": "Követett helyiség azonosítója"
+          }
+        }
       },
       "boiler_return_temperature": {
         "name": "Kazán visszatérő hőmérséklete"
@@ -769,10 +1952,17 @@
         "name": "Központi fűtés nyomása"
       },
       "connection_status": {
-        "name": "Kapcsolat állapota"
+        "name": "Kapcsolat állapota",
+        "state": {
+          "connected": "Csatlakoztatva",
+          "disconnected": "Nincs kapcsolat"
+        }
       },
       "coprocessor_update_status": {
-        "name": "OpenTherm koprocesszor frissítési állapota"
+        "name": "OpenTherm koprocesszor frissítési állapota",
+        "state": {
+          "success": "Sikeres"
+        }
       },
       "coprocessor_version": {
         "name": "OpenTherm koprocesszor verziója"
@@ -834,14 +2024,272 @@
       "energy_received": {
         "name": "Felvett energia"
       },
+      "phase_power": {
+        "name": "{phase} fázis teljesítménye"
+      },
+      "phase_voltage": {
+        "name": "{phase} fázis feszültsége"
+      },
+      "phase_current": {
+        "name": "{phase} fázis áramerőssége"
+      },
       "equipment_power": {
-        "name": "Berendezés teljesítménye"
+        "name": "Berendezés teljesítménye",
+        "state_attributes": {
+          "active_power": {
+            "name": "Hatásos teljesítmény"
+          },
+          "available_control_states": {
+            "name": "Elérhető vezérlési állapotok",
+            "state": {
+              "self_management": "Önvezérelt",
+              "consumption_force_off": "Fogyasztás kényszerítetten kikapcsolva"
+            }
+          },
+          "cable_stated_power": {
+            "name": "Kábel névleges teljesítménye"
+          },
+          "can_be_scheduled": {
+            "name": "Ütemezés támogatott"
+          },
+          "cloud_managed": {
+            "name": "Felhőből kezelt"
+          },
+          "controllable": {
+            "name": "Vezérelhető"
+          },
+          "current_control_mode": {
+            "name": "Jelenlegi vezérlési mód",
+            "state": {
+              "self_management": "Önvezérelt",
+              "consumption_force_off": "Fogyasztás kényszerítetten kikapcsolva"
+            }
+          },
+          "device_type": {
+            "name": "Eszköz típusa"
+          },
+          "direction": {
+            "name": "Energiaáramlás iránya"
+          },
+          "energy": {
+            "name": "Összes energia"
+          },
+          "energy_delivered": {
+            "name": "Leadott energia"
+          },
+          "energy_export": {
+            "name": "Energiaexport"
+          },
+          "energy_received": {
+            "name": "Felvett energia"
+          },
+          "equipment_device_id": {
+            "name": "Berendezés eszközazonosítója"
+          },
+          "equipment_id": {
+            "name": "Berendezés azonosítója"
+          },
+          "equipment_name": {
+            "name": "Berendezés neve"
+          },
+          "equipment_uuid": {
+            "name": "Berendezés UUID-je"
+          },
+          "family": {
+            "name": "Berendezéscsalád"
+          },
+          "fault_status": {
+            "name": "Hibaállapot"
+          },
+          "functional_control_mode": {
+            "name": "Funkcionális vezérlési mód"
+          },
+          "grid_limit": {
+            "name": "Hálózati korlát"
+          },
+          "grid_limit_uom": {
+            "name": "Hálózati korlát egysége"
+          },
+          "installation_type": {
+            "name": "Telepítés típusa"
+          },
+          "load_setpoint_command_prio": {
+            "name": "Prioritásos terhelési alapjel"
+          },
+          "load_shedding_status": {
+            "name": "Terhelésleválasztás állapota"
+          },
+          "load_state_command_optimized": {
+            "name": "Optimalizált terhelési parancs"
+          },
+          "load_state_command_prio": {
+            "name": "Prioritásos terhelési parancs"
+          },
+          "load_state_status": {
+            "name": "Terhelési állapot"
+          },
+          "monitored": {
+            "name": "Felügyelt"
+          },
+          "number_of_phases": {
+            "name": "Fázisok száma"
+          },
+          "onoff_cost_schedule_supported": {
+            "name": "Költségalapú be- és kikapcsolási ütemezés támogatott"
+          },
+          "onoff_green_schedule_supported": {
+            "name": "Megújuló energián alapuló ütemezés támogatott"
+          },
+          "operating_status": {
+            "name": "Üzemállapot"
+          },
+          "overview_schedule_id": {
+            "name": "Áttekintő ütemezés azonosítója"
+          },
+          "pcm_mode": {
+            "name": "PCM mód"
+          },
+          "pcm_priority": {
+            "name": "PCM-prioritás"
+          },
+          "pcm_supported": {
+            "name": "PCM támogatott"
+          },
+          "product_identifier": {
+            "name": "Termékazonosító"
+          },
+          "rms_current": {
+            "name": "Áram effektív értéke"
+          },
+          "rms_voltage": {
+            "name": "Feszültség effektív értéke"
+          },
+          "self_consumption": {
+            "name": "Önfogyasztás"
+          },
+          "smart_compatible": {
+            "name": "Intelligens vezérléssel kompatibilis"
+          },
+          "smart_supported": {
+            "name": "Intelligens vezérlés támogatott"
+          },
+          "stated_power": {
+            "name": "Névleges teljesítmény"
+          },
+          "total_active_power": {
+            "name": "Összes hatásos teljesítmény"
+          }
+        }
+      },
+      "temperature_delta": {
+        "name": "Hőmérséklet-különbség",
+        "state_attributes": {
+          "difference_direction": {
+            "name": "Különbség számítása",
+            "state": {
+              "external_minus_wiser": "Külső mínusz Wiser"
+            }
+          },
+          "external_temperature_sensor": {
+            "name": "Külső hőmérséklet-érzékelő"
+          }
+        }
       },
       "current_schedule_temperature": {
         "name": "Aktuális ütemezett hőmérséklet"
       },
       "report_count": {
         "name": "Jelentések száma"
+      },
+      "energy_tariff_daily_average": {
+        "name": "Napi átlagos energiaár",
+        "state_attributes": {
+          "currency": {
+            "name": "Pénznem"
+          },
+          "price_multiplier": {
+            "name": "Árszorzó"
+          }
+        }
+      },
+      "energy_tariff_daily_average_100_multiplier": {
+        "name": "Napi átlagos energiaár ×100",
+        "state_attributes": {
+          "currency": {
+            "name": "Pénznem"
+          },
+          "price_multiplier": {
+            "name": "Árszorzó"
+          }
+        }
+      },
+      "energy_tariff_current_price": {
+        "name": "Aktuális energiaár",
+        "state_attributes": {
+          "currency": {
+            "name": "Pénznem"
+          },
+          "price_multiplier": {
+            "name": "Árszorzó"
+          }
+        }
+      },
+      "energy_tariff_current_price_100_multiplier": {
+        "name": "Aktuális energiaár ×100",
+        "state_attributes": {
+          "currency": {
+            "name": "Pénznem"
+          },
+          "price_multiplier": {
+            "name": "Árszorzó"
+          }
+        }
+      },
+      "energy_tariff_forecast": {
+        "name": "Energiaár-előrejelzés",
+        "unit_of_measurement": "időszak",
+        "state_attributes": {
+          "currency": {
+            "name": "Pénznem"
+          },
+          "intervals": {
+            "name": "Tarifaidőszakok"
+          },
+          "price_unit": {
+            "name": "Áregység"
+          }
+        }
+      },
+      "energy_tariff_current_day": {
+        "name": "Mai energiaárak",
+        "unit_of_measurement": "időszak",
+        "state_attributes": {
+          "currency": {
+            "name": "Pénznem"
+          },
+          "intervals": {
+            "name": "Tarifaidőszakok"
+          },
+          "price_unit": {
+            "name": "Áregység"
+          }
+        }
+      },
+      "battery": {
+        "state_attributes": {
+          "battery_level": {
+            "name": "Elem állapota",
+            "state": {
+              "normal": "Normál",
+              "two_thirds": "⅔",
+              "one_third": "⅓",
+              "low": "Alacsony"
+            }
+          },
+          "battery_voltage": {
+            "name": "Elemfeszültség"
+          }
+        }
       }
     },
     "water_heater": {
@@ -854,6 +2302,415 @@
               "idle": "Tétlen",
               "heating": "Fűtés"
             }
+          },
+          "operation_mode": {
+            "state": {
+              "manual": "Kézi",
+              "auto": "Automatikus",
+              "boost_15m": "Felfűtés 15 perc",
+              "boost_30m": "Felfűtés 30 perc",
+              "boost_45m": "Felfűtés 45 perc"
+            }
+          },
+          "boost_end": {
+            "name": "Rásegítés vége"
+          },
+          "control_output_state": {
+            "name": "Vezérlőkimenet"
+          },
+          "custom_ui_more_info": {
+            "name": "Részletek összetevője"
+          },
+          "flame_active": {
+            "name": "Láng aktív"
+          },
+          "hot_water_active": {
+            "name": "Melegvíz-készítés aktív"
+          },
+          "is_boosted": {
+            "name": "Rásegítés aktív"
+          },
+          "is_heating": {
+            "name": "Fűtés aktív"
+          },
+          "next_schedule_event": {
+            "name": "Következő ütemezési esemény"
+          },
+          "next_schedule_temp": {
+            "name": "Következő ütemezett hőmérséklet"
+          },
+          "opentherm_presets": {
+            "name": "OpenTherm-előbeállítások"
+          },
+          "schedule_id": {
+            "name": "Ütemezés azonosítója"
+          },
+          "schedule_name": {
+            "name": "Ütemezés neve"
+          },
+          "wiser_opentherm_hot_water": {
+            "name": "Wiser OpenTherm-melegvízvezérlés"
+          },
+          "operation_list": {
+            "name": "Elérhető üzemmódok",
+            "state": {
+              "manual": "Kézi",
+              "auto": "Automatikus",
+              "boost_15m": "Felfűtés 15 perc",
+              "boost_30m": "Felfűtés 30 perc",
+              "boost_45m": "Felfűtés 45 perc"
+            }
+          },
+          "temperature": {
+            "name": "Célhőmérséklet"
+          },
+          "temperature_unit": {
+            "name": "Hőmérséklet mértékegysége"
+          },
+          "target_temp_step": {
+            "name": "Célhőmérséklet lépésköze"
+          }
+        },
+        "state": {
+          "manual": "Kézi",
+          "auto": "Automatikus",
+          "boost_15m": "Felfűtés 15 perc",
+          "boost_30m": "Felfűtés 30 perc",
+          "boost_45m": "Felfűtés 45 perc"
+        }
+      }
+    },
+    "cover": {
+      "shutter": {
+        "state_attributes": {
+          "control_source": {
+            "name": "Vezérlés forrása",
+            "state": {
+              "from_seasonal_comfort": "Szezonális komfort",
+              "from_summer_comfort": "Nyári komfort",
+              "from_schedule": "Ütemezés",
+              "from_manual": "Kézi vezérlés",
+              "from_override": "Felülbírálás",
+              "from_boost": "Turbó",
+              "from_away_mode": "Távoli mód"
+            }
+          },
+          "manual_lift": {
+            "name": "Kézi pozíció"
+          },
+          "target_lift": {
+            "name": "Célpozíció"
+          },
+          "scheduled_lift": {
+            "name": "Ütemezett pozíció"
+          },
+          "manual_tilt": {
+            "name": "Kézi billentés"
+          },
+          "target_tilt": {
+            "name": "Célbillentés"
+          },
+          "schedule_id": {
+            "name": "Ütemezés azonosítója"
+          },
+          "schedule_name": {
+            "name": "Ütemezés neve"
+          },
+          "next_day_change": {
+            "name": "Következő váltás napja"
+          },
+          "next_schedule_change": {
+            "name": "Következő ütemezésváltás"
+          },
+          "next_schedule_datetime": {
+            "name": "Következő váltás dátuma és ideje"
+          },
+          "next_schedule_state": {
+            "name": "Következő ütemezett állapot"
+          },
+          "respect_summer_comfort": {
+            "name": "Nyári komfort figyelembevétele"
+          },
+          "summer_comfort_lift": {
+            "name": "Nyári célpozíció"
+          },
+          "summer_comfort_tilt": {
+            "name": "Nyári céldőlésszög"
+          },
+          "away_mode_action": {
+            "name": "Távolléti mód művelete",
+            "state": {
+              "close": "Bezárás",
+              "no_change": "Változatlan"
+            }
+          },
+          "current_lift": {
+            "name": "Jelenlegi pozíció"
+          },
+          "current_state": {
+            "name": "Jelenlegi állapot",
+            "state": {
+              "open": "Nyitva",
+              "closed": "Zárva",
+              "middle": "Részben nyitva"
+            }
+          },
+          "current_tilt": {
+            "name": "Jelenlegi dőlésszög"
+          },
+          "device_id": {
+            "name": "Eszközazonosító"
+          },
+          "endpoint": {
+            "name": "Zigbee-végpont"
+          },
+          "firmware": {
+            "name": "Firmware verziója"
+          },
+          "is_closed": {
+            "name": "Zárva"
+          },
+          "is_lift_position_supported": {
+            "name": "Pozícióvezérlés támogatott"
+          },
+          "is_open": {
+            "name": "Nyitva"
+          },
+          "is_tilt_supported": {
+            "name": "Döntés támogatott"
+          },
+          "lift_close_time": {
+            "name": "Zárási menetidő"
+          },
+          "lift_movement": {
+            "name": "Redőny mozgása",
+            "state": {
+              "stopped": "Leállítva",
+              "opening": "Nyitás",
+              "closing": "Zárás",
+              "increasing": "Növekszik",
+              "decreasing": "Csökken"
+            }
+          },
+          "lift_open_time": {
+            "name": "Nyitási menetidő"
+          },
+          "mode": {
+            "name": "Üzemmód",
+            "state": {
+              "manual": "Kézi",
+              "auto": "Automatikus"
+            }
+          },
+          "model": {
+            "name": "Modell"
+          },
+          "name": {
+            "name": "Név"
+          },
+          "product_identifier": {
+            "name": "Termékazonosító"
+          },
+          "product_model": {
+            "name": "Hivatkozás"
+          },
+          "product_type": {
+            "name": "Terméktípus"
+          },
+          "room": {
+            "name": "Helyiség"
+          },
+          "serial_number": {
+            "name": "Sorozatszám"
+          },
+          "shutter_id": {
+            "name": "Redőnyazonosító"
+          },
+          "tilt_angle_closed": {
+            "name": "Zárt állás dőlésszöge"
+          },
+          "tilt_angle_open": {
+            "name": "Nyitott állás dőlésszöge"
+          },
+          "tilt_movement": {
+            "name": "Dőlési mozgás",
+            "state": {
+              "stopped": "Leállítva",
+              "opening": "Nyitás",
+              "closing": "Zárás",
+              "increasing": "Növekszik",
+              "decreasing": "Csökken"
+            }
+          },
+          "tilt_time": {
+            "name": "Dőlési menetidő"
+          },
+          "type": {
+            "name": "Eszköztípus"
+          },
+          "uuid": {
+            "name": "UUID"
+          },
+          "vendor": {
+            "name": "Gyártó"
+          }
+        }
+      }
+    },
+    "light": {
+      "light": {
+        "state_attributes": {
+          "away_mode_action": {
+            "name": "Távolléti mód művelete",
+            "state": {
+              "off": "Ki",
+              "no_change": "Változatlan"
+            }
+          },
+          "control_source": {
+            "name": "Vezérlés forrása",
+            "state": {
+              "from_seasonal_comfort": "Szezonális komfort",
+              "from_summer_comfort": "Nyári komfort",
+              "from_schedule": "Ütemezés",
+              "from_manual": "Kézi vezérlés",
+              "from_override": "Felülbírálás",
+              "from_boost": "Turbó",
+              "from_away_mode": "Távoli mód"
+            }
+          },
+          "current_level": {
+            "name": "Jelenlegi szint"
+          },
+          "current_percentage": {
+            "name": "Jelenlegi fényerő"
+          },
+          "current_state": {
+            "name": "Jelenlegi állapot"
+          },
+          "device_id": {
+            "name": "Eszközazonosító"
+          },
+          "endpoint": {
+            "name": "Zigbee-végpont"
+          },
+          "firmware": {
+            "name": "Firmware verziója"
+          },
+          "is_dimmable": {
+            "name": "Fényerőszabályozható"
+          },
+          "is_led_indicator_supported": {
+            "name": "LED-jelzőfény támogatott"
+          },
+          "is_output_mode_supported": {
+            "name": "Kimeneti mód támogatott"
+          },
+          "is_power_on_behaviour_supported": {
+            "name": "Bekapcsolás utáni viselkedés támogatott"
+          },
+          "led_indicator": {
+            "name": "LED-jelzőfény",
+            "state": {
+              "reverse_with_load": "A terheléssel ellentétes",
+              "consistent_with_load": "Terhelés követése",
+              "always_on": "Mindig bekapcsolva",
+              "always_off": "Mindig kikapcsolva",
+              "off_after_2s": "Kikapcsolás 2 másodperc után"
+            }
+          },
+          "manual_level": {
+            "name": "Kézi szint"
+          },
+          "mode": {
+            "name": "Üzemmód",
+            "state": {
+              "manual": "Kézi",
+              "auto": "Automatikus"
+            }
+          },
+          "model": {
+            "name": "Modell"
+          },
+          "name": {
+            "name": "Név"
+          },
+          "next_day_change": {
+            "name": "Következő váltás napja"
+          },
+          "next_schedule_change": {
+            "name": "Következő ütemezésváltás"
+          },
+          "next_schedule_datetime": {
+            "name": "Következő váltás dátuma és ideje"
+          },
+          "next_schedule_percentage": {
+            "name": "Következő ütemezett fényerő"
+          },
+          "next_schedule_state": {
+            "name": "Következő ütemezett állapot"
+          },
+          "output_mode": {
+            "name": "Kimeneti mód",
+            "state": {
+              "auto": "Automatikus",
+              "rl_led": "RL LED mód"
+            }
+          },
+          "output_range_max": {
+            "name": "Maximális kimeneti szint"
+          },
+          "output_range_min": {
+            "name": "Minimális kimeneti szint"
+          },
+          "override_level": {
+            "name": "Felülbírálási szint"
+          },
+          "power_on_behaviour": {
+            "name": "Bekapcsolás utáni viselkedés",
+            "state": {
+              "last_brightness": "Utolsó fényerő",
+              "specified_brightness": "Beállított fényerő"
+            }
+          },
+          "power_on_level": {
+            "name": "Bekapcsolási szint"
+          },
+          "product_identifier": {
+            "name": "Termékazonosító"
+          },
+          "product_model": {
+            "name": "Hivatkozás"
+          },
+          "product_type": {
+            "name": "Terméktípus"
+          },
+          "room": {
+            "name": "Helyiség"
+          },
+          "schedule_id": {
+            "name": "Ütemezés azonosítója"
+          },
+          "schedule_name": {
+            "name": "Ütemezés neve"
+          },
+          "scheduled_percentage": {
+            "name": "Ütemezett fényerő"
+          },
+          "serial_number": {
+            "name": "Sorozatszám"
+          },
+          "target_percentage": {
+            "name": "Célfényerő"
+          },
+          "target_state": {
+            "name": "Célállapot"
+          },
+          "type": {
+            "name": "Eszköztípus"
+          },
+          "uuid": {
+            "name": "UUID"
           }
         }
       }
@@ -867,5 +2724,41 @@
       "target_temperature_increased": "{entity_name} célhőmérséklete emelkedett",
       "target_temperature_decreased": "{entity_name} célhőmérséklete csökkent"
     }
+  },
+  "common": {
+    "boost_mode_help": "Válasszon rögzített célérték-emelést, vagy számítsa ki a mért hőmérséklethiány alapján.",
+    "boost_fixed_boost_help": "Ennyivel emeli a Wiser célértékét, amikor a szabályozás fűtést kér.",
+    "boost_proportional_multiplier_help": "Megszorozza az ütemezett célérték és a mért hőmérséklet különbségét.",
+    "boost_maximum_boost_help": "Korlátozza az arányos szabályozás által kiszámított célérték-emelést.",
+    "boost_proportional": "A hőmérséklethiánnyal arányos",
+    "failure_notifications": "Hibaértesítések",
+    "mobile_notification": "Mobilértesítés",
+    "preset_name_duplicate": "Az előbeállítások nevének egyedinek kell lennie.",
+    "preset_name_reserved": "Az Off, Manual, Auto és Custom fenntartott nevek. Válasszon más nevet az előbeállításnak.",
+    "panel_import_title": "Panelbeállítások importálása",
+    "panel_restore_layout": "A panelek sorrendjének és címeinek visszaállítása",
+    "panel_import_selected": "Kijelöltek importálása",
+    "panel_export_too_large": "A Wiser panelbeállításai meghaladják a 2 MiB-os importálási korlátot, ezért nem exportálhatók.",
+    "panel_file_too_large": "A Wiser panelbeállításainak fájlja túl nagy.",
+    "panel_file_invalid": "Ez a Wiser-panelbeállításfájl nem támogatott.",
+    "panel_file_read_error": "A Wiser panelbeállításainak fájlja nem olvasható.",
+    "panel_import_summary": "A(z) {total} mentett panelből {available} importálható.",
+    "panel_saved_invalid": "A(z) {panel} panel mentett beállításai érvénytelenek.",
+    "panel_hubs_skipped": "A nem elérhető központok beállításai kimaradtak: {hubs}.",
+    "panel_nothing_restorable": "A kijelölt panelbeállítások és elrendezés nem állíthatók vissza.",
+    "panel_select_restore": "Jelöljön ki legalább egy panelt, vagy állítsa vissza a panelek elrendezését.",
+    "panel_imported": "Importált Wiser-panelbeállítások: {count}.",
+    "panel_layout_restored": "A Wiser panelek elrendezése visszaállítva.",
+    "panel_import_error": "A panelbeállítások nem importálhatók.",
+    "panel_tabs_save_error": "A Wiser panellapok elrendezése nem menthető.",
+    "panel_empty": "Nincsenek elérhető Wiser panelek.",
+    "panel_load_error": "A(z) {panel} nem tölthető be.",
+    "climate_show_heating_glow": "Háttérfény megjelenítése fűtés közben",
+    "climate_glow_low": "Alacsony",
+    "climate_glow_high": "Magas",
+    "climate_show_humidity": "Páratartalom megjelenítése",
+    "climate_inline_layout_description": "Dinamikusan használja a rendelkezésre álló szélességet, és szükség esetén új sorba törik",
+    "climate_target_temperature_missing": "Ez a Wiser-helyiség nem biztosít célhőmérsékletet.",
+    "climate_control_load_failed": "A Wiser fűtésszabályozója nem tölthető be."
   }
 }

@@ -74,7 +74,7 @@ boost_hotwater:
 get_schedule:
   name: Save Schedule to File
   description: >
-    Read the schedule from a room or device and write to an output file in yaml
+    Save a room or device schedule as YAML. Requires administrator access.
   fields:
     entity_id:
       name: Entity
@@ -89,16 +89,16 @@ get_schedule:
     filename:
       name: Filename
       description: >
-        The filename to write out the yaml. See README.MD if running within a
-        docker container
+        Filename inside wiser/schedules in the Home Assistant configuration
+        directory. Leave blank to use the entity's default filename.
       required: false
-      example: "config/schedules/{{ entity_id.name }}.yaml"
+      example: kitchen.yaml
       selector:
         text:
 
 set_schedule:
   name: Set Schedule From File
-  description: Read in the yaml schedule file and set the schedule
+  description: Apply a schedule from a YAML file. Requires administrator access.
   fields:
     entity_id:
       name: Entity
@@ -112,9 +112,9 @@ set_schedule:
           - select
     filename:
       name: Filename
-      description: The filename to read the yaml schedule from.
+      description: Filename inside wiser/schedules in the Home Assistant configuration directory.
       required: true
-      example: schedules/schedule1.yaml
+      example: kitchen.yaml
       selector:
         text:
 

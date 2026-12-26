@@ -26,7 +26,9 @@ from .helpers import (
     get_hub_via_device_info,
     get_identifier,
     get_physical_entity_unique_id,
+    get_schedule_change_date,
     hub_error_handler,
+    normalize_wiser_attributes,
 )
 from .schedules import WiserScheduleEntity
 
@@ -68,6 +70,7 @@ class WiserShutter(
     """Wisershutter ClientEntity Object."""
 
     _attr_has_entity_name = True
+    _attr_translation_key = "shutter"
 
     def __init__(self, coordinator, shutter_id) -> None:
         """Initialize the sensor."""
@@ -173,7 +176,7 @@ class WiserShutter(
                 self._device.room_id
             ).name
         else:
-            attrs["room"] = "Unassigned"
+            attrs["room"] = None
 
         # Settings
         attrs["shutter_id"] = self._device_id
@@ -187,7 +190,7 @@ class WiserShutter(
         attrs["lift_close_time"] = self._device.drive_config.close_time
 
         # Command state
-        attrs["control_source"] = self._device.control_source
+        attrs["control_source"] = self._device.control_source or None
 
         # Status
         attrs["is_open"] = self._device.is_open
@@ -232,12 +235,14 @@ class WiserShutter(
         attrs["schedule_id"] = self._device.schedule_id
         if self._device.schedule:
             attrs["schedule_name"] = self._device.schedule.name
-            attrs["next_day_change"] = str(self._device.schedule.next.day)
+            attrs["next_day_change"] = get_schedule_change_date(
+                self._device.schedule.next.datetime
+            )
             attrs["next_schedule_change"] = str(self._device.schedule.next.time)
             attrs["next_schedule_datetime"] = str(self._device.schedule.next.datetime)
             attrs["next_schedule_state"] = self._device.schedule.next.setting
 
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
     @hub_error_handler
     async def async_set_cover_position(self, **kwargs):

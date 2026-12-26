@@ -25,10 +25,46 @@ jobs:
           python-version: "3.13"
           cache: pip
           cache-dependency-path: tests/requirements.txt
+      - name: Set up Node.js for frontend tests
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
       - name: Install test dependencies
         run: python -m pip install -r tests/requirements.txt
       - name: Run complete test suite
         run: python -m unittest discover -s tests
+
+  ha-runtime-tests:
+    name: ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    strategy:
+      matrix:
+        include:
+          - target: minimum
+            name: Home Assistant temperature conversion (minimum)
+          - target: pinned
+            name: Home Assistant temperature conversion
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+      - name: Set up Python
+        uses: actions/setup-python@v6
+        with:
+          python-version: "3.14"
+          cache: pip
+          cache-dependency-path: |
+            hacs.json
+            tests/ha_runtime/requirements.txt
+      - name: Install minimum supported Home Assistant runtime
+        if: matrix.target == 'minimum'
+        run: |
+          minimum_version=$(python -c 'import json; print(json.load(open("hacs.json"))["homeassistant"])')
+          python -m pip install "homeassistant==$minimum_version"
+      - name: Install pinned Home Assistant runtime
+        if: matrix.target == 'pinned'
+        run: python -m pip install -r tests/ha_runtime/requirements.txt
+      - name: Test real sensor state conversion
+        run: python -m unittest discover -s tests/ha_runtime
 
   integration-validation:
     name: HACS and hassfest

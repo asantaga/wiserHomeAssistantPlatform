@@ -8,7 +8,13 @@
         "data": {
           "host": "IP-adresse eller værtsnavn",
           "port": "Portnummer",
-          "password": "Hemmelig nøgle"
+          "password": "Hemmelig nøgle",
+          "require_https": "Kræv verificeret HTTPS",
+          "https_fingerprint": "SHA-256-certifikatfingeraftryk"
+        },
+        "data_description": {
+          "require_https": "Start med HTTPS, og verificér hubbens certifikat.",
+          "https_fingerprint": "For et selvsigneret hubcertifikat skal du indtaste dets betroede SHA-256-fingeraftryk. Hvis verificeret HTTPS er aktiveret, bruges systemets certifikatlager, når feltet er tomt."
         }
       },
       "zeroconf_confirm": {
@@ -17,7 +23,13 @@
         "data": {
           "host": "IP-adresse eller værtsnavn",
           "port": "Portnummer",
-          "password": "Hemmelig nøgle"
+          "password": "Hemmelig nøgle",
+          "require_https": "Kræv verificeret HTTPS",
+          "https_fingerprint": "SHA-256-certifikatfingeraftryk"
+        },
+        "data_description": {
+          "require_https": "Start med HTTPS, og verificér hubbens certifikat.",
+          "https_fingerprint": "For et selvsigneret hubcertifikat skal du indtaste dets betroede SHA-256-fingeraftryk. Hvis verificeret HTTPS er aktiveret, bruges systemets certifikatlager, når feltet er tomt."
         }
       }
     },
@@ -31,7 +43,9 @@
       "auth_failure": "Godkendelse med Wiser-hubben mislykkedes. Kontrollér den hemmelige nøgle, og prøv igen.",
       "timeout_error": "Forbindelsen til Wiser-hubben fik timeout. Kontrollér IP-adressen, og prøv igen.",
       "timeout_error_discovery": "Forbindelsen til Wiser-hubben fik timeout. Kontrollér, at hubben stadig er online, og prøv igen.",
-      "unknown": "Ukendt fejl ved forbindelse til Wiser-hubben. Kontrollér logfilerne."
+      "unknown": "Ukendt fejl ved forbindelse til Wiser-hubben. Kontrollér logfilerne.",
+      "invalid_https_fingerprint": "Indtast 64 hexadecimale cifre med eller uden kolon som skilletegn.",
+      "verified_https_failed": "Kunne ikke oprette forbindelse med verificeret HTTPS. Kontrollér hubbens adresse, port og certifikat eller fingeraftryk."
     }
   },
   "options": {
@@ -42,25 +56,58 @@
         "menu_options": {
           "main_params": "Hovedparametre",
           "automation_params": "Automatiseringsparametre",
-          "external_room_control": "External Room Control",
+          "external_room_control": "Ekstern rumstyring",
           "opentherm": "OpenTherm",
           "equipment_sensors": "Udstyrssensorer",
-          "ui_options": "Brugerfladeindstillinger"
+          "ui_options": "Brugerfladeindstillinger",
+          "tariffs": "Tariffer",
+          "connection_security": "Forbindelsessikkerhed"
         }
       },
-      "external_room_control": {"title": "External Room Control", "menu_options": {"external_climate_devices": "External climate devices", "external_temperature_sensors": "Temperature sensor feedback"}},
-      "external_climate_devices": {"title": "External climate devices", "description": "Assign one or more external climate devices from each room's matching Home Assistant area."},
-      "external_temperature_sensors": {"title": "Temperature sensor feedback", "description": "Assign one temperature sensor from each eligible room's matching Home Assistant area and configure its boost behaviour.", "data": {"external_temperature_tolerance": "Temperature tolerance", "external_temperature_boost_duration": "Boost duration", "external_temperature_boost_mode": "Boost calculation", "external_temperature_fixed_boost": "Fixed boost amount", "external_temperature_proportional_multiplier": "Proportional multiplier", "external_temperature_max_boost": "Maximum boost amount", "external_temperature_stale_minutes": "Sensor stale timeout"}, "data_description": {"external_temperature_tolerance": "Start a boost only when the measured temperature is more than this far below the scheduled target.", "external_temperature_boost_duration": "How long each boost created by temperature feedback should run.", "external_temperature_stale_minutes": "Ignore the sensor and stop feedback control when it has not updated within this time."}},
+      "external_room_control": {
+        "title": "Ekstern rumstyring",
+        "menu_options": {
+          "external_climate_devices": "Eksterne klimaenheder",
+          "external_temperature_sensors": "Tilbagemelding fra temperatursensor"
+        }
+      },
+      "external_climate_devices": {
+        "title": "Eksterne klimaenheder",
+        "description": "Tildel en eller flere eksterne klimaenheder fra hvert rums tilsvarende område i Home Assistant."
+      },
+      "external_temperature_sensors": {
+        "title": "Tilbagemelding fra temperatursensor",
+        "description": "Tildel en temperatursensor fra hvert egnet rums tilsvarende område i Home Assistant, og konfigurer dens midlertidige temperaturforøgelse.",
+        "data": {
+          "external_temperature_tolerance": "Temperaturtolerance",
+          "external_temperature_boost_duration": "Varighed af temperaturforøgelse",
+          "external_temperature_boost_mode": "Beregning af temperaturforøgelse",
+          "external_temperature_fixed_boost": "Fast temperaturforøgelse",
+          "external_temperature_proportional_multiplier": "Proportional multiplikator",
+          "external_temperature_max_boost": "Maksimal temperaturforøgelse",
+          "external_temperature_stale_minutes": "Tidsgrænse for forældede sensorværdier"
+        },
+        "data_description": {
+          "external_temperature_tolerance": "Start kun en temperaturforøgelse, når den målte temperatur ligger mere end denne værdi under den planlagte måltemperatur.",
+          "external_temperature_boost_duration": "Hvor længe hver temperaturforøgelse udløst af sensortilbagemelding skal vare.",
+          "external_temperature_stale_minutes": "Ignorer sensoren, og stop tilbagemeldingsstyringen, hvis den ikke er blevet opdateret inden for dette tidsrum."
+        }
+      },
       "ui_options": {
         "title": "Brugerfladeindstillinger",
         "data": {
           "legacy_naming": "Ældre navngivning",
           "show_wiser_sidebar": "Vis Wiser i sidepanelet",
-          "wiser_climate_controls": "Use Wiser climate controls"
+          "load_dashboard_cards": "Indlæs dashboardkort",
+          "wiser_climate_controls": "Brug Wisers klimastyring",
+          "pre_cache_resource_images": "Forudindlæs ressourcebilleder"
         },
         "data_description": {
           "legacy_naming": "Medtag rumnavne i Wiser-enhedsnavne. Hvis dette er aktiveret, vil regenerering af entitets-id'er i Home Assistant med standardformatet under Indstillinger → System → Entitets-id-format (Home Assistant 2026.8 og nyere) duplikere områdenavne, når området og Wiser-rummet har samme navn. Ændring af denne indstilling omdøber ikke eksisterende entitets-id'er.",
-          "wiser_climate_controls": "Apply Wiser demand and passive-mode styling to Wiser room Thermostat cards and the climate control inside More Info, using the same theme variables. Home Assistant's native temperature handling, dialog, history and settings are retained."
+          "show_wiser_sidebar": "Vis Wiser i Home Assistants sidebjælke for at få adgang til panelerne.",
+          "load_dashboard_cards": "Indlæs automatisk Wiser-kort på dashboards. Slå fra for at fjerne deres dashboardressourcer. Sidepaneler er stadig tilgængelige. Genindlæs browseren efter ændringen.",
+          "wiser_climate_controls": "Anvend Wisers visning af varmebehov og passiv tilstand på termostatkort for Wiser-rum og klimastyringen i Mere info med de samme temavariabler. Home Assistants normale temperaturhåndtering, dialog, historik og indstillinger bevares.",
+          "pre_cache_resource_images": "Hent fælles Wiser-enhedsbilleder på forhånd. Slå fra for kun at hente billeder efter behov. Genindlæs browseren efter ændringen."
         }
       },
       "main_params": {
@@ -86,6 +133,7 @@
             "description": "Aktivér passiv tilstand. Styringsstrategier konfigureres separat på hver kompatibel rumenhed.",
             "data": {
               "automations_passive_mode": "Passiv tilstand",
+              "disable_when_away": "Deaktivér passiv tilstand, mens ude-tilstand er aktiv",
               "temperature_increment": "Temperaturtrin"
             }
           },
@@ -94,13 +142,13 @@
             "description": "Tildel eksterne klimaenheder til deres Wiser-rum, så de følger rummets aktuelle måltemperatur, med eller uden passiv tilstand.",
             "data": {
               "automations_external_room_control": "Ekstern rumstyring",
-              "external_temperature_tolerance": "Temperature tolerance",
-              "external_temperature_boost_duration": "Boost duration",
-              "external_temperature_boost_mode": "Boost calculation",
-              "external_temperature_fixed_boost": "Fixed boost amount",
-              "external_temperature_proportional_multiplier": "Proportional multiplier",
-              "external_temperature_max_boost": "Maximum boost amount",
-              "external_temperature_stale_minutes": "Sensor stale timeout"
+              "external_temperature_tolerance": "Temperaturtolerance",
+              "external_temperature_boost_duration": "Varighed af temperaturforøgelse",
+              "external_temperature_boost_mode": "Beregning af temperaturforøgelse",
+              "external_temperature_fixed_boost": "Fast temperaturforøgelse",
+              "external_temperature_proportional_multiplier": "Proportional multiplikator",
+              "external_temperature_max_boost": "Maksimal temperaturforøgelse",
+              "external_temperature_stale_minutes": "Tidsgrænse for forældede sensorværdier"
             }
           },
           "hotwater_climate": {
@@ -141,8 +189,16 @@
         "title": "OpenTherm",
         "description": "Konfigurer OpenTherm-funktioner.",
         "menu_options": {
+          "opentherm_command_retries": "Kommandogentagelser",
           "opentherm_hot_water_control": "Styring af varmt vand",
           "opentherm_sensors": "Sensorer"
+        }
+      },
+      "opentherm_command_retries": {
+        "title": "Kommandogentagelser",
+        "description": "Antal ekstra forsøg, hvis det rapporterede sætpunkt ikke stemmer overens. Vælg 0 for at slå gentagelser fra.",
+        "data": {
+          "opentherm_command_retries": "Kommandogentagelser"
         }
       },
       "opentherm_sensors": {
@@ -237,20 +293,63 @@
           "slave_status": "OpenTherm-slavestatus",
           "tracked_room_id": "Id for overvåget rum"
         }
+      },
+      "ui_options_multi_hub": {
+        "title": "Brugerfladeindstillinger",
+        "data": {
+          "legacy_naming": "Ældre navngivning",
+          "show_wiser_sidebar": "Vis Wiser i sidepanelet",
+          "load_dashboard_cards": "Indlæs dashboardkort",
+          "wiser_climate_controls": "Brug Wisers klimastyring",
+          "pre_cache_resource_images": "Forudindlæs ressourcebilleder"
+        },
+        "data_description": {
+          "legacy_naming": "Medtag rumnavne i Wiser-enhedsnavne. Hvis dette er aktiveret, vil regenerering af entitets-id'er i Home Assistant med standardformatet under Indstillinger → System → Entitets-id-format (Home Assistant 2026.8 og nyere) duplikere områdenavne, når området og Wiser-rummet har samme navn. Ændring af denne indstilling omdøber ikke eksisterende entitets-id'er.",
+          "show_wiser_sidebar": "Medtag denne hub i Wiser-sidepanelerne. Sidebjælkens menupunkt forbliver synligt, så længe mindst én hub aktiverer dette valg.",
+          "load_dashboard_cards": "Indlæs automatisk Wiser-kort på dashboards. Slå fra på alle Wiser-hubs for at fjerne deres dashboardressourcer. Sidepaneler er stadig tilgængelige. Genindlæs browseren efter ændringen.",
+          "wiser_climate_controls": "Anvend Wisers visning af varmebehov og passiv tilstand på termostatkort for Wiser-rum og klimastyringen i Mere info med de samme temavariabler. Home Assistants normale temperaturhåndtering, dialog, historik og indstillinger bevares.",
+          "pre_cache_resource_images": "Hent fælles Wiser-enhedsbilleder på forhånd. Slå fra for kun at hente billeder efter behov. Med flere hubs er forudindlæsning aktiv, hvis mindst én hub aktiverer den. Genindlæs browseren efter ændringen."
+        }
+      },
+      "tariffs": {
+        "title": "Tariffer",
+        "data": {
+          "tariff_currency": "Tilsidesæt valuta"
+        },
+        "data_description": {
+          "tariff_currency": "Lad feltet stå tomt for at bruge Home Assistants valuta. Angiv ellers hubbens valutakode på tre bogstaver (f.eks. EUR eller GBP). Kun etiketter ændres, ikke priser."
+        }
+      },
+      "connection_security": {
+        "title": "Forbindelsessikkerhed",
+        "description": "Vælg, hvordan Home Assistant verificerer forbindelsen til denne hub. Forbindelsen testes, før verificeret HTTPS aktiveres.\n\n[Læs om verificeret HTTPS og hvordan du konfigurerer det.]({documentation_url})",
+        "data": {
+          "require_https": "Kræv verificeret HTTPS",
+          "https_fingerprint": "SHA-256-certifikatfingeraftryk"
+        },
+        "data_description": {
+          "require_https": "Start med HTTPS, og verificér hubbens certifikat.",
+          "https_fingerprint": "For et selvsigneret hubcertifikat skal du indtaste dets betroede SHA-256-fingeraftryk. Hvis verificeret HTTPS er aktiveret, bruges systemets certifikatlager, når feltet er tomt."
+        }
       }
     },
     "abort": {
       "opentherm_not_available": "OpenTherm-data er ikke tilgængelige for denne Wiser-hub.",
       "equipment_not_available": "Udstyrsdata er ikke tilgængelige for denne Wiser-hub.",
-      "no_external_temperature_rooms": "No compatible rooms found. Temperature sensor feedback is only available for rooms controlled by a Wiser TRV that do not already have a Wiser thermostat or temperature/humidity sensor."
+      "no_external_temperature_rooms": "Ingen kompatible rum fundet. Tilbagemelding fra en temperatursensor er kun tilgængelig for rum styret af en Wiser-radiatortermostat, som ikke allerede har en Wiser-termostat eller temperatur-/fugtighedssensor."
     },
     "error": {
+      "invalid_hot_water_presets": "En eller flere varmtvandsforudindstillinger er ugyldige.",
       "external_climate_must_not_be_wiser": "Vælg en ekstern klimaenhed. En Wiser-klimaenhed kan ikke styres som en ekstern enhed.",
       "external_climate_duplicate_assignment": "En ekstern klimaenhed kan kun tildeles ét Wiser-rum.",
-      "external_sensor_must_not_be_wiser": "Select an external temperature sensor. A Wiser entity cannot be used as external feedback.",
-      "external_sensor_duplicate_assignment": "An external temperature sensor can only be assigned to one Wiser room.",
-      "external_sensor_requires_no_wiser_thermostat": "An external temperature sensor can only be selected for a room without a Wiser Room Thermostat.",
-      "external_room_control_conflicting_assignment": "Choose either external climate devices or an external temperature sensor for each Wiser room, not both."
+      "external_sensor_must_not_be_wiser": "Vælg en ekstern temperatursensor. En Wiser-entitet kan ikke bruges som ekstern tilbagemelding.",
+      "external_sensor_duplicate_assignment": "En ekstern temperatursensor kan kun tildeles ét Wiser-rum.",
+      "external_sensor_requires_no_wiser_thermostat": "En ekstern temperatursensor kan kun vælges til et rum uden en Wiser-rumtermostat.",
+      "external_room_control_conflicting_assignment": "Vælg enten eksterne klimaenheder eller en ekstern temperatursensor til hvert Wiser-rum, ikke begge dele.",
+      "invalid_tariff_currency": "Angiv en valutakode på tre bogstaver, f.eks. EUR eller GBP.",
+      "auth_failure": "Godkendelse med Wiser-hubben mislykkedes. Kontrollér den hemmelige nøgle, og prøv igen.",
+      "invalid_https_fingerprint": "Indtast 64 hexadecimale cifre med eller uden kolon som skilletegn.",
+      "verified_https_failed": "Kunne ikke oprette forbindelse med verificeret HTTPS. Kontrollér hubbens adresse, port og certifikat eller fingeraftryk."
     }
   },
   "services": {
@@ -274,7 +373,12 @@
     }
   },
   "selector": {
-    "external_temperature_boost_mode": {"options": {"proportional": "Proportional to temperature shortfall", "fixed": "Fixed amount"}},
+    "external_temperature_boost_mode": {
+      "options": {
+        "proportional": "Proportional med temperaturunderskuddet",
+        "fixed": "Fast værdi"
+      }
+    },
     "opentherm_parameter": {
       "options": {
         "ch_flow_active_lower_setpoint": "Aktivt nedre centralvarmeindstillingspunkt",
@@ -308,13 +412,52 @@
       "message": "OpenTherm-parameteren {parameter} kunne ikke indstilles: {error}"
     },
     "opentherm_confirmation_failed": {
-      "message": "OpenTherm-parameteren {parameter} forblev ikke på {requested} °C efter ét nyt forsøg og bekræftelsesperioden på {window} sekunder. Wiser rapporterer {reported} °C. Der sendes ikke flere forsøg."
+      "message": "OpenTherm-parameteren {parameter} forblev ikke på {requested} °C efter den sidste bekræftelsesperiode på {window} sekunder. Wiser rapporterer {reported} °C. Der sendes ikke flere forsøg."
     },
     "opentherm_retry_failed": {
       "message": "OpenTherm-parameteren {parameter} forblev ikke på {requested} °C, og et nyt forsøg kunne ikke sendes: {error}. Wiser rapporterer {reported} °C. Der sendes ikke flere forsøg."
     },
     "opentherm_notification_title": {
       "message": "Wiser OpenTherm-kommando"
+    },
+    "device_update_rejected": {
+      "message": "Wiser-hubben afviste ændringen."
+    },
+    "power_on_level_integer_required": {
+      "message": "Lysstyrken ved tænding skal være et helt tal mellem 0 og 100."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Perioder med temperaturbegrænsning kræver ekstern rumstyring for alle tildelte rum."
+    },
+    "card_release_unavailable": {
+      "message": "Ingen verificeret version af Wiser-kortet er tilgængelig."
+    },
+    "card_install_failed": {
+      "message": "Opdateringen af Wiser-kortet kunne ikke installeres: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Denne Wiser-hub understøtter ikke varmt vand."
+    },
+    "schedule_save_failed": {
+      "message": "Tidsplanen {schedule} kunne ikke gemmes i {filename}."
+    },
+    "schedule_load_failed": {
+      "message": "Tidsplanen {schedule} kunne ikke indlæses fra {filename}."
+    },
+    "schedule_update_failed": {
+      "message": "Tidsplanen {schedule} kunne ikke opdateres: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "Wiser kunne ikke fuldføre anmodningen."
+    },
+    "schedule_invalid": {
+      "message": "Wiser-tidsplanen er ugyldig. Kontrollér dage, tidspunkter, temperaturer og forudindstillinger."
+    },
+    "panel_configuration_invalid": {
+      "message": "Konfigurationen af Wiser-panelet er ugyldig."
+    },
+    "notification_refresh_failed": {
+      "message": "Wiser accepterede ændringen, men den opdaterede tilstand kunne ikke læses."
     }
   },
   "entity": {
@@ -329,6 +472,239 @@
               "boost_30m": "Boost 30 min.",
               "boost_1h": "Boost 1 t.",
               "boost_2h": "Boost 2 t.",
+              "boost_3h": "Boost 3 t.",
+              "away_boost": "Boost i fraværstilstand",
+              "away_override": "Tilsidesættelse i fraværstilstand",
+              "override": "Tilsidesættelse",
+              "passive": "Passiv tilstand",
+              "modulating": "Modulering",
+              "temperature_limiter": "Begrænser"
+            }
+          },
+          "percentage_demand": {
+            "name": "Varmebehov"
+          },
+          "passive_control_type": {
+            "name": "Strategi for passiv tilstand",
+            "state": {
+              "modulating": "Modulerende",
+              "temperature_limiter": "Temperaturbegrænser"
+            }
+          },
+          "window_state": {
+            "name": "Vinduesstatus",
+            "state": {
+              "open": "Åben",
+              "closed": "Lukket"
+            }
+          },
+          "is_boosted": {
+            "name": "Boost aktiv"
+          },
+          "is_override": {
+            "name": "Tilsidesættelse aktiv"
+          },
+          "is_external_room_control": {
+            "name": "Ekstern rumstyring"
+          },
+          "is_external_temperature_feedback": {
+            "name": "Ekstern temperaturfeedback"
+          },
+          "control_output_state": {
+            "name": "Styringsudgang"
+          },
+          "heating_rate": {
+            "name": "Opvarmningshastighed"
+          },
+          "demand_type": {
+            "name": "Behovstype",
+            "state": {
+              "modulating": "Modulerende",
+              "on_off": "Tænd/sluk-regulering"
+            }
+          },
+          "is_calling_for_heat": {
+            "name": "Varmebehov aktivt"
+          },
+          "comfort_mode_score": {
+            "name": "Komforttilstandens score"
+          },
+          "displayed_setpoint": {
+            "name": "Vist sætpunkt"
+          },
+          "floor_sensor_state": {
+            "name": "Gulvfølerstatus",
+            "state": {
+              "fault_signal_lost": "Fejl: signal mistet"
+            }
+          },
+          "is_roomstat_locked": {
+            "name": "Termostat låst"
+          },
+          "next_schedule_temp": {
+            "name": "Næste temperatur i tidsplanen"
+          },
+          "is_passive": {
+            "name": "Passiv tilstand"
+          },
+          "is_heating": {
+            "name": "Opvarmning aktiv"
+          },
+          "boost_time_remaining": {
+            "name": "Resterende boosttid"
+          },
+          "current_schedule_temp": {
+            "name": "Aktuel plantemperatur"
+          },
+          "schedule_id": {
+            "name": "Tidsplan-ID"
+          },
+          "schedule_name": {
+            "name": "Tidsplannavn"
+          },
+          "next_day_change": {
+            "name": "Dag for næste ændring"
+          },
+          "next_schedule_change": {
+            "name": "Næste tidsplanændring"
+          },
+          "next_schedule_datetime": {
+            "name": "Dato og tid for næste ændring"
+          },
+          "ambient_temperature": {
+            "name": "Rumtemperatur"
+          },
+          "away_mode_supressed": {
+            "name": "Fraværstilstand undertrykt"
+          },
+          "boost_end": {
+            "name": "Sluttid for boost"
+          },
+          "control_direction": {
+            "name": "Reguleringsretning",
+            "state": {
+              "heat": "Opvarmning",
+              "cool": "Køling"
+            }
+          },
+          "cooling_supported": {
+            "name": "Køling understøttet"
+          },
+          "custom_ui_more_info": {
+            "name": "Detaljekomponent"
+          },
+          "external_climate_entities": {
+            "name": "Eksterne klimaentiteter"
+          },
+          "external_temperature_available": {
+            "name": "Ekstern temperatur tilgængelig"
+          },
+          "external_temperature_delta_entity_id": {
+            "name": "Temperaturforskel-entitet"
+          },
+          "external_temperature_sensor": {
+            "name": "Ekstern temperatursensor"
+          },
+          "heating_supported": {
+            "name": "Varme understøttet"
+          },
+          "heating_type": {
+            "name": "Opvarmningstype",
+            "state": {
+              "radiator": "Radiator",
+              "under_floor": "Gulvvarme",
+              "electric": "Elektrisk"
+            }
+          },
+          "hydronic_channel_selection": {
+            "name": "Valg af vandbåren kanal"
+          },
+          "include_in_summer_comfort": {
+            "name": "Medtag i sommerkomfort"
+          },
+          "maximum_cool_set_point": {
+            "name": "Maksimalt kølesætpunkt"
+          },
+          "maximum_heat_set_point": {
+            "name": "Maksimalt varmesætpunkt"
+          },
+          "minimum_cool_set_point": {
+            "name": "Minimalt kølesætpunkt"
+          },
+          "minimum_heat_set_point": {
+            "name": "Minimalt varmesætpunkt"
+          },
+          "name": {
+            "name": "Navn"
+          },
+          "number_of_heating_actuators": {
+            "name": "Antal varmeaktuatorer"
+          },
+          "number_of_trvs": {
+            "name": "Antal radiatortermostater"
+          },
+          "number_of_trvs_locked": {
+            "name": "Låste radiatortermostater"
+          },
+          "occupancy": {
+            "name": "Tilstedeværelse",
+            "state": {
+              "occupied": "Tilstede",
+              "unoccupied": "Fraværende"
+            }
+          },
+          "occupancy_capable": {
+            "name": "Tilstedeværelsesregistrering understøttet"
+          },
+          "occupied_heating_set_point": {
+            "name": "Varmesætpunkt ved tilstedeværelse"
+          },
+          "on_off_supported": {
+            "name": "Tænd/sluk-styring understøttet"
+          },
+          "open_window_detection": {
+            "name": "Vinduesregistrering"
+          },
+          "passive_mode_temp_increment": {
+            "name": "Temperaturtrin i passiv tilstand"
+          },
+          "setpoint_step": {
+            "name": "Sætpunktsinterval"
+          },
+          "target_temperature_origin": {
+            "name": "Kilde til måltemperatur",
+            "state": {
+              "from_schedule": "Tidsplan",
+              "from_manual": "Manuel styring",
+              "from_override": "Overstyring",
+              "from_boost": "Boost",
+              "from_away_mode": "Ude-tilstand",
+              "boost": "Boost",
+              "from_manual_mode": "Manuel styring",
+              "from_manual_override": "Overstyring",
+              "from_boost_during_away": "Boost i fraværstilstand",
+              "from_manual_override_during_away": "Tilsidesættelse i fraværstilstand",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komforttilstand",
+              "from_no_control": "Ingen styring"
+            }
+          },
+          "temperature_control": {
+            "name": "Temperaturstyring"
+          },
+          "unoccupied_heating_set_point": {
+            "name": "Varmesætpunkt ved fravær"
+          },
+          "window_detection_active": {
+            "name": "Vinduesregistrering aktiv"
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Fremryk tidsplan",
+              "cancel_overrides": "Annuller tilsidesættelser",
+              "boost_30m": "Boost 30 min.",
+              "boost_1h": "Boost 1 t.",
+              "boost_2h": "Boost 2 t.",
               "boost_3h": "Boost 3 t."
             }
           }
@@ -336,10 +712,105 @@
       },
       "floor_temperature": {
         "name": "Gulvtemperatur"
+      },
+      "hot_water": {
+        "state_attributes": {
+          "is_boosted": {
+            "name": "Boost aktiv"
+          },
+          "is_override": {
+            "name": "Tilsidesættelse aktiv"
+          },
+          "is_heating": {
+            "name": "Opvarmning aktiv"
+          },
+          "control_output_state": {
+            "name": "Styringsudgang"
+          },
+          "boost_time_remaining": {
+            "name": "Resterende boosttid"
+          },
+          "schedule_id": {
+            "name": "Tidsplan-ID"
+          },
+          "schedule_name": {
+            "name": "Tidsplannavn"
+          },
+          "current_schedule_temp": {
+            "name": "Aktuel plantemperatur"
+          },
+          "next_day_change": {
+            "name": "Dag for næste ændring"
+          },
+          "next_schedule_change": {
+            "name": "Næste tidsplanændring"
+          },
+          "next_schedule_datetime": {
+            "name": "Dato og tid for næste ændring"
+          },
+          "next_schedule_temp": {
+            "name": "Næste temperatur i tidsplanen"
+          },
+          "current_control_source": {
+            "name": "Styringskilde",
+            "state": {
+              "manual": "Manuel",
+              "auto": "Automatisk",
+              "from_schedule": "Tidsplan",
+              "from_manual": "Manuel styring",
+              "from_override": "Overstyring",
+              "schedule": "Tidsplan",
+              "boost": "Boost",
+              "override": "Tilsidesættelse",
+              "away_mode": "Udetilstand",
+              "from_boost": "Boost",
+              "from_away_mode": "Ude-tilstand",
+              "from_manual_mode": "Manuel styring",
+              "from_manual_override": "Overstyring",
+              "from_boost_during_away": "Boost i fraværstilstand",
+              "from_manual_override_during_away": "Tilsidesættelse i fraværstilstand",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Komforttilstand",
+              "from_no_control": "Ingen styring"
+            }
+          },
+          "away_mode_supressed": {
+            "name": "Fraværstilstand undertrykt"
+          },
+          "boost_end": {
+            "name": "Sluttid for boost"
+          },
+          "custom_ui_more_info": {
+            "name": "Detaljekomponent"
+          },
+          "wiser_hot_water": {
+            "name": "Wiser-varmtvandsstyring"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Fremryk tidsplan",
+              "cancel_overrides": "Annuller tilsidesættelser",
+              "boost_30m": "Boost 30 min.",
+              "boost_1h": "Boost 1 t.",
+              "boost_2h": "Boost 2 t.",
+              "boost_3h": "Boost 3 t.",
+              "away_boost": "Boost i fraværstilstand",
+              "away_override": "Tilsidesættelse i fraværstilstand",
+              "override": "Tilsidesættelse"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Fremryk tidsplan",
+              "cancel_overrides": "Annuller tilsidesættelser",
+              "boost_30m": "Boost 30 min.",
+              "boost_1h": "Boost 1 t.",
+              "boost_2h": "Boost 2 t.",
+              "boost_3h": "Boost 3 t."
+            }
+          }
+        }
       }
-    },
-    "water_heater": {
-      "opentherm_hot_water": { "name": "OpenTherm-varmt vand" }
     },
     "number": {
       "away_mode_target_temperature": {
@@ -479,6 +950,55 @@
       }
     },
     "switch": {
+      "respect_seasonal_comfort": {
+        "name": "Respekt for sæsonkomfort",
+        "state_attributes": {
+          "room_temperature_name": {
+            "name": "Referencerum for temperatur"
+          },
+          "room_with_temperature_sensor": {
+            "name": "Referencerum for temperatur"
+          },
+          "use_average_temperature": {
+            "name": "Brug gennemsnitstemperatur"
+          },
+          "covering_type": {
+            "name": "Afskærmningstype",
+            "state": {
+              "window": "Vindue",
+              "door": "Dør"
+            }
+          },
+          "facade": {
+            "name": "Facade",
+            "state": {
+              "north": "Nord",
+              "northeast": "Nordøst",
+              "east": "Øst",
+              "southeast": "Sydøst",
+              "south": "Syd",
+              "southwest": "Sydvest",
+              "west": "Vest",
+              "northwest": "Nordvest"
+            }
+          },
+          "seasonal_target_lift": {
+            "name": "Sæsonbestemt målposition"
+          },
+          "seasonal_derogation_utc_timestamp": {
+            "name": "Manuel overstyring indtil"
+          },
+          "respect_seasonal_comfort": {
+            "name": "Respekt for sæsonkomfort"
+          },
+          "summer_comfort_lift": {
+            "name": "Målposition om sommeren"
+          },
+          "summer_comfort_tilt": {
+            "name": "Mållamelvinkel om sommeren"
+          }
+        }
+      },
       "valve_protection": {
         "name": "Ventilbeskyttelse"
       },
@@ -492,13 +1012,26 @@
         "name": "Komforttilstand"
       },
       "away_mode": {
-        "name": "Fraværstilstand"
+        "name": "Fraværstilstand",
+        "state_attributes": {
+          "away_mode_temperature": {
+            "name": "Måltemperatur for fraværstilstand"
+          }
+        }
       },
       "daylight_saving": {
-        "name": "Sommertid"
+        "name": "Sommertid",
+        "state_attributes": {
+          "hub_time": {
+            "name": "Hubtid"
+          }
+        }
       },
       "summer_comfort_enabled": {
-        "name": "Sommerkomfort aktiveret"
+        "name": "Sommerkomforttilstand"
+      },
+      "seasonal_comfort_enabled": {
+        "name": "Sæsonkomforttilstand"
       },
       "window_detection": {
         "name": "Vinduesregistrering"
@@ -512,10 +1045,6 @@
       "identify": {
         "name": "Identificer"
       },
-      "outlet": {
-        "name": "Stikkontakt"
-      },
-      "ev_charger": { "name": "EV-oplader" },
       "away_mode_turns_off": {
         "name": "Fraværstilstand slukker"
       },
@@ -526,7 +1055,15 @@
         "name": "Passiv tilstand"
       },
       "respect_summer_comfort": {
-        "name": "Respekter sommerkomfort"
+        "name": "Respekter sommerkomfort",
+        "state_attributes": {
+          "summer_comfort_lift": {
+            "name": "Målposition om sommeren"
+          },
+          "summer_comfort_tilt": {
+            "name": "Mållamelvinkel om sommeren"
+          }
+        }
       },
       "interacts_with_room_climate": {
         "name": "Interagerer med rumklima"
@@ -547,24 +1084,183 @@
         "name": "Manuel opvarmning"
       },
       "hot_water": {
-        "name": "Varmt vand"
+        "name": "Varmt vand",
+        "state_attributes": {
+          "boost_end": {
+            "name": "Sluttid for boost"
+          },
+          "is_boosted": {
+            "name": "Boost aktiv"
+          },
+          "next_day_change": {
+            "name": "Dag for næste ændring"
+          },
+          "next_schedule_change": {
+            "name": "Næste tidsplanændring"
+          },
+          "next_schedule_datetime": {
+            "name": "Dato og tid for næste ændring"
+          },
+          "next_schedule_state": {
+            "name": "Næste planlagte tilstand"
+          },
+          "schedule_id": {
+            "name": "Tidsplan-ID"
+          },
+          "schedule_name": {
+            "name": "Tidsplannavn"
+          }
+        }
       },
       "ev_charger": {
-        "name": "Elbillader"
+        "name": "Elbillader",
+        "state_attributes": {
+          "control_state": {
+            "name": "Styringstilstand",
+            "state": {
+              "self_management": "Selvstyring",
+              "consumption_force_off": "Forbrug tvunget fra"
+            }
+          }
+        }
+      },
+      "away_mode_turns_off_channel": {
+        "name": "{channel} Fraværstilstand slukker"
+      },
+      "outlet": {
+        "state_attributes": {
+          "away_mode_action": {
+            "name": "Handling ved fravær",
+            "state": {
+              "off": "Fra",
+              "no_change": "Uændret"
+            }
+          },
+          "control_source": {
+            "name": "Styringskilde",
+            "state": {
+              "from_seasonal_comfort": "Sæsonkomfort",
+              "from_summer_comfort": "Sommerkomfort",
+              "from_schedule": "Tidsplan",
+              "from_manual": "Manuel styring",
+              "from_override": "Overstyring",
+              "from_boost": "Boost",
+              "from_away_mode": "Ude-tilstand"
+            }
+          },
+          "manual_state": {
+            "name": "Manuel tilstand"
+          },
+          "mode": {
+            "name": "Driftstilstand",
+            "state": {
+              "manual": "Manuel",
+              "auto": "Automatisk"
+            }
+          },
+          "name": {
+            "name": "Navn"
+          },
+          "next_day_change": {
+            "name": "Dag for næste ændring"
+          },
+          "next_schedule_change": {
+            "name": "Næste tidsplanændring"
+          },
+          "next_schedule_datetime": {
+            "name": "Dato og tid for næste ændring"
+          },
+          "next_schedule_state": {
+            "name": "Næste planlagte tilstand"
+          },
+          "next_scheduled_date": {
+            "name": "Næste planlagte start"
+          },
+          "next_scheduled_end_date": {
+            "name": "Næste planlagte slutning"
+          },
+          "output_state": {
+            "name": "Udgangstilstand"
+          },
+          "room": {
+            "name": "Rum"
+          },
+          "schedule_id": {
+            "name": "Tidsplan-ID"
+          },
+          "schedule_name": {
+            "name": "Tidsplannavn"
+          },
+          "scheduled_state": {
+            "name": "Planlagt tilstand"
+          }
+        }
       }
     },
     "binary_sensor": {
       "summer_discomfort_prevention": {
-        "name": "Forebyggelse af sommerubehag"
+        "name": "Forebyggelse af sommerubehag",
+        "state_attributes": {
+          "indoor_discomfort_temperature": {
+            "name": "Indendørs ubehagstemperatur"
+          },
+          "outdoor_discomfort_temperature": {
+            "name": "Udendørs ubehagstemperatur"
+          }
+        }
       },
       "summer_comfort_available": {
         "name": "Sommerkomfort tilgængelig"
       },
       "pcm_device_limit_reached": {
-        "name": "Grænsen for PCM-enheder er nået"
+        "name": "Grænsen for PCM-enheder er nået",
+        "state_attributes": {
+          "can_activate_pcm": {
+            "name": "PCM kan aktiveres"
+          },
+          "pcm_online": {
+            "name": "PCM online"
+          },
+          "pcm_status": {
+            "name": "PCM-status",
+            "state": {
+              "fault_signal_lost": "Fejl: signal mistet",
+              "faulted_grid_unavailable": "Fejl: net utilgængeligt"
+            }
+          },
+          "pcm_version": {
+            "name": "PCM-version"
+          }
+        }
+      },
+      "pcm_online": {
+        "name": "PCM online"
+      },
+      "can_activate_pcm": {
+        "name": "PCM kan aktiveres"
+      },
+      "rmb_follow_smart": {
+        "name": "RMB følger smarttilstand"
       },
       "smoke_alarm": {
-        "name": "Røgalarm"
+        "name": "Røgalarm",
+        "state_attributes": {
+          "alarm_sound_level": {
+            "name": "Alarmlydstyrke"
+          },
+          "alarm_sound_mode": {
+            "name": "Alarmlydtilstand"
+          },
+          "hush_duration": {
+            "name": "Varighed af alarmdæmpning"
+          },
+          "led_brightness": {
+            "name": "LED-lysstyrke"
+          },
+          "life_time": {
+            "name": "Levetid"
+          }
+        }
       },
       "heat_alarm": {
         "name": "Varmealarm"
@@ -581,9 +1277,6 @@
       "battery_defect": {
         "name": "Batterifejl"
       },
-      "ac_mains": { "name": "Netspænding" },
-      "test_mode": { "name": "Testtilstand" },
-      "hush_mode": { "name": "Lydløs tilstand" },
       "controllable": {
         "name": "Kan styres"
       },
@@ -615,7 +1308,16 @@
         "name": "Lukket"
       },
       "active": {
-        "name": "Aktiv"
+        "name": "Aktiv",
+        "state_attributes": {
+          "type": {
+            "name": "Enhedstype",
+            "state": {
+              "window": "Vindue",
+              "door": "Dør"
+            }
+          }
+        }
       },
       "boiler_ch_max_setpoint_read_write": {
         "name": "Læsning/skrivning af kedlens maksimale centralvarmeindstillingspunkt"
@@ -676,55 +1378,536 @@
       },
       "test_mode": {
         "name": "Testtilstand"
+      },
+      "is_dimmable_channel": {
+        "name": "{channel} Kan dæmpes"
+      },
+      "is_led_indicator_supported_channel": {
+        "name": "{channel} LED-indikator understøttes"
+      },
+      "is_output_mode_supported_channel": {
+        "name": "{channel} Udgangstilstand understøttes"
+      },
+      "is_power_on_behaviour_supported_channel": {
+        "name": "{channel} Startadfærd understøttes"
       }
     },
     "sensor": {
-      "signal": {
-        "name": "Signal"
+      "weather_temperature": {
+        "name": "Vejrtemperatur"
       },
-      "report_count": { "name": "Rapportantal" },
-      "signal_strength": { "name": "Signalstyrke" },
-      "wifi_signal_strength": { "name": "Wi-Fi-signalstyrke" },
-      "link_quality": { "name": "Linkkvalitet" },
+      "weather_next_day_2pm_temperature": {
+        "name": "Vejrtemperatur næste dag kl. 14"
+      },
+      "signal": {
+        "name": "Signal",
+        "state": {
+          "online": "Online",
+          "no_signal": "Intet signal",
+          "poor": "Dårligt",
+          "medium": "Middel",
+          "good": "Godt",
+          "very_good": "Meget godt"
+        },
+        "state_attributes": {
+          "active": {
+            "name": "Aktiv"
+          },
+          "alarm_sound_level": {
+            "name": "Alarmlydstyrke"
+          },
+          "alarm_sound_mode": {
+            "name": "Alarmlydtilstand"
+          },
+          "api_version": {
+            "name": "API-version"
+          },
+          "can_activate_pcm": {
+            "name": "PCM kan aktiveres"
+          },
+          "controller_reception_lqi": {
+            "name": "Hubbens LQI"
+          },
+          "controller_reception_percent": {
+            "name": "Controllermodtagelse"
+          },
+          "controller_reception_rssi": {
+            "name": "Hubbens RSSI"
+          },
+          "device_id": {
+            "name": "Enheds-ID"
+          },
+          "device_reception_lqi": {
+            "name": "Enhedens LQI"
+          },
+          "device_reception_percent": {
+            "name": "Enhedsmodtagelse"
+          },
+          "device_reception_rssi": {
+            "name": "Enhedens RSSI"
+          },
+          "displayed_signal_strength": {
+            "name": "Signalkvalitet",
+            "state": {
+              "online": "Online",
+              "no_signal": "Intet signal",
+              "poor": "Dårligt",
+              "medium": "Middel",
+              "good": "Godt",
+              "very_good": "Meget godt"
+            }
+          },
+          "enable_notification": {
+            "name": "Notifikationer aktiveret"
+          },
+          "firmware": {
+            "name": "Firmwareversion"
+          },
+          "hardware_generation": {
+            "name": "Hardwaregeneration"
+          },
+          "hub_route": {
+            "name": "Hub rute",
+            "state": {
+              "direct": "Direkte",
+              "repeater": "Repeater"
+            }
+          },
+          "humidity": {
+            "name": "Luftfugtighed"
+          },
+          "hush_duration": {
+            "name": "Varighed af alarmdæmpning"
+          },
+          "indoor_discomfort_temperature": {
+            "name": "Indendørs ubehagstemperatur"
+          },
+          "integration_version": {
+            "name": "Integrationsversion"
+          },
+          "interacts_with_room_climate": {
+            "name": "Interagerer med rumklima"
+          },
+          "last_reset_reason": {
+            "name": "Årsag til seneste genstart"
+          },
+          "led_brightness": {
+            "name": "LED-lysstyrke"
+          },
+          "life_time": {
+            "name": "Levetid"
+          },
+          "model_identifier": {
+            "name": "Modelidentifikator"
+          },
+          "name": {
+            "name": "Navn"
+          },
+          "node_id": {
+            "name": "Zigbee-node-ID"
+          },
+          "outdoor_discomfort_temperature": {
+            "name": "Udendørs ubehagstemperatur"
+          },
+          "output_type": {
+            "name": "Udgangstype",
+            "state": {
+              "relay": "Relæ",
+              "pilot_wire": "Pilotledning"
+            }
+          },
+          "parent_node_id": {
+            "name": "Overordnet node-ID"
+          },
+          "pcm_device_limit_reached": {
+            "name": "Grænsen for PCM-enheder er nået"
+          },
+          "pcm_online": {
+            "name": "PCM online"
+          },
+          "pcm_status": {
+            "name": "PCM-status",
+            "state": {
+              "fault_signal_lost": "Fejl: signal mistet",
+              "faulted_grid_unavailable": "Fejl: net utilgængeligt"
+            }
+          },
+          "pcm_version": {
+            "name": "PCM-version"
+          },
+          "product_identifier": {
+            "name": "Produktidentifikator"
+          },
+          "product_model": {
+            "name": "Reference"
+          },
+          "product_type": {
+            "name": "Produkttype"
+          },
+          "repeater": {
+            "name": "Repeater"
+          },
+          "rmb_follow_smart": {
+            "name": "RMB følger smarttilstand"
+          },
+          "serial_number": {
+            "name": "Serienummer"
+          },
+          "summer_comfort_available": {
+            "name": "Sommerkomfort tilgængelig"
+          },
+          "summer_comfort_enabled": {
+            "name": "Sommerkomforttilstand"
+          },
+          "summer_discomfort_prevention": {
+            "name": "Forebyggelse af sommerubehag"
+          },
+          "target_temperature": {
+            "name": "Måltemperatur"
+          },
+          "temperature": {
+            "name": "Temperatur"
+          },
+          "type": {
+            "name": "Enhedstype",
+            "state": {
+              "window": "Vindue",
+              "door": "Dør"
+            }
+          },
+          "uptime": {
+            "name": "Driftstid"
+          },
+          "uuid": {
+            "name": "UUID"
+          },
+          "vendor": {
+            "name": "Producent"
+          },
+          "wec_version": {
+            "name": "WEC-version"
+          },
+          "wes_status_available": {
+            "name": "WES-status tilgængelig"
+          },
+          "wifi_ip": {
+            "name": "Hubbens IP-adresse"
+          },
+          "wifi_ssid": {
+            "name": "Wi-Fi-netværk"
+          },
+          "wifi_strength": {
+            "name": "Hubbens Wi-Fi-RSSI"
+          },
+          "wifi_strength_percent": {
+            "name": "Hubbens Wi-Fi-kvalitet"
+          },
+          "zigbee_channel": {
+            "name": "Zigbee-kanal"
+          }
+        }
+      },
+      "link_quality": {
+        "name": "Linkkvalitet"
+      },
       "cloud": {
-        "name": "Sky"
+        "name": "Sky",
+        "state": {
+          "connected": "Forbundet",
+          "disconnected": "Afbrudt"
+        }
       },
       "heating_operation_mode": {
-        "name": "Driftstilstand for opvarmning"
+        "name": "Driftstilstand for opvarmning",
+        "state": {
+          "normal": "Normal",
+          "away_mode": "Udetilstand"
+        },
+        "state_attributes": {
+          "last_update_status": {
+            "name": "Status for seneste opdatering",
+            "state": {
+              "success": "Gennemført",
+              "failed": "Mislykket"
+            }
+          },
+          "last_updated": {
+            "name": "Senest opdateret"
+          },
+          "minutes_since_last_update": {
+            "name": "Minutter siden seneste opdatering"
+          }
+        }
       },
       "heating": {
         "name": "Opvarmning",
-        "state": {
-          "off": "Fra",
-          "on": "Til"
+        "state_attributes": {
+          "ch_flow_temperature": {
+            "name": "Kedlens fremløbstemperatur"
+          },
+          "ch_pressure_bar": {
+            "name": "Centralvarmetryk"
+          },
+          "ch_return_temperature": {
+            "name": "Kedlens returtemperatur"
+          },
+          "heating_channel_name": {
+            "name": "Varmekanalens navn"
+          },
+          "hw_temperature": {
+            "name": "Varmtvandstemperatur"
+          },
+          "is_smartvalve_preventing_demand": {
+            "name": "Varmebehov blokeret af smart ventil"
+          },
+          "percentage_demand": {
+            "name": "Varmebehov"
+          },
+          "relative_modulation_level": {
+            "name": "Relativt modulationsniveau"
+          },
+          "room_ids": {
+            "name": "Rum-ID’er"
+          }
         }
       },
       "heating_channel": {
         "name": "Varmekanal {channel}",
-        "state": {
-          "off": "Fra",
-          "on": "Til"
+        "state_attributes": {
+          "ch_flow_temperature": {
+            "name": "Kedlens fremløbstemperatur"
+          },
+          "ch_pressure_bar": {
+            "name": "Centralvarmetryk"
+          },
+          "ch_return_temperature": {
+            "name": "Kedlens returtemperatur"
+          },
+          "heating_channel_name": {
+            "name": "Varmekanalens navn"
+          },
+          "hw_temperature": {
+            "name": "Varmtvandstemperatur"
+          },
+          "is_smartvalve_preventing_demand": {
+            "name": "Varmebehov blokeret af smart ventil"
+          },
+          "percentage_demand": {
+            "name": "Varmebehov"
+          },
+          "relative_modulation_level": {
+            "name": "Relativt modulationsniveau"
+          },
+          "room_ids": {
+            "name": "Rum-ID’er"
+          }
         }
       },
       "hot_water": {
         "name": "Varmt vand",
-        "state": {
-          "off": "Fra",
-          "on": "Til"
+        "state_attributes": {
+          "away_mode_supressed": {
+            "name": "Fraværstilstand undertrykt"
+          },
+          "boost_end": {
+            "name": "Sluttid for boost"
+          },
+          "boost_time_remaining": {
+            "name": "Resterende boosttid"
+          },
+          "is_away_mode": {
+            "name": "Fraværstilstand"
+          },
+          "is_boosted": {
+            "name": "Boost aktiv"
+          },
+          "is_override": {
+            "name": "Tilsidesættelse aktiv"
+          },
+          "next_day_change": {
+            "name": "Dag for næste ændring"
+          },
+          "next_schedule_change": {
+            "name": "Næste tidsplanændring"
+          },
+          "next_schedule_datetime": {
+            "name": "Dato og tid for næste ændring"
+          },
+          "next_schedule_state": {
+            "name": "Næste planlagte tilstand"
+          },
+          "schedule_id": {
+            "name": "Tidsplan-ID"
+          },
+          "schedule_name": {
+            "name": "Tidsplannavn"
+          }
         }
       },
       "hot_water_operation_mode": {
-        "name": "Driftstilstand for varmt vand"
+        "name": "Driftstilstand for varmt vand",
+        "state": {
+          "manual": "Manuel",
+          "auto": "Automatisk",
+          "boost": "Boost",
+          "override": "Tilsidesættelse",
+          "away_mode": "Udetilstand"
+        },
+        "state_attributes": {
+          "boost_time_remaining": {
+            "name": "Resterende boosttid"
+          }
+        }
       },
       "target_temperature": {
         "name": "Måltemperatur"
       },
-      "current_schedule_temperature": { "name": "Aktuel skematemperatur" },
       "floor_temperature": {
         "name": "Gulvtemperatur"
       },
       "boiler_flow_temperature": {
-        "name": "Kedlens fremløbstemperatur"
+        "name": "Kedlens fremløbstemperatur",
+        "state_attributes": {
+          "boiler_ch_max_setpoint_read_write": {
+            "name": "Læsning/skrivning af kedlens maksimale centralvarmeindstillingspunkt"
+          },
+          "boiler_ch_max_setpoint_transfer_enable": {
+            "name": "Overførsel af kedlens maksimale centralvarmeindstillingspunkt aktiveret"
+          },
+          "boiler_ch_setpoint": {
+            "name": "Kedlens centralvarmeindstillingspunkt"
+          },
+          "boiler_ch_setpoint_lower_bound": {
+            "name": "Nedre grænse for kedlens centralvarmeindstillingspunkt"
+          },
+          "boiler_ch_setpoint_upper_bound": {
+            "name": "Øvre grænse for kedlens centralvarmeindstillingspunkt"
+          },
+          "boiler_exhaust_temperature": {
+            "name": "Kedlens røggastemperatur"
+          },
+          "boiler_fault": {
+            "name": "Kedelfejl"
+          },
+          "boiler_hw_setpoint": {
+            "name": "Kedlens varmtvandsindstillingspunkt"
+          },
+          "boiler_hw_setpoint_lower_bound": {
+            "name": "Nedre grænse for kedlens varmtvandsindstillingspunkt"
+          },
+          "boiler_hw_setpoint_read_write": {
+            "name": "Læsning/skrivning af kedlens varmtvandsindstillingspunkt"
+          },
+          "boiler_hw_setpoint_transfer_enable": {
+            "name": "Overførsel af kedlens varmtvandsindstillingspunkt aktiveret"
+          },
+          "boiler_hw_setpoint_upper_bound": {
+            "name": "Øvre grænse for kedlens varmtvandsindstillingspunkt"
+          },
+          "central_heating_2_active": {
+            "name": "Centralvarme 2 aktiv"
+          },
+          "central_heating_active": {
+            "name": "Centralvarme aktiv"
+          },
+          "ch1_flow_enabled": {
+            "name": "Centralvarmekreds 1 fremløb aktiveret"
+          },
+          "ch1_flow_setpoint": {
+            "name": "Centralvarmekreds 1 fremløbsindstillingspunkt"
+          },
+          "ch2_flow_enabled": {
+            "name": "Centralvarmekreds 2 fremløb aktiveret"
+          },
+          "ch2_flow_setpoint": {
+            "name": "Centralvarmekreds 2 fremløbsindstillingspunkt"
+          },
+          "ch_flow_active_lower_setpoint": {
+            "name": "Aktivt nedre centralvarmefremløbsindstillingspunkt"
+          },
+          "ch_flow_active_upper_setpoint": {
+            "name": "Aktivt øvre centralvarmefremløbsindstillingspunkt"
+          },
+          "ch_flow_temperature": {
+            "name": "Kedlens fremløbstemperatur"
+          },
+          "ch_pressure_bar": {
+            "name": "Centralvarmetryk"
+          },
+          "ch_return_temperature": {
+            "name": "Kedlens returtemperatur"
+          },
+          "connection_status": {
+            "name": "Forbindelsesstatus",
+            "state": {
+              "connected": "Forbundet",
+              "disconnected": "Afbrudt"
+            }
+          },
+          "cooling_active": {
+            "name": "Køling aktiv"
+          },
+          "coprocessor_update_status": {
+            "name": "Opdateringsstatus for OpenTherm-coprocessor",
+            "state": {
+              "success": "Gennemført"
+            }
+          },
+          "coprocessor_version": {
+            "name": "Version af OpenTherm-coprocessor"
+          },
+          "delta_t": {
+            "name": "Delta-T"
+          },
+          "diagnostic_event": {
+            "name": "Diagnosticeringshændelse"
+          },
+          "estimated_boiler_output": {
+            "name": "Anslået kedelydelse"
+          },
+          "flame_active": {
+            "name": "Flamme aktiv"
+          },
+          "hot_water_active": {
+            "name": "Varmt vand aktivt"
+          },
+          "hw_enabled": {
+            "name": "Varmt vand aktiveret"
+          },
+          "hw_flow_rate": {
+            "name": "Varmtvandsflow"
+          },
+          "hw_flow_setpoint": {
+            "name": "Varmtvandsfremløbets indstillingspunkt"
+          },
+          "hw_temperature": {
+            "name": "Varmtvandstemperatur"
+          },
+          "maximum_capacity_kw": {
+            "name": "Maksimal kedelkapacitet"
+          },
+          "minimum_modulation_level": {
+            "name": "Mindste modulationsniveau"
+          },
+          "operating_mode": {
+            "name": "Driftstilstand"
+          },
+          "relative_modulation_level": {
+            "name": "Relativt modulationsniveau"
+          },
+          "room_setpoint": {
+            "name": "Rumindstillingspunkt"
+          },
+          "room_temperature": {
+            "name": "Rumtemperatur"
+          },
+          "slave_status": {
+            "name": "OpenTherm-slavestatus"
+          },
+          "tracked_room_id": {
+            "name": "Id for overvåget rum"
+          }
+        }
       },
       "boiler_return_temperature": {
         "name": "Kedlens returtemperatur"
@@ -769,10 +1952,17 @@
         "name": "Centralvarmetryk"
       },
       "connection_status": {
-        "name": "Forbindelsesstatus"
+        "name": "Forbindelsesstatus",
+        "state": {
+          "connected": "Forbundet",
+          "disconnected": "Afbrudt"
+        }
       },
       "coprocessor_update_status": {
-        "name": "Opdateringsstatus for OpenTherm-coprocessor"
+        "name": "Opdateringsstatus for OpenTherm-coprocessor",
+        "state": {
+          "success": "Gennemført"
+        }
       },
       "coprocessor_version": {
         "name": "Version af OpenTherm-coprocessor"
@@ -834,14 +2024,272 @@
       "energy_received": {
         "name": "Modtaget energi"
       },
+      "phase_power": {
+        "name": "Effekt fase {phase}"
+      },
+      "phase_voltage": {
+        "name": "Spænding fase {phase}"
+      },
+      "phase_current": {
+        "name": "Strøm fase {phase}"
+      },
       "equipment_power": {
-        "name": "Udstyr"
+        "name": "Udstyr",
+        "state_attributes": {
+          "active_power": {
+            "name": "Aktiv effekt"
+          },
+          "available_control_states": {
+            "name": "Tilgængelige styringstilstande",
+            "state": {
+              "self_management": "Selvstyring",
+              "consumption_force_off": "Forbrug tvunget fra"
+            }
+          },
+          "cable_stated_power": {
+            "name": "Kablets mærkeeffekt"
+          },
+          "can_be_scheduled": {
+            "name": "Planlægning understøttet"
+          },
+          "cloud_managed": {
+            "name": "Cloudadministreret"
+          },
+          "controllable": {
+            "name": "Kan styres"
+          },
+          "current_control_mode": {
+            "name": "Aktuel styringstilstand",
+            "state": {
+              "self_management": "Selvstyring",
+              "consumption_force_off": "Forbrug tvunget fra"
+            }
+          },
+          "device_type": {
+            "name": "Enhedstype"
+          },
+          "direction": {
+            "name": "Energistrømsretning"
+          },
+          "energy": {
+            "name": "Samlet energi"
+          },
+          "energy_delivered": {
+            "name": "Leveret energi"
+          },
+          "energy_export": {
+            "name": "Energieksport"
+          },
+          "energy_received": {
+            "name": "Modtaget energi"
+          },
+          "equipment_device_id": {
+            "name": "Udstyrets enheds-ID"
+          },
+          "equipment_id": {
+            "name": "Udstyrs-ID"
+          },
+          "equipment_name": {
+            "name": "Udstyrsnavn"
+          },
+          "equipment_uuid": {
+            "name": "Udstyrs-UUID"
+          },
+          "family": {
+            "name": "Udstyrsfamilie"
+          },
+          "fault_status": {
+            "name": "Fejlstatus"
+          },
+          "functional_control_mode": {
+            "name": "Funktionel styringstilstand"
+          },
+          "grid_limit": {
+            "name": "Netgrænse"
+          },
+          "grid_limit_uom": {
+            "name": "Enhed for netgrænse"
+          },
+          "installation_type": {
+            "name": "Installationstype"
+          },
+          "load_setpoint_command_prio": {
+            "name": "Prioriteret belastningsværdi"
+          },
+          "load_shedding_status": {
+            "name": "Lastfrakoblingsstatus"
+          },
+          "load_state_command_optimized": {
+            "name": "Optimeret belastningskommando"
+          },
+          "load_state_command_prio": {
+            "name": "Prioriteret belastningskommando"
+          },
+          "load_state_status": {
+            "name": "Belastningstilstand"
+          },
+          "monitored": {
+            "name": "Overvåget"
+          },
+          "number_of_phases": {
+            "name": "Antal faser"
+          },
+          "onoff_cost_schedule_supported": {
+            "name": "Prisbaseret tænd/sluk-plan understøttet"
+          },
+          "onoff_green_schedule_supported": {
+            "name": "Tænd/sluk-plan for vedvarende energi understøttet"
+          },
+          "operating_status": {
+            "name": "Driftsstatus"
+          },
+          "overview_schedule_id": {
+            "name": "ID for oversigtsplan"
+          },
+          "pcm_mode": {
+            "name": "PCM-tilstand"
+          },
+          "pcm_priority": {
+            "name": "PCM-prioritet"
+          },
+          "pcm_supported": {
+            "name": "PCM understøttet"
+          },
+          "product_identifier": {
+            "name": "Produktidentifikator"
+          },
+          "rms_current": {
+            "name": "Effektiv strøm"
+          },
+          "rms_voltage": {
+            "name": "Effektiv spænding"
+          },
+          "self_consumption": {
+            "name": "Egetforbrug"
+          },
+          "smart_compatible": {
+            "name": "Kompatibel med intelligent styring"
+          },
+          "smart_supported": {
+            "name": "Intelligent styring understøttet"
+          },
+          "stated_power": {
+            "name": "Mærkeeffekt"
+          },
+          "total_active_power": {
+            "name": "Samlet aktiv effekt"
+          }
+        }
+      },
+      "temperature_delta": {
+        "name": "Temperaturforskel",
+        "state_attributes": {
+          "difference_direction": {
+            "name": "Differensberegning",
+            "state": {
+              "external_minus_wiser": "Ekstern minus Wiser"
+            }
+          },
+          "external_temperature_sensor": {
+            "name": "Ekstern temperatursensor"
+          }
+        }
       },
       "current_schedule_temperature": {
         "name": "Aktuel plantemperatur"
       },
       "report_count": {
         "name": "Antal rapporter"
+      },
+      "energy_tariff_daily_average": {
+        "name": "Gennemsnitlig daglig energipris",
+        "state_attributes": {
+          "currency": {
+            "name": "Valuta"
+          },
+          "price_multiplier": {
+            "name": "Prismultiplikator"
+          }
+        }
+      },
+      "energy_tariff_daily_average_100_multiplier": {
+        "name": "Gennemsnitlig daglig energipris ×100",
+        "state_attributes": {
+          "currency": {
+            "name": "Valuta"
+          },
+          "price_multiplier": {
+            "name": "Prismultiplikator"
+          }
+        }
+      },
+      "energy_tariff_current_price": {
+        "name": "Aktuel energipris",
+        "state_attributes": {
+          "currency": {
+            "name": "Valuta"
+          },
+          "price_multiplier": {
+            "name": "Prismultiplikator"
+          }
+        }
+      },
+      "energy_tariff_current_price_100_multiplier": {
+        "name": "Aktuel energipris ×100",
+        "state_attributes": {
+          "currency": {
+            "name": "Valuta"
+          },
+          "price_multiplier": {
+            "name": "Prismultiplikator"
+          }
+        }
+      },
+      "energy_tariff_forecast": {
+        "name": "Prognose for energipriser",
+        "unit_of_measurement": "intervaller",
+        "state_attributes": {
+          "currency": {
+            "name": "Valuta"
+          },
+          "intervals": {
+            "name": "Tarifintervaller"
+          },
+          "price_unit": {
+            "name": "Prisenhed"
+          }
+        }
+      },
+      "energy_tariff_current_day": {
+        "name": "Dagens energipriser",
+        "unit_of_measurement": "intervaller",
+        "state_attributes": {
+          "currency": {
+            "name": "Valuta"
+          },
+          "intervals": {
+            "name": "Tarifintervaller"
+          },
+          "price_unit": {
+            "name": "Prisenhed"
+          }
+        }
+      },
+      "battery": {
+        "state_attributes": {
+          "battery_level": {
+            "name": "Batteritilstand",
+            "state": {
+              "normal": "Normal",
+              "two_thirds": "⅔",
+              "one_third": "⅓",
+              "low": "Lav"
+            }
+          },
+          "battery_voltage": {
+            "name": "Batterispænding"
+          }
+        }
       }
     },
     "water_heater": {
@@ -854,6 +2302,415 @@
               "idle": "Inaktiv",
               "heating": "Opvarmning"
             }
+          },
+          "operation_mode": {
+            "state": {
+              "manual": "Manuel",
+              "auto": "Automatisk",
+              "boost_15m": "Ekstra opvarmning i 15 min.",
+              "boost_30m": "Ekstra opvarmning i 30 min.",
+              "boost_45m": "Ekstra opvarmning i 45 min."
+            }
+          },
+          "boost_end": {
+            "name": "Sluttid for boost"
+          },
+          "control_output_state": {
+            "name": "Styringsudgang"
+          },
+          "custom_ui_more_info": {
+            "name": "Detaljekomponent"
+          },
+          "flame_active": {
+            "name": "Flamme aktiv"
+          },
+          "hot_water_active": {
+            "name": "Varmt vand aktivt"
+          },
+          "is_boosted": {
+            "name": "Boost aktiv"
+          },
+          "is_heating": {
+            "name": "Opvarmning aktiv"
+          },
+          "next_schedule_event": {
+            "name": "Næste planlagte hændelse"
+          },
+          "next_schedule_temp": {
+            "name": "Næste temperatur i tidsplanen"
+          },
+          "opentherm_presets": {
+            "name": "OpenTherm-forudindstillinger"
+          },
+          "schedule_id": {
+            "name": "Tidsplan-ID"
+          },
+          "schedule_name": {
+            "name": "Tidsplannavn"
+          },
+          "wiser_opentherm_hot_water": {
+            "name": "Wiser-OpenTherm-varmtvandsstyring"
+          },
+          "operation_list": {
+            "name": "Tilgængelige driftstilstande",
+            "state": {
+              "manual": "Manuel",
+              "auto": "Automatisk",
+              "boost_15m": "Ekstra opvarmning i 15 min.",
+              "boost_30m": "Ekstra opvarmning i 30 min.",
+              "boost_45m": "Ekstra opvarmning i 45 min."
+            }
+          },
+          "temperature": {
+            "name": "Måltemperatur"
+          },
+          "temperature_unit": {
+            "name": "Temperaturenhed"
+          },
+          "target_temp_step": {
+            "name": "Måltemperaturtrin"
+          }
+        },
+        "state": {
+          "manual": "Manuel",
+          "auto": "Automatisk",
+          "boost_15m": "Ekstra opvarmning i 15 min.",
+          "boost_30m": "Ekstra opvarmning i 30 min.",
+          "boost_45m": "Ekstra opvarmning i 45 min."
+        }
+      }
+    },
+    "cover": {
+      "shutter": {
+        "state_attributes": {
+          "control_source": {
+            "name": "Styringskilde",
+            "state": {
+              "from_seasonal_comfort": "Sæsonkomfort",
+              "from_summer_comfort": "Sommerkomfort",
+              "from_schedule": "Tidsplan",
+              "from_manual": "Manuel styring",
+              "from_override": "Overstyring",
+              "from_boost": "Boost",
+              "from_away_mode": "Ude-tilstand"
+            }
+          },
+          "manual_lift": {
+            "name": "Manuel position"
+          },
+          "target_lift": {
+            "name": "Målposition"
+          },
+          "scheduled_lift": {
+            "name": "Planlagt position"
+          },
+          "manual_tilt": {
+            "name": "Manuel vipning"
+          },
+          "target_tilt": {
+            "name": "Målvipning"
+          },
+          "schedule_id": {
+            "name": "Tidsplan-ID"
+          },
+          "schedule_name": {
+            "name": "Tidsplannavn"
+          },
+          "next_day_change": {
+            "name": "Dag for næste ændring"
+          },
+          "next_schedule_change": {
+            "name": "Næste tidsplanændring"
+          },
+          "next_schedule_datetime": {
+            "name": "Dato og tid for næste ændring"
+          },
+          "next_schedule_state": {
+            "name": "Næste planlagte tilstand"
+          },
+          "respect_summer_comfort": {
+            "name": "Følg sommerkomfort"
+          },
+          "summer_comfort_lift": {
+            "name": "Målposition om sommeren"
+          },
+          "summer_comfort_tilt": {
+            "name": "Mållamelvinkel om sommeren"
+          },
+          "away_mode_action": {
+            "name": "Handling ved fravær",
+            "state": {
+              "close": "Luk",
+              "no_change": "Uændret"
+            }
+          },
+          "current_lift": {
+            "name": "Aktuel position"
+          },
+          "current_state": {
+            "name": "Aktuel tilstand",
+            "state": {
+              "open": "Åben",
+              "closed": "Lukket",
+              "middle": "Delvist åben"
+            }
+          },
+          "current_tilt": {
+            "name": "Aktuel vippeposition"
+          },
+          "device_id": {
+            "name": "Enheds-ID"
+          },
+          "endpoint": {
+            "name": "Zigbee-slutpunkt"
+          },
+          "firmware": {
+            "name": "Firmwareversion"
+          },
+          "is_closed": {
+            "name": "Lukket"
+          },
+          "is_lift_position_supported": {
+            "name": "Positionsstyring understøttet"
+          },
+          "is_open": {
+            "name": "Åben"
+          },
+          "is_tilt_supported": {
+            "name": "Hældning understøttes"
+          },
+          "lift_close_time": {
+            "name": "Lukketid"
+          },
+          "lift_movement": {
+            "name": "Skoddebevægelse",
+            "state": {
+              "stopped": "Stoppet",
+              "opening": "Åbner",
+              "closing": "Lukker",
+              "increasing": "Stigende",
+              "decreasing": "Faldende"
+            }
+          },
+          "lift_open_time": {
+            "name": "Åbningstid"
+          },
+          "mode": {
+            "name": "Driftstilstand",
+            "state": {
+              "manual": "Manuel",
+              "auto": "Automatisk"
+            }
+          },
+          "model": {
+            "name": "Model"
+          },
+          "name": {
+            "name": "Navn"
+          },
+          "product_identifier": {
+            "name": "Produktidentifikator"
+          },
+          "product_model": {
+            "name": "Reference"
+          },
+          "product_type": {
+            "name": "Produkttype"
+          },
+          "room": {
+            "name": "Rum"
+          },
+          "serial_number": {
+            "name": "Serienummer"
+          },
+          "shutter_id": {
+            "name": "Skodde-ID"
+          },
+          "tilt_angle_closed": {
+            "name": "Vippevinkel ved lukket"
+          },
+          "tilt_angle_open": {
+            "name": "Vippevinkel ved åben"
+          },
+          "tilt_movement": {
+            "name": "Vippebevægelse",
+            "state": {
+              "stopped": "Stoppet",
+              "opening": "Åbner",
+              "closing": "Lukker",
+              "increasing": "Stigende",
+              "decreasing": "Faldende"
+            }
+          },
+          "tilt_time": {
+            "name": "Vippetid"
+          },
+          "type": {
+            "name": "Enhedstype"
+          },
+          "uuid": {
+            "name": "UUID"
+          },
+          "vendor": {
+            "name": "Producent"
+          }
+        }
+      }
+    },
+    "light": {
+      "light": {
+        "state_attributes": {
+          "away_mode_action": {
+            "name": "Handling ved fravær",
+            "state": {
+              "off": "Fra",
+              "no_change": "Uændret"
+            }
+          },
+          "control_source": {
+            "name": "Styringskilde",
+            "state": {
+              "from_seasonal_comfort": "Sæsonkomfort",
+              "from_summer_comfort": "Sommerkomfort",
+              "from_schedule": "Tidsplan",
+              "from_manual": "Manuel styring",
+              "from_override": "Overstyring",
+              "from_boost": "Boost",
+              "from_away_mode": "Ude-tilstand"
+            }
+          },
+          "current_level": {
+            "name": "Aktuelt niveau"
+          },
+          "current_percentage": {
+            "name": "Aktuel lysstyrke"
+          },
+          "current_state": {
+            "name": "Aktuel tilstand"
+          },
+          "device_id": {
+            "name": "Enheds-ID"
+          },
+          "endpoint": {
+            "name": "Zigbee-slutpunkt"
+          },
+          "firmware": {
+            "name": "Firmwareversion"
+          },
+          "is_dimmable": {
+            "name": "Kan dæmpes"
+          },
+          "is_led_indicator_supported": {
+            "name": "LED-indikator understøttes"
+          },
+          "is_output_mode_supported": {
+            "name": "Udgangstilstand understøttes"
+          },
+          "is_power_on_behaviour_supported": {
+            "name": "Startadfærd understøttes"
+          },
+          "led_indicator": {
+            "name": "LED-indikator",
+            "state": {
+              "reverse_with_load": "Modsat belastningen",
+              "consistent_with_load": "Følg belastningen",
+              "always_on": "Altid tændt",
+              "always_off": "Altid slukket",
+              "off_after_2s": "Sluk efter 2 sekunder"
+            }
+          },
+          "manual_level": {
+            "name": "Manuelt niveau"
+          },
+          "mode": {
+            "name": "Driftstilstand",
+            "state": {
+              "manual": "Manuel",
+              "auto": "Automatisk"
+            }
+          },
+          "model": {
+            "name": "Model"
+          },
+          "name": {
+            "name": "Navn"
+          },
+          "next_day_change": {
+            "name": "Dag for næste ændring"
+          },
+          "next_schedule_change": {
+            "name": "Næste tidsplanændring"
+          },
+          "next_schedule_datetime": {
+            "name": "Dato og tid for næste ændring"
+          },
+          "next_schedule_percentage": {
+            "name": "Næste planlagte lysstyrke"
+          },
+          "next_schedule_state": {
+            "name": "Næste planlagte tilstand"
+          },
+          "output_mode": {
+            "name": "Udgangstilstand",
+            "state": {
+              "auto": "Automatisk",
+              "rl_led": "RL LED-tilstand"
+            }
+          },
+          "output_range_max": {
+            "name": "Maksimalt udgangsniveau"
+          },
+          "output_range_min": {
+            "name": "Minimalt udgangsniveau"
+          },
+          "override_level": {
+            "name": "Overstyringsniveau"
+          },
+          "power_on_behaviour": {
+            "name": "Startadfærd",
+            "state": {
+              "last_brightness": "Seneste lysstyrke",
+              "specified_brightness": "Angivet lysstyrke"
+            }
+          },
+          "power_on_level": {
+            "name": "Tændingsniveau"
+          },
+          "product_identifier": {
+            "name": "Produktidentifikator"
+          },
+          "product_model": {
+            "name": "Reference"
+          },
+          "product_type": {
+            "name": "Produkttype"
+          },
+          "room": {
+            "name": "Rum"
+          },
+          "schedule_id": {
+            "name": "Tidsplan-ID"
+          },
+          "schedule_name": {
+            "name": "Tidsplannavn"
+          },
+          "scheduled_percentage": {
+            "name": "Planlagt lysstyrke"
+          },
+          "serial_number": {
+            "name": "Serienummer"
+          },
+          "target_percentage": {
+            "name": "Mållysstyrke"
+          },
+          "target_state": {
+            "name": "Måltilstand"
+          },
+          "type": {
+            "name": "Enhedstype"
+          },
+          "uuid": {
+            "name": "UUID"
           }
         }
       }
@@ -867,5 +2724,41 @@
       "target_temperature_increased": "Måltemperaturen for {entity_name} er hævet",
       "target_temperature_decreased": "Måltemperaturen for {entity_name} er sænket"
     }
+  },
+  "common": {
+    "boost_mode_help": "Vælg en fast stigning i måltemperaturen, eller beregn den ud fra det målte temperaturunderskud.",
+    "boost_fixed_boost_help": "Hæver Wisers måltemperatur med denne værdi, når reguleringen anmoder om varme.",
+    "boost_proportional_multiplier_help": "Ganger forskellen mellem den planlagte måltemperatur og den målte temperatur.",
+    "boost_maximum_boost_help": "Begrænser stigningen i måltemperaturen beregnet af den proportionale regulering.",
+    "boost_proportional": "Proportional med temperaturunderskuddet",
+    "failure_notifications": "Fejlmeddelelser",
+    "mobile_notification": "Mobilmeddelelse",
+    "preset_name_duplicate": "Navne på forudindstillinger skal være entydige.",
+    "preset_name_reserved": "Off, Manual, Auto og Custom er reserverede navne. Vælg et andet navn til forudindstillingen.",
+    "panel_import_title": "Importér panelkonfiguration",
+    "panel_restore_layout": "Gendan panelernes rækkefølge og titler",
+    "panel_import_selected": "Importér valgte",
+    "panel_export_too_large": "Wiser-panelkonfigurationen overskrider importgrænsen på 2 MiB og kan ikke eksporteres.",
+    "panel_file_too_large": "Wiser-panelkonfigurationsfilen er for stor.",
+    "panel_file_invalid": "Denne Wiser-panelkonfigurationsfil understøttes ikke.",
+    "panel_file_read_error": "Wiser-panelkonfigurationsfilen kunne ikke læses.",
+    "panel_import_summary": "{available} af {total} gemte paneler kan importeres.",
+    "panel_saved_invalid": "Den gemte konfiguration for panelet {panel} er ugyldig.",
+    "panel_hubs_skipped": "Indstillinger for utilgængelige hubs blev sprunget over: {hubs}.",
+    "panel_nothing_restorable": "Ingen valgte panelindstillinger eller noget layout kan gendannes.",
+    "panel_select_restore": "Vælg mindst ét panel, eller gendan panellayoutet.",
+    "panel_imported": "Importerede Wiser-panelkonfigurationer: {count}.",
+    "panel_layout_restored": "Wiser-panellayoutet er gendannet.",
+    "panel_import_error": "Panelkonfigurationen kunne ikke importeres.",
+    "panel_tabs_save_error": "Wiser-panelfanernes layout kunne ikke gemmes.",
+    "panel_empty": "Ingen Wiser-paneler er tilgængelige.",
+    "panel_load_error": "{panel} kunne ikke indlæses.",
+    "climate_show_heating_glow": "Vis baggrundsglød under opvarmning",
+    "climate_glow_low": "Lav",
+    "climate_glow_high": "Høj",
+    "climate_show_humidity": "Vis luftfugtighed",
+    "climate_inline_layout_description": "Bruger den tilgængelige bredde dynamisk og ombryder efter behov",
+    "climate_target_temperature_missing": "Dette Wiser-rum stiller ikke en måltemperatur til rådighed.",
+    "climate_control_load_failed": "Wiser-klimastyringen kunne ikke indlæses."
   }
 }

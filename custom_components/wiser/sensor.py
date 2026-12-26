@@ -10,6 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime, timedelta
 import logging
+import math
 
 from aioWiserHeatAPI.const import TEXT_OFF, TEXT_ON, TEXT_UNKNOWN
 
@@ -21,6 +22,7 @@ from homeassistant.components.sensor import (
 from homeassistant.const import (
     ATTR_BATTERY_LEVEL,
     EntityCategory,
+    EntityStateAttribute,
     LIGHT_LUX,
     STATE_OFF,
     STATE_ON,
@@ -49,15 +51,12 @@ from .circuit_state import (
     hot_water_output_state,
 )
 from .const import (
-    CONF_ADDITIONAL_SENSORS,
-    CONF_SCHEDULE_SETPOINT_ROOMS,
     CONF_EQUIPMENT_SENSORS,
     CONF_OPENTHERM_SENSORS,
     DATA,
     DOMAIN,
     HOT_WATER,
     MANUFACTURER,
-    MANUFACTURER_SCHNEIDER,
     SIGNAL_STRENGTH_ICONS,
     VERSION,
 )
@@ -68,11 +67,15 @@ from .helpers import (
     get_device_name,
     get_hub_device_info,
     get_hub_via_device_info,
-    get_physical_entity_unique_id,
     get_identifier,
+    get_physical_entity_unique_id,
     get_room_entity_unique_id,
+    get_schedule_change_date,
     get_unique_id,
+    normalize_wiser_attributes,
+    normalize_wiser_enum,
     room_has_climate,
+    schedule_setpoint_room_ids,
 )
 from .opentherm import (
     OPENTHERM_BINARY_SENSOR_KEYS,
@@ -86,6 +89,14 @@ from .opentherm import (
     relative_modulation_level as _relative_modulation_level,
 )
 from .opentherm_detection import opentherm_is_detected
+from .optional_entities import track_optional_entities
+from .tariffs import (
+    TARIFF_SENSOR_KEYS,
+    reported_tariff_sensor_keys,
+    tariff_currency,
+    tariff_price_unit,
+    tariff_schedule_data,
+)
 from .temperature import room_target_temperature
 
 _LOGGER = logging.getLogger(__name__)
@@ -158,9 +169,56 @@ def _selected_room_scheduled_setpoint_sensors(data, selected_room_ids):
     selected_room_ids = {str(room_id) for room_id in selected_room_ids or ()}
     return [
         WiserRoomScheduledSetpointSensor(data, room.id)
-        for room in active_wiser_rooms(data)
+        for room in active_wiser_rooms(data, schedule_only_room_ids=selected_room_ids)
         if str(room.id) in selected_room_ids and not room_has_climate(room)
     ]
+
+
+def _external_temperature_delta_sensors(hass, config_entry, data):
+    """Keep configured diagnostics even while a room cannot use feedback."""
+    from homeassistant.helpers import entity_registry as er
+
+    sensors = []
+    for room in active_wiser_rooms(data):
+        controller = data.external_room_control
+        registry = er.async_get(hass)
+        entity_id = registry.async_get_entity_id(
+            "sensor",
+            DOMAIN,
+            get_room_entity_unique_id(data, room.id, "temperature_delta"),
+        )
+        entry = registry.async_get(entity_id) if entity_id else None
+        owned_entry = entry is not None and entry.config_entry_id == config_entry.entry_id
+        if controller.temperature_sensor_entity_id(room.id):
+            if owned_entry and entry.disabled_by == er.RegistryEntryDisabler.INTEGRATION:
+                registry.async_update_entity(entity_id, disabled_by=None)
+            sensors.append(WiserExternalTemperatureDeltaSensor(data, room.id))
+        elif owned_entry and entry.disabled_by is None:
+            # Keep the registry entry across option reloads. Deleting it while
+            # its restored state exists can expose a registry-less Sensor row.
+            # Only reverse our own disablement when the source is reassigned.
+            registry.async_update_entity(
+                entity_id, disabled_by=er.RegistryEntryDisabler.INTEGRATION
+            )
+            # HA 2026.7 leaves restored states in place when an entry is disabled.
+            state = hass.states.get(entity_id)
+            if state is not None and state.attributes.get(
+                EntityStateAttribute.RESTORED
+            ):
+                hass.states.async_remove(entity_id)
+    return sensors
+
+
+def _tariff_sensors(hass, config_entry, data):
+    """Register every metric, enabling it only once valid tariff data arrives."""
+    sensors = [WiserTariffSensor(data, key) for key in TARIFF_SENSOR_KEYS]
+    track_optional_entities(
+        hass, config_entry, data, sensors, "sensor",
+        group="tariff",
+        capability_key=lambda entity: f"tariff.{entity._tariff_key}",
+        detect=lambda: {f"tariff.{key}" for key in reported_tariff_sensor_keys(data)},
+    )
+    return sensors
 
 
 async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entities):
@@ -169,14 +227,6 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     wiser_sensors = []
     equipment_sensors_enabled = config_entry.options.get(
         CONF_EQUIPMENT_SENSORS, False
-    )
-    additional_sensor_options = config_entry.options.get(
-        CONF_ADDITIONAL_SENSORS, {}
-    )
-    if not isinstance(additional_sensor_options, dict):
-        additional_sensor_options = {}
-    schedule_setpoint_rooms = additional_sensor_options.get(
-        CONF_SCHEDULE_SETPOINT_ROOMS, []
     )
 
     # Add signal sensors for all devices
@@ -193,6 +243,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
         signal_sensor_device_ids = set()
         battery_sensor_device_ids = set()
         for device in data.wiserhub.devices.all:
+            if not getattr(device, "has_physical_device", True):
+                continue
             if device.id not in signal_sensor_device_ids:
                 signal_sensor_device_ids.add(device.id)
                 wiser_sensors.append(
@@ -257,6 +309,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     # Add cloud status sensor
     _LOGGER.debug("Setting up Cloud sensor")
     wiser_sensors.append(WiserSystemCloudSensor(data, sensor_type="Cloud"))
+
+    wiser_sensors.extend(_tariff_sensors(hass, config_entry, data))
 
     # Add operation sensor
     _LOGGER.debug("Setting up Heating Operation Mode sensor")
@@ -445,6 +499,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
                     ),
                 ]
             )
+            wiser_sensors.extend(_power_tag_phase_sensors(data, power_tag))
             # Add an equipment sensor for PowerTags
             if equipment_sensors_enabled and power_tag.equipment is not None:
                 wiser_sensors.append(WiserEquipmentSensor(data, power_tag.id))
@@ -494,8 +549,11 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
                 wiser_sensors.append(WiserLTSHumiditySensor(data, room.roomstat_id))
 
     wiser_sensors.extend(
-        _selected_room_scheduled_setpoint_sensors(data, schedule_setpoint_rooms)
+        _selected_room_scheduled_setpoint_sensors(
+            data, schedule_setpoint_room_ids(config_entry.options)
+        )
     )
+    wiser_sensors.extend(_external_temperature_delta_sensors(hass, config_entry, data))
 
     # Add smoke-alarm sensors
     for device in data.wiserhub.devices.smokealarms.all:
@@ -573,9 +631,19 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
                         data, heating_actuator.id, sensor_type="floor_current_temp"
                     )
                 )
-
-
-
+    # Weather sensors are supported on generation 2+ hubs with shutters.
+    # Some coordinator-compatible data objects (including older integrations)
+    # do not expose hub_version. Treat those as first-generation hubs, which
+    # do not support shutter weather sensors.
+    if getattr(data, "hub_version", 1) > 1 and data.wiserhub.devices.shutters.all:
+        wiser_sensors.extend(
+            [
+                WiserLTSWeatherSensor(data, 0, sensor_type="temperature"),
+                WiserLTSWeatherSensor(
+                    data, 0, sensor_type="next_day_2pm_temperature"
+                ),
+            ]
+        )
     async_add_entities(wiser_sensors, True)
 
 
@@ -662,6 +730,8 @@ class WiserSensor(WiserEntityMixin, CoordinatorEntity, SensorEntity):
 
 class WiserBatterySensor(WiserSensor):
     """Definition of a Wiser device battery sensor."""
+
+    _attr_translation_key = "battery"
 
     def __init__(
         self,
@@ -756,10 +826,10 @@ class WiserBatterySensor(WiserSensor):
         battery = getattr(self._device, "battery", None)
         if battery is None:
             return {}
-        return {
+        return normalize_wiser_attributes({
             "battery_voltage": getattr(battery, "voltage", None),
             ATTR_BATTERY_LEVEL: getattr(battery, "level", TEXT_UNKNOWN),
-        }
+        })
 
     @property
     def device_info(self):
@@ -824,6 +894,13 @@ class WiserSmokeAlarmReportCountSensor(WiserSensor):
         }
 
 
+def _wiser_state_key(value):
+    """Expose stable enum keys; HA owns the displayed text and unknown state."""
+    if value is None or value == TEXT_UNKNOWN:
+        return None
+    return normalize_wiser_enum(value)
+
+
 class WiserDeviceSignalSensor(WiserSensor):
     """Definition of Wiser Device Sensor."""
 
@@ -836,7 +913,7 @@ class WiserDeviceSignalSensor(WiserSensor):
             self._device = self._data.wiserhub.system
         else:
             self._device = self._data.wiserhub.devices.get_by_id(self._device_id)
-        self._state = self._device.signal.displayed_signal_strength
+        self._state = _wiser_state_key(self._device.signal.displayed_signal_strength)
 
     @callback
     def _handle_coordinator_update(self) -> None:
@@ -846,7 +923,7 @@ class WiserDeviceSignalSensor(WiserSensor):
             self._device = self._data.wiserhub.system
         else:
             self._device = self._data.wiserhub.devices.get_by_id(self._device_id)
-        self._state = self._device.signal.displayed_signal_strength
+        self._state = _wiser_state_key(self._device.signal.displayed_signal_strength)
         self.async_write_ha_state()
 
     async def async_update(self) -> None:
@@ -942,7 +1019,7 @@ class WiserDeviceSignalSensor(WiserSensor):
                     if self._data.wiserhub.devices.get_by_node_id(
                         self._device.parent_node_id
                     )
-                    else "Unknown"
+                    else None
                 )
         else:
             # Show Wifi info
@@ -989,6 +1066,10 @@ class WiserDeviceSignalSensor(WiserSensor):
                     self._device.pcm_device_limit_reached
                 )
                 attrs["can_activate_pcm"] = self._device.can_activate_pcm
+                attrs["pcm_online"] = self._device.pcm_online
+                attrs["wec_version"] = self._device.wec_version
+                attrs["wes_status_available"] = self._device.wes_status_available
+                attrs["rmb_follow_smart"] = self._device.rmb_follow_smart
 
         # Other
         device = self._data.wiserhub.devices.get_by_id(self._device_id)
@@ -1035,7 +1116,7 @@ class WiserDeviceSignalSensor(WiserSensor):
                 self._device.interacts_with_room_climate
             )
 
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
 
 class WiserHubWifiSignalSensor(WiserSensor):
@@ -1052,7 +1133,7 @@ class WiserHubWifiSignalSensor(WiserSensor):
         super().__init__(
             data,
             sensor_type="wifi_signal_strength",
-            translation_key="wifi_signal_strength",
+            use_device_class_name=True,
         )
         self._state = self._read_signal_strength()
 
@@ -1083,7 +1164,9 @@ class WiserDeviceReceptionSensor(WiserSensor):
     def __init__(self, data, device_id: int, reception_type: str) -> None:
         """Initialise the reception sensor."""
         super().__init__(
-            data, device_id, reception_type, translation_key=reception_type
+            data, device_id, reception_type,
+            translation_key=None if reception_type == "signal_strength" else reception_type,
+            use_device_class_name=reception_type == "signal_strength",
         )
         if reception_type == "signal_strength":
             self._attr_device_class = SensorDeviceClass.SIGNAL_STRENGTH
@@ -1156,21 +1239,29 @@ class WiserSystemHotWaterPreset(WiserSensor):
         """Fetch new state data for the sensor."""
         super()._handle_coordinator_update()
         self._device = self._data.wiserhub.hotwater
-        mode = "Manual" if self._device.mode != "Auto" else "Auto"
-        state = ""
         if self._device.is_boosted:
-            state = f"Boost {int(self._device.boost_time_remaining / 60)}m"
+            self._state = "boost"
         elif self._device.is_override:
-            state = "Override"
+            self._state = "override"
         elif self._device.is_away_mode:
-            state = "Away Mode"
-
-        self._state = f"{mode}{' - ' + state if state else ''}"
+            self._state = "away_mode"
+        else:
+            self._state = "auto" if self._device.mode == "Auto" else "manual"
         self.async_write_ha_state()
 
     async def async_update(self) -> None:
         """Fetch new state data for the sensor."""
         await super().async_update()
+
+    @property
+    def extra_state_attributes(self):
+        """Keep boost duration numeric instead of embedding it in a state label."""
+        hotwater = self._data.wiserhub.hotwater
+        return normalize_wiser_attributes({
+            "boost_time_remaining": (
+                hotwater.boost_time_remaining if hotwater.is_boosted else 0
+            ) if hotwater is not None else None
+        })
 
     @property
     def icon(self):
@@ -1259,14 +1350,15 @@ class WiserSystemCircuitState(WiserSensor):
         attrs = {}
         circuit = self._circuit()
         if circuit is None:
-            return attrs
+            return normalize_wiser_attributes(attrs)
         if self._sensor_type == "Heating":
             heating_channel = circuit
-            attrs[f"percentage_demand_{heating_channel.name}"] = (
+            attrs["heating_channel_name"] = heating_channel.name
+            attrs["percentage_demand"] = (
                 heating_channel.percentage_demand
             )
-            attrs[f"room_ids_{heating_channel.name}"] = heating_channel.room_ids
-            attrs[f"is_smartvalve_preventing_demand_{heating_channel.name}"] = (
+            attrs["room_ids"] = heating_channel.room_ids
+            attrs["is_smartvalve_preventing_demand"] = (
                 heating_channel.is_smart_valve_preventing_demand
             )
             system = getattr(self._data.wiserhub, "system", None)
@@ -1299,11 +1391,11 @@ class WiserSystemCircuitState(WiserSensor):
             if hw.schedule:
                 attrs["schedule_id"] = hw.schedule.id
                 attrs["schedule_name"] = hw.schedule.name
-                attrs["next_day_change"] = str(hw.schedule.next.day)
+                attrs["next_day_change"] = get_schedule_change_date(hw.schedule.next.datetime)
                 attrs["next_schedule_change"] = str(hw.schedule.next.time)
                 attrs["next_schedule_datetime"] = str(hw.schedule.next.datetime)
                 attrs["next_schedule_state"] = hw.schedule.next.setting
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
     @property
     def device_info(self):
@@ -1335,13 +1427,13 @@ class WiserSystemCloudSensor(WiserSensor):
     def _handle_coordinator_update(self) -> None:
         """Fetch new state data for the sensor."""
         super()._handle_coordinator_update()
-        self._state = self._data.wiserhub.system.cloud.connection_status
+        self._state = _wiser_state_key(self._data.wiserhub.system.cloud.connection_status)
         self.async_write_ha_state()
 
     @property
     def icon(self):
         """Return icon."""
-        if self._state == "Connected":
+        if self._state == "connected":
             return "mdi:cloud-check"
         return "mdi:cloud-alert"
 
@@ -1360,13 +1452,13 @@ class WiserSystemOperationModeSensor(WiserSensor):
     def mode(self):
         """Return mode."""
         return (
-            "Away Mode" if self._data.wiserhub.system.is_away_mode_enabled else "Normal"
+            "away_mode" if self._data.wiserhub.system.is_away_mode_enabled else "normal"
         )
 
     @property
     def icon(self):
         """Return icon."""
-        return "mdi:check" if self.mode == "Normal" else "mdi:alert"
+        return "mdi:check" if self.mode == "normal" else "mdi:alert"
 
     @property
     def extra_state_attributes(self):
@@ -1377,11 +1469,19 @@ class WiserSystemOperationModeSensor(WiserSensor):
             (datetime.now() - self._data.last_update_time).total_seconds() / 60
         )
         attrs["last_update_status"] = self._data.last_update_status
-        return attrs
+        return normalize_wiser_attributes(attrs)
+
+
+def _equipment_rms_voltage(power) -> int | float | None:
+    """Read RMS voltage from either form of the API accessor."""
+    voltage = power.rms_voltage
+    return voltage() if callable(voltage) else voltage
 
 
 class WiserCurrentVoltageSensor(WiserSensor):
     """Sensor for voltage of equipment devices"""
+
+    _attr_state_class = SensorStateClass.MEASUREMENT
 
     def __init__(self, data, device_id, sensor_type="") -> None:
         super().__init__(data, device_id, sensor_type)
@@ -1407,10 +1507,10 @@ class WiserCurrentVoltageSensor(WiserSensor):
         return "mdi:lightning-bolt-circle"
 
     @property
-    def state(self) -> float:
+    def state(self) -> float | None:
         """Return the state of the entity."""
         if self._sensor_type == "Voltage":
-            return self._device.equipment.power.rms_voltage
+            return _equipment_rms_voltage(self._device.equipment.power)
         if self._sensor_type == "Current":
             return self._device.equipment.power.rms_current
 
@@ -1432,6 +1532,90 @@ class WiserCurrentVoltageSensor(WiserSensor):
             "model": self._device.product_type,
             "sw_version": self._device.firmware_version,
             **get_hub_via_device_info(self._data),
+        }
+
+
+def _power_tag_phase_sensors(data, power_tag) -> list[WiserPowerTagPhaseSensor]:
+    """Add optional phase telemetry only for three-phase PowerTags."""
+    equipment = power_tag.equipment
+    if equipment is None or equipment.number_of_phases != "Three":
+        return []
+    # Existing voltage/current sensors already represent phase A. The existing
+    # power sensor reports total power, so expose phase A power separately.
+    return [
+        WiserPowerTagPhaseSensor(data, power_tag.id, quantity, phase)
+        for phase in ("A", "B", "C")
+        for quantity in ("power", "voltage", "current")
+        if phase != "A" or quantity == "power"
+    ]
+
+
+class WiserPowerTagPhaseSensor(WiserSensor):
+    """Optional instantaneous electrical measurement for one PowerTag phase."""
+
+    _attr_entity_registry_enabled_default = False
+    _attr_state_class = SensorStateClass.MEASUREMENT
+
+    def __init__(self, data, device_id: int, quantity: str, phase: str) -> None:
+        """Keep phase identity independent of the device's display name."""
+        super().__init__(
+            data,
+            device_id,
+            sensor_type=f"{quantity} phase {phase}",
+            translation_key=f"phase_{quantity}",
+            translation_placeholders={"phase": phase},
+        )
+        self._quantity = quantity
+        self._phase = phase
+        self._attr_device_class, self._attr_native_unit_of_measurement = {
+            "power": (SensorDeviceClass.POWER, UnitOfPower.WATT),
+            "voltage": (SensorDeviceClass.VOLTAGE, UnitOfElectricPotential.VOLT),
+            "current": (SensorDeviceClass.CURRENT, UnitOfElectricCurrent.AMPERE),
+        }[quantity]
+
+    @property
+    def unique_id(self):
+        """Return a stable ID for this device, measurement and phase."""
+        return get_physical_entity_unique_id(
+            self._data,
+            "sensor",
+            self._device_id,
+            f"{self._quantity}_phase_{self._phase.lower()}",
+        )
+
+    @property
+    def native_value(self) -> int | float | None:
+        """Read live telemetry, preserving zero and missing measurements."""
+        device = self._data.wiserhub.devices.get_by_id(self._device_id)
+        equipment = getattr(device, "equipment", None)
+        power = getattr(equipment, "power", None)
+        if power is None or equipment.number_of_phases != "Three":
+            return None
+        accessor = {
+            "power": "active_power",
+            "voltage": "rms_voltage",
+            "current": "rms_current",
+        }[self._quantity]
+        if self._phase != "A":
+            accessor += f"_ph_{self._phase.lower()}"
+        value = getattr(power, accessor, None)
+        return value() if callable(value) else value
+
+    @property
+    def state(self):
+        """Expose the live native measurement through the legacy sensor base."""
+        return self.native_value
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Write updated telemetry after a hub refresh."""
+        self.async_write_ha_state()
+
+    @property
+    def device_info(self):
+        """Attach phase measurements to the existing physical PowerTag."""
+        return {
+            "identifiers": {(DOMAIN, get_identifier(self._data, self._device_id))},
         }
 
 
@@ -1515,6 +1699,114 @@ class WiserSmartplugPower(WiserSensor):
         return UnitOfEnergy.KILO_WATT_HOUR
 
 
+class WiserExternalTemperatureDeltaSensor(
+    WiserEntityMixin, CoordinatorEntity, SensorEntity
+):
+    """External feedback minus the hub's original measured room temperature."""
+
+    _attr_has_entity_name = True
+    _attr_translation_key = "temperature_delta"
+    _attr_icon = "mdi:delta"
+    _attr_entity_category = EntityCategory.DIAGNOSTIC
+    _attr_device_class = SensorDeviceClass.TEMPERATURE_DELTA
+    _attr_native_unit_of_measurement = UnitOfTemperature.CELSIUS
+    _attr_state_class = SensorStateClass.MEASUREMENT
+    _attr_suggested_display_precision = 2
+
+    def __init__(self, data, room_id: int) -> None:
+        """Keep the room identity independent of its assigned source."""
+        super().__init__(data)
+        self._data = data
+        self._room_id = room_id
+
+    @property
+    def unique_id(self):
+        """Retain history when the room or source is renamed or reassigned."""
+        return get_room_entity_unique_id(
+            self._data, self._room_id, "temperature_delta"
+        )
+
+    @property
+    def native_value(self):
+        """Subtract Celsius measurements, leaving delta conversion to HA."""
+        controller = self._data.external_room_control
+        external = controller.external_temperature(self._room_id)
+        room = self._data.wiserhub.rooms.get_by_id(self._room_id)
+        wiser = getattr(room, "current_temperature", None)
+        if external is None or isinstance(wiser, bool):
+            return None
+        try:
+            wiser = float(wiser)
+        except (TypeError, ValueError):
+            return None
+        if not math.isfinite(wiser):
+            return None
+        return round(external - wiser, 2)
+
+    @property
+    def available(self):
+        """Require a successful hub refresh and both usable measurements."""
+        return super().available and self.native_value is not None
+
+    @property
+    def extra_state_attributes(self):
+        """Identify the measurement source and the difference direction."""
+        return normalize_wiser_attributes({
+            "external_temperature_sensor": (
+                self._data.external_room_control.temperature_sensor_entity_id(
+                    self._room_id
+                )
+            ),
+            "difference_direction": "external_minus_wiser",
+        })
+
+    @property
+    def device_info(self):
+        """Attach the diagnostic to the existing logical room device."""
+        return {
+            "name": get_device_name(self._data, self._room_id, "room"),
+            "identifiers": {
+                (DOMAIN, get_identifier(self._data, self._room_id, "room"))
+            },
+            "manufacturer": MANUFACTURER,
+            "model": "Room",
+            **get_hub_via_device_info(self._data),
+        }
+
+    async def async_added_to_hass(self) -> None:
+        """Update on source changes as well as hub refreshes and source expiry."""
+        from homeassistant.helpers.event import (
+            async_track_state_change_event,
+            async_track_time_interval,
+        )
+
+        await super().async_added_to_hass()
+        source = self._data.external_room_control.temperature_sensor_entity_id(
+            self._room_id
+        )
+        if source:
+            self.async_on_remove(
+                async_track_state_change_event(
+                    self.hass, [source], self._async_source_updated
+                )
+            )
+        self.async_on_remove(
+            async_track_time_interval(
+                self.hass, self._async_source_updated, timedelta(seconds=30)
+            )
+        )
+
+    @callback
+    def _async_source_updated(self, _event=None):
+        """Publish source changes and expire stale values without a hub event."""
+        self.async_write_ha_state()
+
+    @callback
+    def _handle_coordinator_update(self):
+        """Publish the latest Wiser measurement and hub availability."""
+        self.async_write_ha_state()
+
+
 class WiserRoomScheduledSetpointSensor(WiserSensor):
     """Scheduled setpoint reported for a Wiser room without climate control."""
 
@@ -1566,6 +1858,69 @@ class WiserRoomScheduledSetpointSensor(WiserSensor):
             "suggested_area": room.name,
             **get_hub_via_device_info(self._data),
         }
+
+
+class WiserTariffSensor(WiserSensor):
+    """Expose energy tariff summaries and interval schedules."""
+
+    def __init__(self, data, tariff_key: str) -> None:
+        super().__init__(
+            data,
+            0,
+            f"Energy Tariff {tariff_key.replace('_', ' ').title()}",
+            translation_key=f"energy_tariff_{tariff_key}",
+        )
+        self._tariff_key = tariff_key
+        self._update_state()
+
+    @property
+    def unique_id(self):
+        return get_unique_id(
+            self._data, "sensor", f"energy_tariff_{self._tariff_key}", 0
+        )
+
+    @property
+    def available(self):
+        """Keep discovered sensors through outages without reporting Unknown."""
+        return super().available and self._state is not None
+
+    @property
+    def native_unit_of_measurement(self):
+        """Use HA currency (or the override), without converting hub prices."""
+        if self._tariff_key in ("forecast", "current_day"):
+            return None  # The interval-count unit is translated in the catalogue.
+        multiplier = 100 if self._tariff_key.endswith("100_multiplier") else 1
+        return tariff_price_unit(tariff_currency(self._data), multiplier)
+
+    @property
+    def state_class(self):
+        """Only current prices represent a measurement at the current time."""
+        if self._tariff_key in ("current_price", "current_price_100_multiplier"):
+            return SensorStateClass.MEASUREMENT
+        return None
+
+    def _update_state(self) -> None:
+        snapshot = tariff_schedule_data(self._data)
+        if self._tariff_key in ("forecast", "current_day"):
+            intervals = snapshot[self._tariff_key]
+            self._state = len(intervals) if snapshot["available"] and intervals else None
+            self._attr_extra_state_attributes = {
+                "intervals": intervals,
+                "currency": snapshot["currency"],
+                "price_unit": snapshot["unit"],
+            }
+        else:
+            self._state = snapshot[self._tariff_key]
+            self._attr_extra_state_attributes = {
+                "currency": snapshot["currency"],
+                "price_multiplier": 100 if self._tariff_key.endswith("100_multiplier") else 1,
+            }
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        super()._handle_coordinator_update()
+        self._update_state()
+        self.async_write_ha_state()
 
 
 class WiserLTSTempSensor(WiserSensor):
@@ -1818,6 +2173,8 @@ class WiserOpenThermAttributeSensor(WiserSensor):
             )
         except (AttributeError, KeyError, TypeError):
             self._state = None
+        if self._sensor_key in {"connection_status", "coprocessor_update_status"}:
+            self._state = _wiser_state_key(self._state)
         self.async_write_ha_state()
 
     @property
@@ -2050,7 +2407,7 @@ class WiserLTSOpenthermSensor(WiserSensor):
                         attrs[key] = opentherm_sensor_value(opentherm, key)
                     except (AttributeError, KeyError, TypeError):
                         continue
-        return attrs
+        return normalize_wiser_attributes(attrs)
 
     @property
     def icon(self):
@@ -2691,7 +3048,7 @@ class WiserEquipmentSensor(WiserSensor):
             "installation_type": equipment.installation_type,
             "equipment_id": equipment.id,
             "equipment_device_id": equipment.device_id,
-            # Retain the existing key spelling for attribute compatibility.
+            # The shared attribute formatter exposes this key in lowercase.
             "equipment_UUID": equipment.uuid,
             "controllable": equipment.controllable,
             "cloud_managed": equipment.cloud_managed,
@@ -2734,13 +3091,13 @@ class WiserEquipmentSensor(WiserSensor):
         # PowerTagE attributes
         if equipment.device_type in ("PTE", "PowerTagE"):
             attrs["grid_limit"] = getattr(self._device, "grid_limit", None)
-            # Retain the existing key spelling for attribute compatibility.
+            # The shared attribute formatter exposes this key in lowercase.
             attrs["grid_limit_Uom"] = getattr(self._device, "grid_limit_uom", None)
             attrs["energy_export"] = getattr(self._device, "energy_export", None)
             attrs["self_consumption"] = getattr(self._device, "self_consumption", None)
 
             attrs["rms_current"] = power.rms_current
-            attrs["rms_voltage"] = power.rms_voltage
+            attrs["rms_voltage"] = _equipment_rms_voltage(power)
             attrs["energy_received"] = power.current_summation_received
 
         # PowerTagE and SmartPlug attributes
@@ -2755,4 +3112,69 @@ class WiserEquipmentSensor(WiserSensor):
                 equipment, "cable_stated_power", None
             )
 
-        return attrs
+        return normalize_wiser_attributes(attrs)
+
+class WiserLTSWeatherSensor(WiserSensor):
+    """Sensor for long term stats for weather temperature and Next days 2PM temperature"""
+
+    def __init__(self, data, device_id, sensor_type="") -> None:
+        """Initialise the operation mode sensor."""
+        self._lts_sensor_type = sensor_type
+        if sensor_type == "temperature":
+            super().__init__(
+                data,
+                device_id,
+                "LTS Weather Temperature",
+                translation_key="weather_temperature",
+            )
+        elif sensor_type == "next_day_2pm_temperature":
+            super().__init__(
+                data,
+                device_id,
+                "LTS Weather Next Day 2PM Temperature",
+                translation_key="weather_next_day_2pm_temperature",
+            )
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        """Fetch new state data for the sensor."""
+        super()._handle_coordinator_update()
+        weather = getattr(self._data.wiserhub.system, "weather", None)
+        if self._lts_sensor_type == "temperature":
+            self._state = getattr(weather, "temperature", None)
+        elif self._lts_sensor_type == "next_day_2pm_temperature":
+            self._state = getattr(weather, "next_day_2pm_temperature", None)
+        self.async_write_ha_state()
+
+    @property
+    def device_info(self):
+        """Return device specific attributes."""
+        return get_hub_device_info(self._data)
+
+
+    @property
+    def icon(self):
+        """Return icon for sensor"""
+        return "mdi:thermometer-water"
+
+    @property
+    def device_class(self):
+        return SensorDeviceClass.TEMPERATURE
+
+    @property
+    def state_class(self):
+        """Keep measurement statistics for current weather, not forecasts."""
+        if self._lts_sensor_type == "temperature":
+            return SensorStateClass.MEASUREMENT
+        return None
+
+    @property
+    def native_value(self):
+        """Return the state of the entity."""
+        return self._state
+
+    @property
+    def native_unit_of_measurement(self):
+        if self._state == "Off":
+            return None
+        return UnitOfTemperature.CELSIUS

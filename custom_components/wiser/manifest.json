@@ -4,6 +4,11 @@
   "after_dependencies": [
     "history_stats"
   ],
+  "categories": [
+    "climate",
+    "hubs_protocols.smart_home_hubs",
+    "energy"
+  ],
   "codeowners": [
     "@asantaga",
     "@msp1974",
@@ -22,9 +27,9 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/asantaga/wiserHomeAssistantPlatform/issues",
   "requirements": [
-    "aioWiserHeatAPI==1.7.10"
+    "aioWiserHeatAPI==1.7.18"
   ],
-  "version": "4.1.0b3",
+  "version": "4.2.0b7",
   "zeroconf": [
     {
       "type": "_http._tcp.local.",

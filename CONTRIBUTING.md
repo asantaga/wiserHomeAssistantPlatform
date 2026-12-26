@@ -83,9 +83,25 @@ Restart Home Assistant after each change — Home Assistant does not hot-reload
 custom components.
 
 The minimum supported Home Assistant version is declared in `hacs.json`
-(currently 2025.5); don't use APIs newer than that without raising the minimum
+(currently 2026.7); don't use APIs newer than that without raising the minimum
 deliberately.
 
+
+## Home Assistant runtime checks
+
+The lightweight unit suite uses Home Assistant stubs. The separate temperature
+conversion suite runs the production delta sensor through Home Assistant's real
+`SensorEntity.state`, checking positive, negative and zero differences in °F,
+native °C values and unavailable readings. It also checks removal/reassignment against the real entity registry, preserving one entry without delete/create events. CI runs this suite in its own Python
+3.14 environment so the stubs cannot replace Home Assistant's converters.
+CI runs these tests against both the minimum supported Home Assistant release
+declared in `hacs.json` and the newer version pinned in the runtime requirements.
+
+```sh
+python3.14 -m venv /tmp/wiser-ha-runtime
+/tmp/wiser-ha-runtime/bin/python -m pip install -r tests/ha_runtime/requirements.txt
+/tmp/wiser-ha-runtime/bin/python -m unittest discover -s tests/ha_runtime
+```
 
 ## Code style
 
@@ -119,6 +135,9 @@ key`.
 # Local development package
 python3 scripts/build.py --channel dev
 
+# Rebuild every local card/panel, then package the integration
+python3 scripts/build.py --channel dev --build-frontend
+
 # Local development package using a manually installed API
 python3 scripts/build.py --channel dev --use-installed-api
 
@@ -129,7 +148,14 @@ python3 scripts/build.py --release --channel stable
 python3 scripts/build.py --release --channel dev
 ```
 
-The build downloads every card and panel declared in
+With `--build-frontend`, the builder runs `node scripts/build.mjs` in each
+registered repository, passing `--dev` for `--channel dev` or `--release` for
+`--channel stable`, then packages those local outputs. Node
+dependencies must already be installed. Frontend builds update their own version
+metadata. This option requires all local repositories and cannot be combined
+with `--release` or `--without-frontend`.
+
+Otherwise, the build downloads every card and panel declared in
 `custom_components/wiser/frontend/cards.json` from its own GitHub repository.
 Stable builds use stable frontend releases; prerelease builds use the most
 recently published stable or prerelease release. In a running installation,
@@ -138,12 +164,14 @@ integration; without that option it offers stable releases only. See
 [Adding frontend cards and panels](docs/frontend-registry.md) for the registry
 format and shared panel API.
 
-The source manifest pins the released `aioWiserHeatAPI` version. A dev-channel
-build uses the newest published API prerelease that is newer than the released
-pin; if none is available, or PyPI cannot be checked, it retains the released
+The source manifest pins an `aioWiserHeatAPI` version; dev-channel builds accept
+stable and prerelease pins. A dev-channel build uses the newest published API
+prerelease that is newer than the source pin; if none is available, or PyPI
+cannot be checked, it retains that pin. Stable-channel builds require a stable
 pin. Pass `--use-installed-api` for local testing with a manually installed API;
 this removes the API requirement from the packaged manifest so Home Assistant
-does not replace the installed version. The option cannot be combined with
+does not replace the installed version, and skips API pin validation and PyPI
+lookup. The option cannot be combined with
 `--release`. A final release package (`--release --channel stable`) always
 retains the released pin.
 

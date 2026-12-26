@@ -2,6 +2,9 @@
 
 from .wiser_sidebar import async_update_wiser_panel
 from ..const import (
+    CONF_OPTIONAL_ENTITY_SUPPORT,
+    CONF_KNOWN_CAPABILITIES,
+    CONF_OPENTHERM_COMMAND_RETRIES,
     CONF_SHOW_WISER_SIDEBAR,
     CONF_WISER_PANEL_CONFIG,
     DOMAIN,
@@ -9,13 +12,20 @@ from ..const import (
 
 
 def integration_reload_settings(entry):
-    """Capture connection and entity options, excluding panel-only preferences."""
+    """Capture settings that require an integration reload when changed."""
     return (
-        dict(entry.data),
+        {
+            key: value for key, value in entry.data.items()
+            if key not in {CONF_OPTIONAL_ENTITY_SUPPORT, CONF_KNOWN_CAPABILITIES}
+        },
         {
             key: value
             for key, value in entry.options.items()
-            if key not in {CONF_SHOW_WISER_SIDEBAR, CONF_WISER_PANEL_CONFIG}
+            if key not in {
+                CONF_OPENTHERM_COMMAND_RETRIES,
+                CONF_SHOW_WISER_SIDEBAR,
+                CONF_WISER_PANEL_CONFIG,
+            }
         },
     )
 

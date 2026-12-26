@@ -99,6 +99,7 @@ from .helpers import (
     get_room_entity_unique_id,
     get_unique_id,
     get_uuid_unique_id,
+    schedule_setpoint_room_ids,
 )
 from .local_schedule import OpenThermHotWaterSchedule
 from .opentherm_detection import (
@@ -140,7 +141,8 @@ def _shared_service_owner(hass: HomeAssistant):
 async def _async_refresh_shared_services(hass: HomeAssistant) -> None:
     """Remove stale handlers and bind shared services to a loaded hub."""
     for service in WISER_SERVICES.values():
-        hass.services.async_remove(DOMAIN, service)
+        if hass.services.has_service(DOMAIN, service):
+            hass.services.async_remove(DOMAIN, service)
 
     if coordinator := _shared_service_owner(hass):
         await async_setup_services(hass, coordinator)
@@ -522,7 +524,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry):
     # Give logical room devices stable IDs and concise device names.
     migrate_room_device_registry(hass, config_entry, previous_room_names)
 
-    current_room_names = _current_wiser_room_names(coordinator)
+    current_room_names = _current_wiser_room_names(coordinator, config_entry)
     confirmed_deleted_ids = _confirmed_deleted_room_ids(
         hass,
         config_entry,
@@ -683,8 +685,11 @@ def _remember_opentherm_connection(hass, config_entry, coordinator) -> None:
     # is unavailable. Only an explicit hub value confirms disablement.
     opentherm_data = getattr(opentherm, "json_data", None)
     explicitly_disabled = (
-        isinstance(opentherm_data, dict)
-        and opentherm_data.get("Enabled") is False
+        getattr(opentherm, "is_relay_controlled", False)
+        or (
+            isinstance(opentherm_data, dict)
+            and opentherm_data.get("Enabled") is False
+        )
     )
     if explicitly_disabled:
         if remembered:
@@ -701,7 +706,8 @@ def _remember_opentherm_connection(hass, config_entry, coordinator) -> None:
 
     boiler_parameters = getattr(opentherm, "boiler_parameters", None)
     if (
-        not hot_water_capable
+        not explicitly_disabled
+        and not hot_water_capable
         and getattr(boiler_parameters, "hw_setpoint_read_write", None) is True
     ):
         entry_data[CONF_OPENTHERM_HOT_WATER_CAPABLE] = True
@@ -709,7 +715,11 @@ def _remember_opentherm_connection(hass, config_entry, coordinator) -> None:
     if entry_data != config_entry.data:
         hass.config_entries.async_update_entry(config_entry, data=entry_data)
 
-    detected = bool(opentherm and remembered)
+    detected = bool(
+        opentherm
+        and not getattr(opentherm, "is_relay_controlled", False)
+        and (remembered or getattr(opentherm, "is_configured", False))
+    )
     if getattr(coordinator, "_wiser_opentherm_detected", None) is detected:
         return
 
@@ -1112,6 +1122,13 @@ def _legacy_room_entity_types(data, room, previous_room_name=None):
     }
 
 
+def _registry_wiser_rooms(data, config_entry):
+    """Keep rooms with opted-in schedule sensors in the room registry."""
+    return active_wiser_rooms(
+        data, schedule_only_room_ids=schedule_setpoint_room_ids(config_entry.options)
+    )
+
+
 def migrate_room_device_registry(
     hass: HomeAssistant, config_entry, previous_room_names=None
 ):
@@ -1121,7 +1138,7 @@ def migrate_room_device_registry(
     device_registry = dr.async_get(hass)
     entity_registry = er.async_get(hass)
 
-    for room in active_wiser_rooms(data):
+    for room in _registry_wiser_rooms(data, config_entry):
         device_entry = migrate_room_device(
             device_registry,
             entity_registry,
@@ -1151,10 +1168,11 @@ def migrate_room_device_registry(
         )
 
 
-def _current_wiser_room_names(coordinator):
+def _current_wiser_room_names(coordinator, config_entry):
     """Return Wiser room names keyed by their stable room IDs."""
     return {
-        str(room.id): room.name for room in active_wiser_rooms(coordinator)
+        str(room.id): room.name
+        for room in _registry_wiser_rooms(coordinator, config_entry)
     }
 
 
@@ -1190,6 +1208,7 @@ def _confirmed_deleted_room_ids(
 
 def _device_by_identifier(device_registry, config_entry_id, identifier):
     """Return a device registry entry using current and older HA APIs."""
+    # Remove the fallback once the minimum supported Home Assistant is 2026.8.0.
     get_by_identifier = getattr(
         device_registry, "async_get_device_by_identifier", None
     )
@@ -1236,7 +1255,7 @@ def sync_wiser_room_areas(hass, config_entry, previous_room_names) -> int:
     data = hass.data[DOMAIN][config_entry.entry_id][DATA]
     device_registry = dr.async_get(hass)
     area_registry = ar.async_get(hass)
-    current_rooms = active_wiser_rooms(data)
+    current_rooms = _registry_wiser_rooms(data, config_entry)
     current_room_names = {room.name for room in current_rooms}
     moved = 0
 
@@ -1283,7 +1302,7 @@ def _sync_wiser_room_names(hass, config_entry, coordinator) -> None:
     previous = hass.data[DOMAIN][config_entry.entry_id].get(
         CONF_WISER_ROOM_NAMES, {}
     )
-    current = _current_wiser_room_names(coordinator)
+    current = _current_wiser_room_names(coordinator, config_entry)
     if previous == current:
         hass.data[DOMAIN][config_entry.entry_id].setdefault(
             "missing_room_counts", {}
@@ -1357,13 +1376,8 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry):
     """Unload a config entry."""
     _LOGGER.debug("Unload Wiser integration platforms")
     # Unload a config entry
-    unload_ok = all(
-        await asyncio.gather(
-            *[
-                hass.config_entries.async_forward_entry_unload(config_entry, platform)
-                for platform in WISER_PLATFORMS
-            ]
-        )
+    unload_ok = await hass.config_entries.async_unload_platforms(
+        config_entry, WISER_PLATFORMS
     )
 
     _LOGGER.debug("Detach config update listener")

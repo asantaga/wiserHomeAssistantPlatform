@@ -8,7 +8,13 @@
         "data": {
           "host": "Endereço IP ou nome de host",
           "port": "Número da porta",
-          "password": "Chave secreta"
+          "password": "Chave secreta",
+          "require_https": "Exigir HTTPS verificado",
+          "https_fingerprint": "Impressão digital SHA-256 do certificado"
+        },
+        "data_description": {
+          "require_https": "Iniciar a ligação por HTTPS e verificar o certificado do hub.",
+          "https_fingerprint": "Se o certificado do hub for autoassinado, introduza a respetiva impressão digital SHA-256 de confiança. Quando HTTPS verificado está ativo, deixar este campo vazio utiliza o repositório de confiança do sistema."
         }
       },
       "zeroconf_confirm": {
@@ -17,7 +23,13 @@
         "data": {
           "host": "Endereço IP ou nome de host",
           "port": "Número da porta",
-          "password": "Chave secreta"
+          "password": "Chave secreta",
+          "require_https": "Exigir HTTPS verificado",
+          "https_fingerprint": "Impressão digital SHA-256 do certificado"
+        },
+        "data_description": {
+          "require_https": "Iniciar a ligação por HTTPS e verificar o certificado do hub.",
+          "https_fingerprint": "Se o certificado do hub for autoassinado, introduza a respetiva impressão digital SHA-256 de confiança. Quando HTTPS verificado está ativo, deixar este campo vazio utiliza o repositório de confiança do sistema."
         }
       }
     },
@@ -31,7 +43,9 @@
       "auth_failure": "Não foi possível autenticar no hub Wiser. Verifique a chave secreta e tente novamente.",
       "timeout_error": "O tempo limite foi excedido ao estabelecer ligação ao hub Wiser. Verifique o endereço IP e tente novamente.",
       "timeout_error_discovery": "O tempo limite foi excedido ao estabelecer ligação ao hub Wiser. Verifique se o hub continua online e tente novamente.",
-      "unknown": "Ocorreu um erro desconhecido ao estabelecer ligação ao hub Wiser. Consulte os registos."
+      "unknown": "Ocorreu um erro desconhecido ao estabelecer ligação ao hub Wiser. Consulte os registos.",
+      "invalid_https_fingerprint": "Introduza 64 algarismos hexadecimais, com ou sem dois-pontos como separadores.",
+      "verified_https_failed": "Não foi possível estabelecer ligação por HTTPS verificado. Verifique o endereço, a porta e o certificado ou a impressão digital do hub."
     }
   },
   "options": {
@@ -42,25 +56,58 @@
         "menu_options": {
           "main_params": "Parâmetros principais",
           "automation_params": "Parâmetros de automação",
-          "external_room_control": "External Room Control",
+          "external_room_control": "Controlo externo de divisões",
           "opentherm": "OpenTherm",
           "equipment_sensors": "Sensores de equipamento",
-          "ui_options": "Opções da interface do utilizador"
+          "ui_options": "Opções da interface do utilizador",
+          "tariffs": "Tarifas",
+          "connection_security": "Segurança da ligação"
         }
       },
-      "external_room_control": {"title": "External Room Control", "menu_options": {"external_climate_devices": "External climate devices", "external_temperature_sensors": "Temperature sensor feedback"}},
-      "external_climate_devices": {"title": "External climate devices", "description": "Assign one or more external climate devices from each room's matching Home Assistant area."},
-      "external_temperature_sensors": {"title": "Temperature sensor feedback", "description": "Assign one temperature sensor from each eligible room's matching Home Assistant area and configure its boost behaviour.", "data": {"external_temperature_tolerance": "Temperature tolerance", "external_temperature_boost_duration": "Boost duration", "external_temperature_boost_mode": "Boost calculation", "external_temperature_fixed_boost": "Fixed boost amount", "external_temperature_proportional_multiplier": "Proportional multiplier", "external_temperature_max_boost": "Maximum boost amount", "external_temperature_stale_minutes": "Sensor stale timeout"}, "data_description": {"external_temperature_tolerance": "Start a boost only when the measured temperature is more than this far below the scheduled target.", "external_temperature_boost_duration": "How long each boost created by temperature feedback should run.", "external_temperature_stale_minutes": "Ignore the sensor and stop feedback control when it has not updated within this time."}},
+      "external_room_control": {
+        "title": "Controlo externo de divisões",
+        "menu_options": {
+          "external_climate_devices": "Dispositivos de climatização externos",
+          "external_temperature_sensors": "Realimentação do sensor de temperatura"
+        }
+      },
+      "external_climate_devices": {
+        "title": "Dispositivos de climatização externos",
+        "description": "Atribua a cada divisão um ou mais dispositivos de climatização externos da área correspondente no Home Assistant."
+      },
+      "external_temperature_sensors": {
+        "title": "Realimentação do sensor de temperatura",
+        "description": "Atribua a cada divisão elegível um sensor de temperatura da área correspondente no Home Assistant e configure o aumento temporário de temperatura.",
+        "data": {
+          "external_temperature_tolerance": "Tolerância de temperatura",
+          "external_temperature_boost_duration": "Duração do aumento de temperatura",
+          "external_temperature_boost_mode": "Cálculo do aumento de temperatura",
+          "external_temperature_fixed_boost": "Aumento de temperatura fixo",
+          "external_temperature_proportional_multiplier": "Multiplicador proporcional",
+          "external_temperature_max_boost": "Aumento de temperatura máximo",
+          "external_temperature_stale_minutes": "Tempo limite para dados desatualizados do sensor"
+        },
+        "data_description": {
+          "external_temperature_tolerance": "Inicie um aumento de temperatura apenas quando a temperatura medida estiver mais do que este valor abaixo do objetivo programado.",
+          "external_temperature_boost_duration": "Duração de cada aumento de temperatura gerado pela realimentação do sensor.",
+          "external_temperature_stale_minutes": "Ignore o sensor e pare o controlo por realimentação se não tiver sido atualizado durante este período."
+        }
+      },
       "ui_options": {
         "title": "Opções da interface do utilizador",
         "data": {
           "legacy_naming": "Nomenclatura legada",
           "show_wiser_sidebar": "Mostrar Wiser na barra lateral",
-          "wiser_climate_controls": "Use Wiser climate controls"
+          "load_dashboard_cards": "Carregar cartões do painel de controlo",
+          "wiser_climate_controls": "Usar os controlos de climatização Wiser",
+          "pre_cache_resource_images": "Pré-carregar imagens dos recursos"
         },
         "data_description": {
           "legacy_naming": "Inclui os nomes das divisões nos nomes dos dispositivos Wiser. Se estiver ativado, ao utilizar o Home Assistant para regenerar os ID de entidade com o formato predefinido em Definições → Sistema → Formato do ID de entidade (Home Assistant 2026.8 e posterior), os nomes das áreas serão duplicados quando coincidirem com os nomes das divisões Wiser. Alterar esta opção não muda o nome dos ID de entidade existentes.",
-          "wiser_climate_controls": "Apply Wiser demand and passive-mode styling to Wiser room Thermostat cards and the climate control inside More Info, using the same theme variables. Home Assistant's native temperature handling, dialog, history and settings are retained."
+          "show_wiser_sidebar": "Mostra o Wiser na barra lateral do Home Assistant para aceder aos respetivos painéis.",
+          "load_dashboard_cards": "Carrega automaticamente os cartões Wiser nos painéis de controlo. Desative para remover os respetivos recursos do painel. Os painéis da barra lateral continuam disponíveis. Recarregue o navegador após a alteração.",
+          "wiser_climate_controls": "Aplique o estilo de pedido de calor e modo passivo da Wiser aos cartões Termóstato das divisões Wiser e ao controlo de climatização em Mais informações, usando as mesmas variáveis do tema. A gestão da temperatura, a caixa de diálogo, o histórico e as definições nativas do Home Assistant são mantidos.",
+          "pre_cache_resource_images": "Transfere antecipadamente as imagens partilhadas dos dispositivos Wiser. Desative para carregar imagens apenas quando necessário. Recarregue o navegador após a alteração."
         }
       },
       "main_params": {
@@ -86,6 +133,7 @@
             "description": "Ative o modo passivo. As estratégias de controlo são configuradas separadamente em cada dispositivo de divisão compatível.",
             "data": {
               "automations_passive_mode": "Modo passivo",
+              "disable_when_away": "Desativar o modo passivo enquanto o modo ausente estiver ativo",
               "temperature_increment": "Incremento de temperatura"
             }
           },
@@ -94,13 +142,13 @@
             "description": "Atribua dispositivos de climatização externos à respetiva divisão Wiser para que sigam a temperatura-alvo atual da divisão, com ou sem modo passivo.",
             "data": {
               "automations_external_room_control": "Controlo externo da divisão",
-              "external_temperature_tolerance": "Temperature tolerance",
-              "external_temperature_boost_duration": "Boost duration",
-              "external_temperature_boost_mode": "Boost calculation",
-              "external_temperature_fixed_boost": "Fixed boost amount",
-              "external_temperature_proportional_multiplier": "Proportional multiplier",
-              "external_temperature_max_boost": "Maximum boost amount",
-              "external_temperature_stale_minutes": "Sensor stale timeout"
+              "external_temperature_tolerance": "Tolerância de temperatura",
+              "external_temperature_boost_duration": "Duração do aumento de temperatura",
+              "external_temperature_boost_mode": "Cálculo do aumento de temperatura",
+              "external_temperature_fixed_boost": "Aumento de temperatura fixo",
+              "external_temperature_proportional_multiplier": "Multiplicador proporcional",
+              "external_temperature_max_boost": "Aumento de temperatura máximo",
+              "external_temperature_stale_minutes": "Tempo limite para dados desatualizados do sensor"
             }
           },
           "hotwater_climate": {
@@ -141,8 +189,16 @@
         "title": "OpenTherm",
         "description": "Configure as funcionalidades OpenTherm.",
         "menu_options": {
+          "opentherm_command_retries": "Novas tentativas de comandos",
           "opentherm_hot_water_control": "Controle de água quente",
           "opentherm_sensors": "Sensores"
+        }
+      },
+      "opentherm_command_retries": {
+        "title": "Novas tentativas de comandos",
+        "description": "Número de tentativas adicionais se a temperatura-alvo indicada for diferente da pedida. Selecione 0 para desativar as novas tentativas.",
+        "data": {
+          "opentherm_command_retries": "Novas tentativas de comandos"
         }
       },
       "opentherm_sensors": {
@@ -237,20 +293,63 @@
           "slave_status": "Estado do dispositivo secundário OpenTherm",
           "tracked_room_id": "ID da divisão monitorizada"
         }
+      },
+      "ui_options_multi_hub": {
+        "title": "Opções da interface do utilizador",
+        "data": {
+          "legacy_naming": "Nomenclatura legada",
+          "show_wiser_sidebar": "Mostrar Wiser na barra lateral",
+          "load_dashboard_cards": "Carregar cartões do painel de controlo",
+          "wiser_climate_controls": "Usar os controlos de climatização Wiser",
+          "pre_cache_resource_images": "Pré-carregar imagens dos recursos"
+        },
+        "data_description": {
+          "legacy_naming": "Inclui os nomes das divisões nos nomes dos dispositivos Wiser. Se estiver ativado, ao utilizar o Home Assistant para regenerar os ID de entidade com o formato predefinido em Definições → Sistema → Formato do ID de entidade (Home Assistant 2026.8 e posterior), os nomes das áreas serão duplicados quando coincidirem com os nomes das divisões Wiser. Alterar esta opção não muda o nome dos ID de entidade existentes.",
+          "show_wiser_sidebar": "Inclui este hub nos painéis Wiser da barra lateral. A entrada permanece visível enquanto pelo menos um hub tiver esta opção ativada.",
+          "load_dashboard_cards": "Carrega automaticamente os cartões Wiser nos painéis de controlo. Desative em todos os hubs Wiser para remover os respetivos recursos do painel. Os painéis da barra lateral continuam disponíveis. Recarregue o navegador após a alteração.",
+          "wiser_climate_controls": "Aplique o estilo de pedido de calor e modo passivo da Wiser aos cartões Termóstato das divisões Wiser e ao controlo de climatização em Mais informações, usando as mesmas variáveis do tema. A gestão da temperatura, a caixa de diálogo, o histórico e as definições nativas do Home Assistant são mantidos.",
+          "pre_cache_resource_images": "Transfere antecipadamente as imagens partilhadas dos dispositivos Wiser. Desative para carregar imagens apenas quando necessário. Com vários hubs, basta ativar esta opção num deles. Recarregue o navegador após a alteração."
+        }
+      },
+      "tariffs": {
+        "title": "Tarifas",
+        "data": {
+          "tariff_currency": "Moeda alternativa"
+        },
+        "data_description": {
+          "tariff_currency": "Deixe em branco para usar a moeda do Home Assistant. Caso contrário, introduza o código de três letras da moeda do hub (p. ex., EUR ou GBP). Altera apenas os rótulos, não os preços."
+        }
+      },
+      "connection_security": {
+        "title": "Segurança da ligação",
+        "description": "Configure como o Home Assistant verifica a ligação a este hub. A ligação é testada antes de ativar HTTPS verificado.\n\n[Saiba o que é HTTPS verificado e como configurá-lo.]({documentation_url})",
+        "data": {
+          "require_https": "Exigir HTTPS verificado",
+          "https_fingerprint": "Impressão digital SHA-256 do certificado"
+        },
+        "data_description": {
+          "require_https": "Iniciar a ligação por HTTPS e verificar o certificado do hub.",
+          "https_fingerprint": "Se o certificado do hub for autoassinado, introduza a respetiva impressão digital SHA-256 de confiança. Quando HTTPS verificado está ativo, deixar este campo vazio utiliza o repositório de confiança do sistema."
+        }
       }
     },
     "abort": {
       "opentherm_not_available": "Os dados OpenTherm não estão disponíveis para este hub Wiser.",
       "equipment_not_available": "Os dados do equipamento não estão disponíveis para este hub Wiser.",
-      "no_external_temperature_rooms": "No compatible rooms found. Temperature sensor feedback is only available for rooms controlled by a Wiser TRV that do not already have a Wiser thermostat or temperature/humidity sensor."
+      "no_external_temperature_rooms": "Não foram encontradas divisões compatíveis. A realimentação do sensor de temperatura só está disponível para divisões controladas por uma válvula termostática Wiser que ainda não tenham um termóstato Wiser ou um sensor de temperatura e humidade."
     },
     "error": {
+      "invalid_hot_water_presets": "Uma ou mais predefinições de água quente são inválidas.",
       "external_climate_must_not_be_wiser": "Selecione uma entidade de climatização externa. Uma entidade de climatização Wiser não pode ser controlada como dispositivo externo.",
       "external_climate_duplicate_assignment": "Uma entidade de climatização externa só pode ser atribuída a uma divisão Wiser.",
-      "external_sensor_must_not_be_wiser": "Select an external temperature sensor. A Wiser entity cannot be used as external feedback.",
-      "external_sensor_duplicate_assignment": "An external temperature sensor can only be assigned to one Wiser room.",
-      "external_sensor_requires_no_wiser_thermostat": "An external temperature sensor can only be selected for a room without a Wiser Room Thermostat.",
-      "external_room_control_conflicting_assignment": "Choose either external climate devices or an external temperature sensor for each Wiser room, not both."
+      "external_sensor_must_not_be_wiser": "Selecione um sensor de temperatura externo. Uma entidade Wiser não pode ser usada como realimentação externa.",
+      "external_sensor_duplicate_assignment": "Um sensor de temperatura externo só pode ser atribuído a uma divisão Wiser.",
+      "external_sensor_requires_no_wiser_thermostat": "Um sensor de temperatura externo só pode ser selecionado para uma divisão sem termóstato de divisão Wiser.",
+      "external_room_control_conflicting_assignment": "Escolha dispositivos de climatização externos ou um sensor de temperatura externo para cada divisão Wiser, não ambos.",
+      "invalid_tariff_currency": "Introduza um código de moeda de três letras, por exemplo EUR ou GBP.",
+      "auth_failure": "Não foi possível autenticar no hub Wiser. Verifique a chave secreta e tente novamente.",
+      "invalid_https_fingerprint": "Introduza 64 algarismos hexadecimais, com ou sem dois-pontos como separadores.",
+      "verified_https_failed": "Não foi possível estabelecer ligação por HTTPS verificado. Verifique o endereço, a porta e o certificado ou a impressão digital do hub."
     }
   },
   "services": {
@@ -274,7 +373,12 @@
     }
   },
   "selector": {
-    "external_temperature_boost_mode": {"options": {"proportional": "Proportional to temperature shortfall", "fixed": "Fixed amount"}},
+    "external_temperature_boost_mode": {
+      "options": {
+        "proportional": "Proporcional ao défice de temperatura",
+        "fixed": "Valor fixo"
+      }
+    },
     "opentherm_parameter": {
       "options": {
         "ch_flow_active_lower_setpoint": "Ponto de ajuste inferior de aquecimento central ativo",
@@ -308,13 +412,52 @@
       "message": "Não é possível definir o parâmetro OpenTherm {parameter}: {error}"
     },
     "opentherm_confirmation_failed": {
-      "message": "O parâmetro OpenTherm {parameter} não permaneceu em {requested} °C após uma nova tentativa e o período de confirmação de {window} segundos. O Wiser indica {reported} °C. Não serão efetuadas mais tentativas."
+      "message": "O parâmetro OpenTherm {parameter} não permaneceu em {requested} °C após o último período de confirmação de {window} segundos. O Wiser indica {reported} °C. Não serão efetuadas mais tentativas."
     },
     "opentherm_retry_failed": {
       "message": "O parâmetro OpenTherm {parameter} não permaneceu em {requested} °C e não foi possível enviar a nova tentativa: {error}. O Wiser indica {reported} °C. Não serão efetuadas mais tentativas."
     },
     "opentherm_notification_title": {
       "message": "Comando OpenTherm do Wiser"
+    },
+    "device_update_rejected": {
+      "message": "O hub Wiser rejeitou a alteração."
+    },
+    "power_on_level_integer_required": {
+      "message": "O nível ao ligar tem de ser um número inteiro entre 0 e 100."
+    },
+    "temperature_limiter_external_control_required": {
+      "message": "Os períodos de limitação de temperatura requerem controlo externo em todas as divisões atribuídas."
+    },
+    "card_release_unavailable": {
+      "message": "Não há nenhuma versão verificada do cartão Wiser disponível."
+    },
+    "card_install_failed": {
+      "message": "Não foi possível instalar a atualização do cartão Wiser: {error}"
+    },
+    "hot_water_not_supported": {
+      "message": "Este hub Wiser não suporta água quente."
+    },
+    "schedule_save_failed": {
+      "message": "Não foi possível guardar o programa {schedule} em {filename}."
+    },
+    "schedule_load_failed": {
+      "message": "Não foi possível carregar o programa {schedule} a partir de {filename}."
+    },
+    "schedule_update_failed": {
+      "message": "Não foi possível atualizar o programa {schedule}: {error}"
+    },
+    "websocket_request_failed": {
+      "message": "O Wiser não conseguiu concluir o pedido."
+    },
+    "schedule_invalid": {
+      "message": "O programa Wiser é inválido. Verifique os dias, as horas, as temperaturas e as predefinições."
+    },
+    "panel_configuration_invalid": {
+      "message": "A configuração do painel Wiser é inválida."
+    },
+    "notification_refresh_failed": {
+      "message": "O Wiser aceitou a alteração, mas não foi possível ler o estado atualizado."
     }
   },
   "entity": {
@@ -329,6 +472,239 @@
               "boost_30m": "Reforço 30 min",
               "boost_1h": "Reforço 1 h",
               "boost_2h": "Reforço 2 h",
+              "boost_3h": "Reforço 3 h",
+              "away_boost": "Reforço no modo ausente",
+              "away_override": "Substituição no modo ausente",
+              "override": "Substituição",
+              "passive": "Modo passivo",
+              "modulating": "Modulação",
+              "temperature_limiter": "Limitador"
+            }
+          },
+          "percentage_demand": {
+            "name": "Demanda de aquecimento"
+          },
+          "passive_control_type": {
+            "name": "Estratégia do modo passivo",
+            "state": {
+              "modulating": "Modulante",
+              "temperature_limiter": "Limitador de temperatura"
+            }
+          },
+          "window_state": {
+            "name": "Estado da janela",
+            "state": {
+              "open": "Aberto",
+              "closed": "Fechado"
+            }
+          },
+          "is_boosted": {
+            "name": "Reforço ativo"
+          },
+          "is_override": {
+            "name": "Substituição ativa"
+          },
+          "is_external_room_control": {
+            "name": "Controlo externo da divisão"
+          },
+          "is_external_temperature_feedback": {
+            "name": "Realimentação da temperatura externa"
+          },
+          "control_output_state": {
+            "name": "Saída de controlo"
+          },
+          "heating_rate": {
+            "name": "Taxa de aquecimento"
+          },
+          "demand_type": {
+            "name": "Tipo de procura",
+            "state": {
+              "modulating": "Modulante",
+              "on_off": "Controlo ligado/desligado"
+            }
+          },
+          "is_calling_for_heat": {
+            "name": "Pedido de aquecimento ativo"
+          },
+          "comfort_mode_score": {
+            "name": "Pontuação do modo conforto"
+          },
+          "displayed_setpoint": {
+            "name": "Ponto de regulação apresentado"
+          },
+          "floor_sensor_state": {
+            "name": "Estado do sensor de pavimento",
+            "state": {
+              "fault_signal_lost": "Falha de perda de sinal"
+            }
+          },
+          "is_roomstat_locked": {
+            "name": "Termóstato bloqueado"
+          },
+          "next_schedule_temp": {
+            "name": "Próxima temperatura programada"
+          },
+          "is_passive": {
+            "name": "Modo passivo"
+          },
+          "is_heating": {
+            "name": "Aquecimento ativo"
+          },
+          "boost_time_remaining": {
+            "name": "Tempo de reforço restante"
+          },
+          "current_schedule_temp": {
+            "name": "Temperatura atual da programação"
+          },
+          "schedule_id": {
+            "name": "ID do programa"
+          },
+          "schedule_name": {
+            "name": "Nome do programa"
+          },
+          "next_day_change": {
+            "name": "Dia da próxima alteração"
+          },
+          "next_schedule_change": {
+            "name": "Próxima alteração do programa"
+          },
+          "next_schedule_datetime": {
+            "name": "Data e hora da próxima alteração"
+          },
+          "ambient_temperature": {
+            "name": "Temperatura ambiente"
+          },
+          "away_mode_supressed": {
+            "name": "Modo ausente suprimido"
+          },
+          "boost_end": {
+            "name": "Fim do reforço"
+          },
+          "control_direction": {
+            "name": "Direção de controlo",
+            "state": {
+              "heat": "Aquecimento",
+              "cool": "Arrefecimento"
+            }
+          },
+          "cooling_supported": {
+            "name": "Arrefecimento suportado"
+          },
+          "custom_ui_more_info": {
+            "name": "Componente de detalhes"
+          },
+          "external_climate_entities": {
+            "name": "Entidades de climatização externas"
+          },
+          "external_temperature_available": {
+            "name": "Temperatura externa disponível"
+          },
+          "external_temperature_delta_entity_id": {
+            "name": "Entidade de diferença de temperatura"
+          },
+          "external_temperature_sensor": {
+            "name": "Sensor de temperatura externo"
+          },
+          "heating_supported": {
+            "name": "Aquecimento suportado"
+          },
+          "heating_type": {
+            "name": "Tipo de aquecimento",
+            "state": {
+              "radiator": "Radiador",
+              "under_floor": "Piso radiante",
+              "electric": "Elétrico"
+            }
+          },
+          "hydronic_channel_selection": {
+            "name": "Seleção de canal hidráulico"
+          },
+          "include_in_summer_comfort": {
+            "name": "Incluir no conforto do verão"
+          },
+          "maximum_cool_set_point": {
+            "name": "Valor máximo de arrefecimento"
+          },
+          "maximum_heat_set_point": {
+            "name": "Valor máximo de aquecimento"
+          },
+          "minimum_cool_set_point": {
+            "name": "Valor mínimo de arrefecimento"
+          },
+          "minimum_heat_set_point": {
+            "name": "Valor mínimo de aquecimento"
+          },
+          "name": {
+            "name": "Nome"
+          },
+          "number_of_heating_actuators": {
+            "name": "Número de atuadores de aquecimento"
+          },
+          "number_of_trvs": {
+            "name": "Número de termóstatos de radiador"
+          },
+          "number_of_trvs_locked": {
+            "name": "Termóstatos de radiador bloqueados"
+          },
+          "occupancy": {
+            "name": "Ocupação",
+            "state": {
+              "occupied": "Ocupado",
+              "unoccupied": "Desocupado"
+            }
+          },
+          "occupancy_capable": {
+            "name": "Deteção de presença suportada"
+          },
+          "occupied_heating_set_point": {
+            "name": "Valor de aquecimento com presença"
+          },
+          "on_off_supported": {
+            "name": "Controlo de ligar/desligar suportado"
+          },
+          "open_window_detection": {
+            "name": "Detecção de janela"
+          },
+          "passive_mode_temp_increment": {
+            "name": "Incremento de temperatura do modo passivo"
+          },
+          "setpoint_step": {
+            "name": "Passo do valor definido"
+          },
+          "target_temperature_origin": {
+            "name": "Origem da temperatura pretendida",
+            "state": {
+              "from_schedule": "Programa",
+              "from_manual": "Controlo manual",
+              "from_override": "Substituição",
+              "from_boost": "Turbo",
+              "from_away_mode": "Modo ausente",
+              "boost": "Reforço",
+              "from_manual_mode": "Controlo manual",
+              "from_manual_override": "Substituição",
+              "from_boost_during_away": "Reforço no modo ausente",
+              "from_manual_override_during_away": "Substituição no modo ausente",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Modo conforto",
+              "from_no_control": "Sem controlo"
+            }
+          },
+          "temperature_control": {
+            "name": "Controlo de temperatura"
+          },
+          "unoccupied_heating_set_point": {
+            "name": "Valor de aquecimento sem presença"
+          },
+          "window_detection_active": {
+            "name": "Detecção de janela ativa"
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Avançar horário",
+              "cancel_overrides": "Cancelar substituições",
+              "boost_30m": "Reforço 30 min",
+              "boost_1h": "Reforço 1 h",
+              "boost_2h": "Reforço 2 h",
               "boost_3h": "Reforço 3 h"
             }
           }
@@ -336,10 +712,105 @@
       },
       "floor_temperature": {
         "name": "Temperatura do piso"
+      },
+      "hot_water": {
+        "state_attributes": {
+          "is_boosted": {
+            "name": "Reforço ativo"
+          },
+          "is_override": {
+            "name": "Substituição ativa"
+          },
+          "is_heating": {
+            "name": "Aquecimento ativo"
+          },
+          "control_output_state": {
+            "name": "Saída de controlo"
+          },
+          "boost_time_remaining": {
+            "name": "Tempo de reforço restante"
+          },
+          "schedule_id": {
+            "name": "ID do programa"
+          },
+          "schedule_name": {
+            "name": "Nome do programa"
+          },
+          "current_schedule_temp": {
+            "name": "Temperatura atual da programação"
+          },
+          "next_day_change": {
+            "name": "Dia da próxima alteração"
+          },
+          "next_schedule_change": {
+            "name": "Próxima alteração do programa"
+          },
+          "next_schedule_datetime": {
+            "name": "Data e hora da próxima alteração"
+          },
+          "next_schedule_temp": {
+            "name": "Próxima temperatura programada"
+          },
+          "current_control_source": {
+            "name": "Origem do controlo",
+            "state": {
+              "manual": "Manual",
+              "auto": "Automático",
+              "from_schedule": "Programa",
+              "from_manual": "Controlo manual",
+              "from_override": "Substituição",
+              "schedule": "Programa",
+              "boost": "Reforço",
+              "override": "Substituição",
+              "away_mode": "Modo ausente",
+              "from_boost": "Turbo",
+              "from_away_mode": "Modo ausente",
+              "from_manual_mode": "Controlo manual",
+              "from_manual_override": "Substituição",
+              "from_boost_during_away": "Reforço no modo ausente",
+              "from_manual_override_during_away": "Substituição no modo ausente",
+              "from_eco_iq": "EcoIQ",
+              "from_comfort_mode": "Modo conforto",
+              "from_no_control": "Sem controlo"
+            }
+          },
+          "away_mode_supressed": {
+            "name": "Modo ausente suprimido"
+          },
+          "boost_end": {
+            "name": "Fim do reforço"
+          },
+          "custom_ui_more_info": {
+            "name": "Componente de detalhes"
+          },
+          "wiser_hot_water": {
+            "name": "Controlos de água quente Wiser"
+          },
+          "preset_mode": {
+            "state": {
+              "advance_schedule": "Avançar horário",
+              "cancel_overrides": "Cancelar substituições",
+              "boost_30m": "Reforço 30 min",
+              "boost_1h": "Reforço 1 h",
+              "boost_2h": "Reforço 2 h",
+              "boost_3h": "Reforço 3 h",
+              "away_boost": "Reforço no modo ausente",
+              "away_override": "Substituição no modo ausente",
+              "override": "Substituição"
+            }
+          },
+          "preset_modes": {
+            "state": {
+              "advance_schedule": "Avançar horário",
+              "cancel_overrides": "Cancelar substituições",
+              "boost_30m": "Reforço 30 min",
+              "boost_1h": "Reforço 1 h",
+              "boost_2h": "Reforço 2 h",
+              "boost_3h": "Reforço 3 h"
+            }
+          }
+        }
       }
-    },
-    "water_heater": {
-      "opentherm_hot_water": { "name": "Água quente OpenTherm" }
     },
     "number": {
       "away_mode_target_temperature": {
@@ -479,6 +950,55 @@
       }
     },
     "switch": {
+      "respect_seasonal_comfort": {
+        "name": "Respeitar o conforto sazonal",
+        "state_attributes": {
+          "room_temperature_name": {
+            "name": "Divisão de referência da temperatura"
+          },
+          "room_with_temperature_sensor": {
+            "name": "Divisão de referência da temperatura"
+          },
+          "use_average_temperature": {
+            "name": "Usar temperatura média"
+          },
+          "covering_type": {
+            "name": "Tipo de abertura",
+            "state": {
+              "window": "Janela",
+              "door": "Porta"
+            }
+          },
+          "facade": {
+            "name": "Fachada",
+            "state": {
+              "north": "Norte",
+              "northeast": "Nordeste",
+              "east": "Este",
+              "southeast": "Sudeste",
+              "south": "Sul",
+              "southwest": "Sudoeste",
+              "west": "Oeste",
+              "northwest": "Noroeste"
+            }
+          },
+          "seasonal_target_lift": {
+            "name": "Posição alvo sazonal"
+          },
+          "seasonal_derogation_utc_timestamp": {
+            "name": "Substituição manual até"
+          },
+          "respect_seasonal_comfort": {
+            "name": "Respeitar o conforto sazonal"
+          },
+          "summer_comfort_lift": {
+            "name": "Posição alvo de verão"
+          },
+          "summer_comfort_tilt": {
+            "name": "Inclinação alvo de verão"
+          }
+        }
+      },
       "valve_protection": {
         "name": "Proteção da válvula"
       },
@@ -492,13 +1012,26 @@
         "name": "Modo conforto"
       },
       "away_mode": {
-        "name": "Modo ausente"
+        "name": "Modo ausente",
+        "state_attributes": {
+          "away_mode_temperature": {
+            "name": "Temperatura alvo do modo ausente"
+          }
+        }
       },
       "daylight_saving": {
-        "name": "Horário de verão"
+        "name": "Horário de verão",
+        "state_attributes": {
+          "hub_time": {
+            "name": "Hora do hub"
+          }
+        }
       },
       "summer_comfort_enabled": {
-        "name": "Conforto de verão habilitado"
+        "name": "Modo conforto de verão"
+      },
+      "seasonal_comfort_enabled": {
+        "name": "Modo conforto sazonal"
       },
       "window_detection": {
         "name": "Detecção de janela"
@@ -512,10 +1045,6 @@
       "identify": {
         "name": "Identificar"
       },
-      "outlet": {
-        "name": "Tomada"
-      },
-      "ev_charger": { "name": "Carregador de veículo elétrico" },
       "away_mode_turns_off": {
         "name": "Desliga no modo ausente"
       },
@@ -526,7 +1055,15 @@
         "name": "Modo passivo"
       },
       "respect_summer_comfort": {
-        "name": "Respeitar o conforto de verão"
+        "name": "Respeitar o conforto de verão",
+        "state_attributes": {
+          "summer_comfort_lift": {
+            "name": "Posição alvo de verão"
+          },
+          "summer_comfort_tilt": {
+            "name": "Inclinação alvo de verão"
+          }
+        }
       },
       "interacts_with_room_climate": {
         "name": "Interage com o clima ambiente"
@@ -547,24 +1084,183 @@
         "name": "Aquecimento manual"
       },
       "hot_water": {
-        "name": "Água quente"
+        "name": "Água quente",
+        "state_attributes": {
+          "boost_end": {
+            "name": "Fim do reforço"
+          },
+          "is_boosted": {
+            "name": "Reforço ativo"
+          },
+          "next_day_change": {
+            "name": "Dia da próxima alteração"
+          },
+          "next_schedule_change": {
+            "name": "Próxima alteração do programa"
+          },
+          "next_schedule_datetime": {
+            "name": "Data e hora da próxima alteração"
+          },
+          "next_schedule_state": {
+            "name": "Próximo estado programado"
+          },
+          "schedule_id": {
+            "name": "ID do programa"
+          },
+          "schedule_name": {
+            "name": "Nome do programa"
+          }
+        }
       },
       "ev_charger": {
-        "name": "Carregador de veículo elétrico"
+        "name": "Carregador de veículo elétrico",
+        "state_attributes": {
+          "control_state": {
+            "name": "Estado de controlo",
+            "state": {
+              "self_management": "Gestão autónoma",
+              "consumption_force_off": "Consumo forçado desligado"
+            }
+          }
+        }
+      },
+      "away_mode_turns_off_channel": {
+        "name": "{channel} Desliga no modo ausente"
+      },
+      "outlet": {
+        "state_attributes": {
+          "away_mode_action": {
+            "name": "Ação do modo ausente",
+            "state": {
+              "off": "Desligado",
+              "no_change": "Sem alteração"
+            }
+          },
+          "control_source": {
+            "name": "Origem do controlo",
+            "state": {
+              "from_seasonal_comfort": "Conforto sazonal",
+              "from_summer_comfort": "Conforto de verão",
+              "from_schedule": "Programa",
+              "from_manual": "Controlo manual",
+              "from_override": "Substituição",
+              "from_boost": "Turbo",
+              "from_away_mode": "Modo ausente"
+            }
+          },
+          "manual_state": {
+            "name": "Estado manual"
+          },
+          "mode": {
+            "name": "Modo de funcionamento",
+            "state": {
+              "manual": "Manual",
+              "auto": "Automático"
+            }
+          },
+          "name": {
+            "name": "Nome"
+          },
+          "next_day_change": {
+            "name": "Dia da próxima alteração"
+          },
+          "next_schedule_change": {
+            "name": "Próxima alteração do programa"
+          },
+          "next_schedule_datetime": {
+            "name": "Data e hora da próxima alteração"
+          },
+          "next_schedule_state": {
+            "name": "Próximo estado programado"
+          },
+          "next_scheduled_date": {
+            "name": "Início do próximo programa"
+          },
+          "next_scheduled_end_date": {
+            "name": "Fim do próximo programa"
+          },
+          "output_state": {
+            "name": "Estado da saída"
+          },
+          "room": {
+            "name": "Divisão"
+          },
+          "schedule_id": {
+            "name": "ID do programa"
+          },
+          "schedule_name": {
+            "name": "Nome do programa"
+          },
+          "scheduled_state": {
+            "name": "Estado programado"
+          }
+        }
       }
     },
     "binary_sensor": {
       "summer_discomfort_prevention": {
-        "name": "Prevenção de desconforto no verão"
+        "name": "Prevenção de desconforto no verão",
+        "state_attributes": {
+          "indoor_discomfort_temperature": {
+            "name": "Temperatura de desconforto interno"
+          },
+          "outdoor_discomfort_temperature": {
+            "name": "Temperatura de desconforto externo"
+          }
+        }
       },
       "summer_comfort_available": {
         "name": "Conforto de verão disponível"
       },
       "pcm_device_limit_reached": {
-        "name": "Limite do dispositivo PCM atingido"
+        "name": "Limite do dispositivo PCM atingido",
+        "state_attributes": {
+          "can_activate_pcm": {
+            "name": "É possível ativar o PCM"
+          },
+          "pcm_online": {
+            "name": "PCM online"
+          },
+          "pcm_status": {
+            "name": "Estado PCM",
+            "state": {
+              "fault_signal_lost": "Falha de perda de sinal",
+              "faulted_grid_unavailable": "Falha: rede indisponível"
+            }
+          },
+          "pcm_version": {
+            "name": "Versão PCM"
+          }
+        }
+      },
+      "pcm_online": {
+        "name": "PCM online"
+      },
+      "can_activate_pcm": {
+        "name": "É possível ativar o PCM"
+      },
+      "rmb_follow_smart": {
+        "name": "RMB segue o modo inteligente"
       },
       "smoke_alarm": {
-        "name": "Alarme de fumaça"
+        "name": "Alarme de fumaça",
+        "state_attributes": {
+          "alarm_sound_level": {
+            "name": "Volume do alarme"
+          },
+          "alarm_sound_mode": {
+            "name": "Modo de som do alarme"
+          },
+          "hush_duration": {
+            "name": "Duração do silêncio do alarme"
+          },
+          "led_brightness": {
+            "name": "Luminosidade do LED"
+          },
+          "life_time": {
+            "name": "Vida útil"
+          }
+        }
       },
       "heat_alarm": {
         "name": "Alarme de calor"
@@ -581,9 +1277,6 @@
       "battery_defect": {
         "name": "Defeito na bateria"
       },
-      "ac_mains": { "name": "Alimentação CA" },
-      "test_mode": { "name": "Modo de teste" },
-      "hush_mode": { "name": "Modo silencioso" },
       "controllable": {
         "name": "Controlável"
       },
@@ -615,7 +1308,16 @@
         "name": "Fechado"
       },
       "active": {
-        "name": "Ativo"
+        "name": "Ativo",
+        "state_attributes": {
+          "type": {
+            "name": "Tipo de dispositivo",
+            "state": {
+              "window": "Janela",
+              "door": "Porta"
+            }
+          }
+        }
       },
       "boiler_ch_max_setpoint_read_write": {
         "name": "Leitura/gravação do ponto de ajuste máximo do CH da caldeira"
@@ -676,55 +1378,536 @@
       },
       "test_mode": {
         "name": "Modo de teste"
+      },
+      "is_dimmable_channel": {
+        "name": "{channel} Regulável"
+      },
+      "is_led_indicator_supported_channel": {
+        "name": "{channel} Indicador LED compatível"
+      },
+      "is_output_mode_supported_channel": {
+        "name": "{channel} Modo de saída compatível"
+      },
+      "is_power_on_behaviour_supported_channel": {
+        "name": "{channel} Comportamento de inicialização suportado"
       }
     },
     "sensor": {
-      "signal": {
-        "name": "Sinal"
+      "weather_temperature": {
+        "name": "Temperatura meteorológica"
       },
-      "report_count": { "name": "Contagem de relatórios" },
-      "signal_strength": { "name": "Intensidade do sinal" },
-      "wifi_signal_strength": { "name": "Intensidade do sinal Wi-Fi" },
-      "link_quality": { "name": "Qualidade da ligação" },
+      "weather_next_day_2pm_temperature": {
+        "name": "Temperatura meteorológica do dia seguinte às 14h"
+      },
+      "signal": {
+        "name": "Sinal",
+        "state": {
+          "online": "Online",
+          "no_signal": "Sem sinal",
+          "poor": "Fraco",
+          "medium": "Médio",
+          "good": "Bom",
+          "very_good": "Muito bom"
+        },
+        "state_attributes": {
+          "active": {
+            "name": "Ativo"
+          },
+          "alarm_sound_level": {
+            "name": "Volume do alarme"
+          },
+          "alarm_sound_mode": {
+            "name": "Modo de som do alarme"
+          },
+          "api_version": {
+            "name": "Versão da API"
+          },
+          "can_activate_pcm": {
+            "name": "É possível ativar o PCM"
+          },
+          "controller_reception_lqi": {
+            "name": "LQI do hub"
+          },
+          "controller_reception_percent": {
+            "name": "Recepção do controlador"
+          },
+          "controller_reception_rssi": {
+            "name": "RSSI do hub"
+          },
+          "device_id": {
+            "name": "ID do dispositivo"
+          },
+          "device_reception_lqi": {
+            "name": "LQI do dispositivo"
+          },
+          "device_reception_percent": {
+            "name": "Recepção do dispositivo"
+          },
+          "device_reception_rssi": {
+            "name": "RSSI do dispositivo"
+          },
+          "displayed_signal_strength": {
+            "name": "Qualidade do sinal",
+            "state": {
+              "online": "Online",
+              "no_signal": "Sem sinal",
+              "poor": "Fraco",
+              "medium": "Médio",
+              "good": "Bom",
+              "very_good": "Muito bom"
+            }
+          },
+          "enable_notification": {
+            "name": "Notificações ativadas"
+          },
+          "firmware": {
+            "name": "Versão do firmware"
+          },
+          "hardware_generation": {
+            "name": "Geração de hardware"
+          },
+          "hub_route": {
+            "name": "Rota central",
+            "state": {
+              "direct": "Direto",
+              "repeater": "Repetidor"
+            }
+          },
+          "humidity": {
+            "name": "Humidade"
+          },
+          "hush_duration": {
+            "name": "Duração do silêncio do alarme"
+          },
+          "indoor_discomfort_temperature": {
+            "name": "Temperatura de desconforto interno"
+          },
+          "integration_version": {
+            "name": "Versão da integração"
+          },
+          "interacts_with_room_climate": {
+            "name": "Interage com o clima ambiente"
+          },
+          "last_reset_reason": {
+            "name": "Motivo do último reinício"
+          },
+          "led_brightness": {
+            "name": "Luminosidade do LED"
+          },
+          "life_time": {
+            "name": "Vida útil"
+          },
+          "model_identifier": {
+            "name": "Identificador do modelo"
+          },
+          "name": {
+            "name": "Nome"
+          },
+          "node_id": {
+            "name": "ID do nó Zigbee"
+          },
+          "outdoor_discomfort_temperature": {
+            "name": "Temperatura de desconforto externo"
+          },
+          "output_type": {
+            "name": "Tipo de saída",
+            "state": {
+              "relay": "Relé",
+              "pilot_wire": "Fio piloto"
+            }
+          },
+          "parent_node_id": {
+            "name": "ID do nó principal"
+          },
+          "pcm_device_limit_reached": {
+            "name": "Limite do dispositivo PCM atingido"
+          },
+          "pcm_online": {
+            "name": "PCM online"
+          },
+          "pcm_status": {
+            "name": "Estado PCM",
+            "state": {
+              "fault_signal_lost": "Falha de perda de sinal",
+              "faulted_grid_unavailable": "Falha: rede indisponível"
+            }
+          },
+          "pcm_version": {
+            "name": "Versão PCM"
+          },
+          "product_identifier": {
+            "name": "Identificador do produto"
+          },
+          "product_model": {
+            "name": "Referência"
+          },
+          "product_type": {
+            "name": "Tipo de produto"
+          },
+          "repeater": {
+            "name": "Repetidor"
+          },
+          "rmb_follow_smart": {
+            "name": "RMB segue o modo inteligente"
+          },
+          "serial_number": {
+            "name": "Número de série"
+          },
+          "summer_comfort_available": {
+            "name": "Conforto de verão disponível"
+          },
+          "summer_comfort_enabled": {
+            "name": "Modo conforto de verão"
+          },
+          "summer_discomfort_prevention": {
+            "name": "Prevenção de desconforto no verão"
+          },
+          "target_temperature": {
+            "name": "Temperatura alvo"
+          },
+          "temperature": {
+            "name": "Temperatura"
+          },
+          "type": {
+            "name": "Tipo de dispositivo",
+            "state": {
+              "window": "Janela",
+              "door": "Porta"
+            }
+          },
+          "uptime": {
+            "name": "Tempo de funcionamento"
+          },
+          "uuid": {
+            "name": "UUID"
+          },
+          "vendor": {
+            "name": "Fabricante"
+          },
+          "wec_version": {
+            "name": "Versão WEC"
+          },
+          "wes_status_available": {
+            "name": "Estado WES disponível"
+          },
+          "wifi_ip": {
+            "name": "Endereço IP do hub"
+          },
+          "wifi_ssid": {
+            "name": "Rede Wi-Fi"
+          },
+          "wifi_strength": {
+            "name": "RSSI Wi-Fi do hub"
+          },
+          "wifi_strength_percent": {
+            "name": "Qualidade Wi-Fi do hub"
+          },
+          "zigbee_channel": {
+            "name": "Canal Zigbee"
+          }
+        }
+      },
+      "link_quality": {
+        "name": "Qualidade da ligação"
+      },
       "cloud": {
-        "name": "Nuvem"
+        "name": "Nuvem",
+        "state": {
+          "connected": "Ligado",
+          "disconnected": "Desligado"
+        }
       },
       "heating_operation_mode": {
-        "name": "Modo de operação de aquecimento"
+        "name": "Modo de operação de aquecimento",
+        "state": {
+          "normal": "Normal",
+          "away_mode": "Modo ausente"
+        },
+        "state_attributes": {
+          "last_update_status": {
+            "name": "Estado da última atualização",
+            "state": {
+              "success": "Concluído",
+              "failed": "Falhou"
+            }
+          },
+          "last_updated": {
+            "name": "Última atualização"
+          },
+          "minutes_since_last_update": {
+            "name": "Minutos desde a última atualização"
+          }
+        }
       },
       "heating": {
         "name": "Aquecimento",
-        "state": {
-          "off": "Desligado",
-          "on": "Ligado"
+        "state_attributes": {
+          "ch_flow_temperature": {
+            "name": "Temperatura de fluxo da caldeira"
+          },
+          "ch_pressure_bar": {
+            "name": "Pressão CH"
+          },
+          "ch_return_temperature": {
+            "name": "Temperatura de retorno da caldeira"
+          },
+          "heating_channel_name": {
+            "name": "Nome do canal de aquecimento"
+          },
+          "hw_temperature": {
+            "name": "Temperatura da água quente"
+          },
+          "is_smartvalve_preventing_demand": {
+            "name": "Pedido bloqueado por válvula inteligente"
+          },
+          "percentage_demand": {
+            "name": "Demanda de aquecimento"
+          },
+          "relative_modulation_level": {
+            "name": "Nível de modulação relativo"
+          },
+          "room_ids": {
+            "name": "ID das divisões"
+          }
         }
       },
       "heating_channel": {
         "name": "Canal de aquecimento {channel}",
-        "state": {
-          "off": "Desligado",
-          "on": "Ligado"
+        "state_attributes": {
+          "ch_flow_temperature": {
+            "name": "Temperatura de fluxo da caldeira"
+          },
+          "ch_pressure_bar": {
+            "name": "Pressão CH"
+          },
+          "ch_return_temperature": {
+            "name": "Temperatura de retorno da caldeira"
+          },
+          "heating_channel_name": {
+            "name": "Nome do canal de aquecimento"
+          },
+          "hw_temperature": {
+            "name": "Temperatura da água quente"
+          },
+          "is_smartvalve_preventing_demand": {
+            "name": "Pedido bloqueado por válvula inteligente"
+          },
+          "percentage_demand": {
+            "name": "Demanda de aquecimento"
+          },
+          "relative_modulation_level": {
+            "name": "Nível de modulação relativo"
+          },
+          "room_ids": {
+            "name": "ID das divisões"
+          }
         }
       },
       "hot_water": {
         "name": "Água quente",
-        "state": {
-          "off": "Desligado",
-          "on": "Ligado"
+        "state_attributes": {
+          "away_mode_supressed": {
+            "name": "Modo ausente suprimido"
+          },
+          "boost_end": {
+            "name": "Fim do reforço"
+          },
+          "boost_time_remaining": {
+            "name": "Tempo de reforço restante"
+          },
+          "is_away_mode": {
+            "name": "Modo ausente"
+          },
+          "is_boosted": {
+            "name": "Reforço ativo"
+          },
+          "is_override": {
+            "name": "Substituição ativa"
+          },
+          "next_day_change": {
+            "name": "Dia da próxima alteração"
+          },
+          "next_schedule_change": {
+            "name": "Próxima alteração do programa"
+          },
+          "next_schedule_datetime": {
+            "name": "Data e hora da próxima alteração"
+          },
+          "next_schedule_state": {
+            "name": "Próximo estado programado"
+          },
+          "schedule_id": {
+            "name": "ID do programa"
+          },
+          "schedule_name": {
+            "name": "Nome do programa"
+          }
         }
       },
       "hot_water_operation_mode": {
-        "name": "Modo de operação de água quente"
+        "name": "Modo de operação de água quente",
+        "state": {
+          "manual": "Manual",
+          "auto": "Automático",
+          "boost": "Reforço",
+          "override": "Substituição",
+          "away_mode": "Modo ausente"
+        },
+        "state_attributes": {
+          "boost_time_remaining": {
+            "name": "Tempo de reforço restante"
+          }
+        }
       },
       "target_temperature": {
         "name": "Temperatura alvo"
       },
-      "current_schedule_temperature": { "name": "Temperatura atual da programação" },
       "floor_temperature": {
         "name": "Temperatura do piso"
       },
       "boiler_flow_temperature": {
-        "name": "Temperatura de fluxo da caldeira"
+        "name": "Temperatura de fluxo da caldeira",
+        "state_attributes": {
+          "boiler_ch_max_setpoint_read_write": {
+            "name": "Leitura/gravação do ponto de ajuste máximo do CH da caldeira"
+          },
+          "boiler_ch_max_setpoint_transfer_enable": {
+            "name": "Transferência máxima do ponto de ajuste do CH da caldeira habilitada"
+          },
+          "boiler_ch_setpoint": {
+            "name": "Ponto de ajuste do CH da caldeira"
+          },
+          "boiler_ch_setpoint_lower_bound": {
+            "name": "Limite inferior do ponto de ajuste do CH da caldeira"
+          },
+          "boiler_ch_setpoint_upper_bound": {
+            "name": "Limite superior do ponto de ajuste do CH da caldeira"
+          },
+          "boiler_exhaust_temperature": {
+            "name": "Temperatura de exaustão da caldeira"
+          },
+          "boiler_fault": {
+            "name": "Falha da caldeira"
+          },
+          "boiler_hw_setpoint": {
+            "name": "Ponto de ajuste de água quente da caldeira"
+          },
+          "boiler_hw_setpoint_lower_bound": {
+            "name": "Limite inferior do ponto de ajuste de água quente da caldeira"
+          },
+          "boiler_hw_setpoint_read_write": {
+            "name": "Leitura/escrita do ponto de ajuste de água quente da caldeira"
+          },
+          "boiler_hw_setpoint_transfer_enable": {
+            "name": "Transferência do ponto de ajuste de água quente da caldeira habilitada"
+          },
+          "boiler_hw_setpoint_upper_bound": {
+            "name": "Ponto de ajuste de água quente da caldeira limite superior"
+          },
+          "central_heating_2_active": {
+            "name": "Aquecimento central 2 ativo"
+          },
+          "central_heating_active": {
+            "name": "Aquecimento central ativo"
+          },
+          "ch1_flow_enabled": {
+            "name": "Fluxo CH1 habilitado"
+          },
+          "ch1_flow_setpoint": {
+            "name": "Ponto de ajuste de fluxo CH1"
+          },
+          "ch2_flow_enabled": {
+            "name": "Fluxo CH2 habilitado"
+          },
+          "ch2_flow_setpoint": {
+            "name": "Ponto de ajuste de fluxo CH2"
+          },
+          "ch_flow_active_lower_setpoint": {
+            "name": "Ponto de ajuste inferior ativo de fluxo CH"
+          },
+          "ch_flow_active_upper_setpoint": {
+            "name": "Ponto de ajuste superior ativo de fluxo CH"
+          },
+          "ch_flow_temperature": {
+            "name": "Temperatura de fluxo da caldeira"
+          },
+          "ch_pressure_bar": {
+            "name": "Pressão CH"
+          },
+          "ch_return_temperature": {
+            "name": "Temperatura de retorno da caldeira"
+          },
+          "connection_status": {
+            "name": "Status de conexão",
+            "state": {
+              "connected": "Ligado",
+              "disconnected": "Desligado"
+            }
+          },
+          "cooling_active": {
+            "name": "Resfriamento ativo"
+          },
+          "coprocessor_update_status": {
+            "name": "Estado de atualização do coprocessador OpenTherm",
+            "state": {
+              "success": "Concluído"
+            }
+          },
+          "coprocessor_version": {
+            "name": "Versão do coprocessador OpenTherm"
+          },
+          "delta_t": {
+            "name": "Delta-T"
+          },
+          "diagnostic_event": {
+            "name": "Evento de diagnóstico"
+          },
+          "estimated_boiler_output": {
+            "name": "Saída estimada da caldeira"
+          },
+          "flame_active": {
+            "name": "Chama ativa"
+          },
+          "hot_water_active": {
+            "name": "Água quente ativa"
+          },
+          "hw_enabled": {
+            "name": "Água quente ativada"
+          },
+          "hw_flow_rate": {
+            "name": "Caudal de água quente"
+          },
+          "hw_flow_setpoint": {
+            "name": "Ponto de ajuste do fluxo de água quente"
+          },
+          "hw_temperature": {
+            "name": "Temperatura da água quente"
+          },
+          "maximum_capacity_kw": {
+            "name": "Capacidade máxima da caldeira"
+          },
+          "minimum_modulation_level": {
+            "name": "Nível mínimo de modulação"
+          },
+          "operating_mode": {
+            "name": "Modo de operação"
+          },
+          "relative_modulation_level": {
+            "name": "Nível de modulação relativo"
+          },
+          "room_setpoint": {
+            "name": "Ponto de ajuste da sala"
+          },
+          "room_temperature": {
+            "name": "Temperatura ambiente"
+          },
+          "slave_status": {
+            "name": "Estado do dispositivo secundário OpenTherm"
+          },
+          "tracked_room_id": {
+            "name": "ID da divisão monitorizada"
+          }
+        }
       },
       "boiler_return_temperature": {
         "name": "Temperatura de retorno da caldeira"
@@ -769,10 +1952,17 @@
         "name": "Pressão CH"
       },
       "connection_status": {
-        "name": "Status de conexão"
+        "name": "Status de conexão",
+        "state": {
+          "connected": "Ligado",
+          "disconnected": "Desligado"
+        }
       },
       "coprocessor_update_status": {
-        "name": "Estado de atualização do coprocessador OpenTherm"
+        "name": "Estado de atualização do coprocessador OpenTherm",
+        "state": {
+          "success": "Concluído"
+        }
       },
       "coprocessor_version": {
         "name": "Versão do coprocessador OpenTherm"
@@ -834,14 +2024,272 @@
       "energy_received": {
         "name": "Energia recebida"
       },
+      "phase_power": {
+        "name": "Potência fase {phase}"
+      },
+      "phase_voltage": {
+        "name": "Tensão fase {phase}"
+      },
+      "phase_current": {
+        "name": "Corrente fase {phase}"
+      },
       "equipment_power": {
-        "name": "Equipamento"
+        "name": "Equipamento",
+        "state_attributes": {
+          "active_power": {
+            "name": "Potência ativa"
+          },
+          "available_control_states": {
+            "name": "Estados de controlo disponíveis",
+            "state": {
+              "self_management": "Gestão autónoma",
+              "consumption_force_off": "Consumo forçado desligado"
+            }
+          },
+          "cable_stated_power": {
+            "name": "Potência nominal do cabo"
+          },
+          "can_be_scheduled": {
+            "name": "Programação suportada"
+          },
+          "cloud_managed": {
+            "name": "Gerido na nuvem"
+          },
+          "controllable": {
+            "name": "Controlável"
+          },
+          "current_control_mode": {
+            "name": "Modo de controlo atual",
+            "state": {
+              "self_management": "Gestão autónoma",
+              "consumption_force_off": "Consumo forçado desligado"
+            }
+          },
+          "device_type": {
+            "name": "Tipo de dispositivo"
+          },
+          "direction": {
+            "name": "Direção do fluxo de energia"
+          },
+          "energy": {
+            "name": "Energia total"
+          },
+          "energy_delivered": {
+            "name": "Energia fornecida"
+          },
+          "energy_export": {
+            "name": "Exportação de energia"
+          },
+          "energy_received": {
+            "name": "Energia recebida"
+          },
+          "equipment_device_id": {
+            "name": "ID do dispositivo do equipamento"
+          },
+          "equipment_id": {
+            "name": "ID do equipamento"
+          },
+          "equipment_name": {
+            "name": "Nome do equipamento"
+          },
+          "equipment_uuid": {
+            "name": "UUID do equipamento"
+          },
+          "family": {
+            "name": "Família de equipamento"
+          },
+          "fault_status": {
+            "name": "Estado de falha"
+          },
+          "functional_control_mode": {
+            "name": "Modo de controlo funcional"
+          },
+          "grid_limit": {
+            "name": "Limite da rede"
+          },
+          "grid_limit_uom": {
+            "name": "Unidade do limite da rede"
+          },
+          "installation_type": {
+            "name": "Tipo de instalação"
+          },
+          "load_setpoint_command_prio": {
+            "name": "Valor de carga prioritário"
+          },
+          "load_shedding_status": {
+            "name": "Estado de deslastre"
+          },
+          "load_state_command_optimized": {
+            "name": "Comando de carga otimizado"
+          },
+          "load_state_command_prio": {
+            "name": "Comando de carga prioritário"
+          },
+          "load_state_status": {
+            "name": "Estado da carga"
+          },
+          "monitored": {
+            "name": "Monitorizado"
+          },
+          "number_of_phases": {
+            "name": "Número de fases"
+          },
+          "onoff_cost_schedule_supported": {
+            "name": "Programa de ligar/desligar por custo suportado"
+          },
+          "onoff_green_schedule_supported": {
+            "name": "Programa de ligar/desligar por renováveis suportado"
+          },
+          "operating_status": {
+            "name": "Estado de funcionamento"
+          },
+          "overview_schedule_id": {
+            "name": "ID do programa geral"
+          },
+          "pcm_mode": {
+            "name": "Modo PCM"
+          },
+          "pcm_priority": {
+            "name": "Prioridade PCM"
+          },
+          "pcm_supported": {
+            "name": "PCM suportado"
+          },
+          "product_identifier": {
+            "name": "Identificador do produto"
+          },
+          "rms_current": {
+            "name": "Corrente eficaz"
+          },
+          "rms_voltage": {
+            "name": "Tensão eficaz"
+          },
+          "self_consumption": {
+            "name": "Autoconsumo"
+          },
+          "smart_compatible": {
+            "name": "Compatível com controlo inteligente"
+          },
+          "smart_supported": {
+            "name": "Controlo inteligente suportado"
+          },
+          "stated_power": {
+            "name": "Potência nominal"
+          },
+          "total_active_power": {
+            "name": "Potência ativa total"
+          }
+        }
+      },
+      "temperature_delta": {
+        "name": "Delta de temperatura",
+        "state_attributes": {
+          "difference_direction": {
+            "name": "Cálculo da diferença",
+            "state": {
+              "external_minus_wiser": "Externa menos Wiser"
+            }
+          },
+          "external_temperature_sensor": {
+            "name": "Sensor de temperatura externo"
+          }
+        }
       },
       "current_schedule_temperature": {
         "name": "Temperatura atual da programação"
       },
       "report_count": {
         "name": "Contagem de relatórios"
+      },
+      "energy_tariff_daily_average": {
+        "name": "Preço médio diário da energia",
+        "state_attributes": {
+          "currency": {
+            "name": "Moeda"
+          },
+          "price_multiplier": {
+            "name": "Multiplicador de preço"
+          }
+        }
+      },
+      "energy_tariff_daily_average_100_multiplier": {
+        "name": "Preço médio diário da energia ×100",
+        "state_attributes": {
+          "currency": {
+            "name": "Moeda"
+          },
+          "price_multiplier": {
+            "name": "Multiplicador de preço"
+          }
+        }
+      },
+      "energy_tariff_current_price": {
+        "name": "Preço atual da energia",
+        "state_attributes": {
+          "currency": {
+            "name": "Moeda"
+          },
+          "price_multiplier": {
+            "name": "Multiplicador de preço"
+          }
+        }
+      },
+      "energy_tariff_current_price_100_multiplier": {
+        "name": "Preço atual da energia ×100",
+        "state_attributes": {
+          "currency": {
+            "name": "Moeda"
+          },
+          "price_multiplier": {
+            "name": "Multiplicador de preço"
+          }
+        }
+      },
+      "energy_tariff_forecast": {
+        "name": "Previsão de tarifas energéticas",
+        "unit_of_measurement": "intervalos",
+        "state_attributes": {
+          "currency": {
+            "name": "Moeda"
+          },
+          "intervals": {
+            "name": "Intervalos tarifários"
+          },
+          "price_unit": {
+            "name": "Unidade de preço"
+          }
+        }
+      },
+      "energy_tariff_current_day": {
+        "name": "Tarifas energéticas do dia",
+        "unit_of_measurement": "intervalos",
+        "state_attributes": {
+          "currency": {
+            "name": "Moeda"
+          },
+          "intervals": {
+            "name": "Intervalos tarifários"
+          },
+          "price_unit": {
+            "name": "Unidade de preço"
+          }
+        }
+      },
+      "battery": {
+        "state_attributes": {
+          "battery_level": {
+            "name": "Estado da bateria",
+            "state": {
+              "normal": "Normal",
+              "two_thirds": "⅔",
+              "one_third": "⅓",
+              "low": "Baixo"
+            }
+          },
+          "battery_voltage": {
+            "name": "Tensão da bateria"
+          }
+        }
       }
     },
     "water_heater": {
@@ -854,6 +2302,415 @@
               "idle": "Inativo",
               "heating": "A aquecer"
             }
+          },
+          "operation_mode": {
+            "state": {
+              "manual": "Manual",
+              "auto": "Automático",
+              "boost_15m": "Reforço de 15 min",
+              "boost_30m": "Reforço de 30 min",
+              "boost_45m": "Reforço de 45 min"
+            }
+          },
+          "boost_end": {
+            "name": "Fim do reforço"
+          },
+          "control_output_state": {
+            "name": "Saída de controlo"
+          },
+          "custom_ui_more_info": {
+            "name": "Componente de detalhes"
+          },
+          "flame_active": {
+            "name": "Chama ativa"
+          },
+          "hot_water_active": {
+            "name": "Água quente ativa"
+          },
+          "is_boosted": {
+            "name": "Reforço ativo"
+          },
+          "is_heating": {
+            "name": "Aquecimento ativo"
+          },
+          "next_schedule_event": {
+            "name": "Próximo evento do programa"
+          },
+          "next_schedule_temp": {
+            "name": "Próxima temperatura programada"
+          },
+          "opentherm_presets": {
+            "name": "Predefinições OpenTherm"
+          },
+          "schedule_id": {
+            "name": "ID do programa"
+          },
+          "schedule_name": {
+            "name": "Nome do programa"
+          },
+          "wiser_opentherm_hot_water": {
+            "name": "Controlos de água quente OpenTherm Wiser"
+          },
+          "operation_list": {
+            "name": "Modos de funcionamento disponíveis",
+            "state": {
+              "manual": "Manual",
+              "auto": "Automático",
+              "boost_15m": "Reforço de 15 min",
+              "boost_30m": "Reforço de 30 min",
+              "boost_45m": "Reforço de 45 min"
+            }
+          },
+          "temperature": {
+            "name": "Temperatura alvo"
+          },
+          "temperature_unit": {
+            "name": "Unidade de temperatura"
+          },
+          "target_temp_step": {
+            "name": "Passo de temperatura pretendida"
+          }
+        },
+        "state": {
+          "manual": "Manual",
+          "auto": "Automático",
+          "boost_15m": "Reforço de 15 min",
+          "boost_30m": "Reforço de 30 min",
+          "boost_45m": "Reforço de 45 min"
+        }
+      }
+    },
+    "cover": {
+      "shutter": {
+        "state_attributes": {
+          "control_source": {
+            "name": "Origem do controlo",
+            "state": {
+              "from_seasonal_comfort": "Conforto sazonal",
+              "from_summer_comfort": "Conforto de verão",
+              "from_schedule": "Programa",
+              "from_manual": "Controlo manual",
+              "from_override": "Substituição",
+              "from_boost": "Turbo",
+              "from_away_mode": "Modo ausente"
+            }
+          },
+          "manual_lift": {
+            "name": "Posição manual"
+          },
+          "target_lift": {
+            "name": "Posição pretendida"
+          },
+          "scheduled_lift": {
+            "name": "Posição programada"
+          },
+          "manual_tilt": {
+            "name": "Inclinação manual"
+          },
+          "target_tilt": {
+            "name": "Inclinação pretendida"
+          },
+          "schedule_id": {
+            "name": "ID do programa"
+          },
+          "schedule_name": {
+            "name": "Nome do programa"
+          },
+          "next_day_change": {
+            "name": "Dia da próxima alteração"
+          },
+          "next_schedule_change": {
+            "name": "Próxima alteração do programa"
+          },
+          "next_schedule_datetime": {
+            "name": "Data e hora da próxima alteração"
+          },
+          "next_schedule_state": {
+            "name": "Próximo estado programado"
+          },
+          "respect_summer_comfort": {
+            "name": "Respeitar conforto de verão"
+          },
+          "summer_comfort_lift": {
+            "name": "Posição alvo de verão"
+          },
+          "summer_comfort_tilt": {
+            "name": "Inclinação alvo de verão"
+          },
+          "away_mode_action": {
+            "name": "Ação do modo ausente",
+            "state": {
+              "close": "Fechar",
+              "no_change": "Sem alteração"
+            }
+          },
+          "current_lift": {
+            "name": "Posição atual"
+          },
+          "current_state": {
+            "name": "Estado atual",
+            "state": {
+              "open": "Aberto",
+              "closed": "Fechado",
+              "middle": "Parcialmente aberto"
+            }
+          },
+          "current_tilt": {
+            "name": "Inclinação atual"
+          },
+          "device_id": {
+            "name": "ID do dispositivo"
+          },
+          "endpoint": {
+            "name": "Ponto final Zigbee"
+          },
+          "firmware": {
+            "name": "Versão do firmware"
+          },
+          "is_closed": {
+            "name": "Fechado"
+          },
+          "is_lift_position_supported": {
+            "name": "Controlo de posição suportado"
+          },
+          "is_open": {
+            "name": "Aberto"
+          },
+          "is_tilt_supported": {
+            "name": "Inclinação suportada"
+          },
+          "lift_close_time": {
+            "name": "Tempo de fecho"
+          },
+          "lift_movement": {
+            "name": "Movimento da persiana",
+            "state": {
+              "stopped": "Parado",
+              "opening": "A abrir",
+              "closing": "A fechar",
+              "increasing": "A aumentar",
+              "decreasing": "A diminuir"
+            }
+          },
+          "lift_open_time": {
+            "name": "Tempo de abertura"
+          },
+          "mode": {
+            "name": "Modo de funcionamento",
+            "state": {
+              "manual": "Manual",
+              "auto": "Automático"
+            }
+          },
+          "model": {
+            "name": "Modelo"
+          },
+          "name": {
+            "name": "Nome"
+          },
+          "product_identifier": {
+            "name": "Identificador do produto"
+          },
+          "product_model": {
+            "name": "Referência"
+          },
+          "product_type": {
+            "name": "Tipo de produto"
+          },
+          "room": {
+            "name": "Divisão"
+          },
+          "serial_number": {
+            "name": "Número de série"
+          },
+          "shutter_id": {
+            "name": "ID da persiana"
+          },
+          "tilt_angle_closed": {
+            "name": "Ângulo de inclinação fechado"
+          },
+          "tilt_angle_open": {
+            "name": "Ângulo de inclinação aberto"
+          },
+          "tilt_movement": {
+            "name": "Movimento de inclinação",
+            "state": {
+              "stopped": "Parado",
+              "opening": "A abrir",
+              "closing": "A fechar",
+              "increasing": "A aumentar",
+              "decreasing": "A diminuir"
+            }
+          },
+          "tilt_time": {
+            "name": "Tempo de inclinação"
+          },
+          "type": {
+            "name": "Tipo de dispositivo"
+          },
+          "uuid": {
+            "name": "UUID"
+          },
+          "vendor": {
+            "name": "Fabricante"
+          }
+        }
+      }
+    },
+    "light": {
+      "light": {
+        "state_attributes": {
+          "away_mode_action": {
+            "name": "Ação do modo ausente",
+            "state": {
+              "off": "Desligado",
+              "no_change": "Sem alteração"
+            }
+          },
+          "control_source": {
+            "name": "Origem do controlo",
+            "state": {
+              "from_seasonal_comfort": "Conforto sazonal",
+              "from_summer_comfort": "Conforto de verão",
+              "from_schedule": "Programa",
+              "from_manual": "Controlo manual",
+              "from_override": "Substituição",
+              "from_boost": "Turbo",
+              "from_away_mode": "Modo ausente"
+            }
+          },
+          "current_level": {
+            "name": "Nível atual"
+          },
+          "current_percentage": {
+            "name": "Luminosidade atual"
+          },
+          "current_state": {
+            "name": "Estado atual"
+          },
+          "device_id": {
+            "name": "ID do dispositivo"
+          },
+          "endpoint": {
+            "name": "Ponto final Zigbee"
+          },
+          "firmware": {
+            "name": "Versão do firmware"
+          },
+          "is_dimmable": {
+            "name": "Regulável"
+          },
+          "is_led_indicator_supported": {
+            "name": "Indicador LED compatível"
+          },
+          "is_output_mode_supported": {
+            "name": "Modo de saída compatível"
+          },
+          "is_power_on_behaviour_supported": {
+            "name": "Comportamento de inicialização suportado"
+          },
+          "led_indicator": {
+            "name": "Indicador LED",
+            "state": {
+              "reverse_with_load": "Oposto à carga",
+              "consistent_with_load": "Seguir a carga",
+              "always_on": "Sempre ligado",
+              "always_off": "Sempre desligado",
+              "off_after_2s": "Desligar após 2 segundos"
+            }
+          },
+          "manual_level": {
+            "name": "Nível manual"
+          },
+          "mode": {
+            "name": "Modo de funcionamento",
+            "state": {
+              "manual": "Manual",
+              "auto": "Automático"
+            }
+          },
+          "model": {
+            "name": "Modelo"
+          },
+          "name": {
+            "name": "Nome"
+          },
+          "next_day_change": {
+            "name": "Dia da próxima alteração"
+          },
+          "next_schedule_change": {
+            "name": "Próxima alteração do programa"
+          },
+          "next_schedule_datetime": {
+            "name": "Data e hora da próxima alteração"
+          },
+          "next_schedule_percentage": {
+            "name": "Próxima luminosidade programada"
+          },
+          "next_schedule_state": {
+            "name": "Próximo estado programado"
+          },
+          "output_mode": {
+            "name": "Modo de saída",
+            "state": {
+              "auto": "Automático",
+              "rl_led": "Modo LED RL"
+            }
+          },
+          "output_range_max": {
+            "name": "Nível máximo de saída"
+          },
+          "output_range_min": {
+            "name": "Nível mínimo de saída"
+          },
+          "override_level": {
+            "name": "Nível de substituição"
+          },
+          "power_on_behaviour": {
+            "name": "Comportamento de inicialização",
+            "state": {
+              "last_brightness": "Último brilho",
+              "specified_brightness": "Brilho definido"
+            }
+          },
+          "power_on_level": {
+            "name": "Nível de ativação"
+          },
+          "product_identifier": {
+            "name": "Identificador do produto"
+          },
+          "product_model": {
+            "name": "Referência"
+          },
+          "product_type": {
+            "name": "Tipo de produto"
+          },
+          "room": {
+            "name": "Divisão"
+          },
+          "schedule_id": {
+            "name": "ID do programa"
+          },
+          "schedule_name": {
+            "name": "Nome do programa"
+          },
+          "scheduled_percentage": {
+            "name": "Luminosidade programada"
+          },
+          "serial_number": {
+            "name": "Número de série"
+          },
+          "target_percentage": {
+            "name": "Luminosidade pretendida"
+          },
+          "target_state": {
+            "name": "Estado pretendido"
+          },
+          "type": {
+            "name": "Tipo de dispositivo"
+          },
+          "uuid": {
+            "name": "UUID"
           }
         }
       }
@@ -867,5 +2724,41 @@
       "target_temperature_increased": "A temperatura alvo de {entity_name} aumentou",
       "target_temperature_decreased": "A temperatura alvo de {entity_name} diminuiu"
     }
+  },
+  "common": {
+    "boost_mode_help": "Escolha um aumento fixo do valor definido ou calcule-o a partir da diferença de temperatura medida.",
+    "boost_fixed_boost_help": "Aumenta o valor definido do Wiser nesta quantidade quando o controlo solicita aquecimento.",
+    "boost_proportional_multiplier_help": "Multiplica a diferença entre o valor programado e a temperatura medida.",
+    "boost_maximum_boost_help": "Limita o aumento do valor definido calculado pelo controlo proporcional.",
+    "boost_proportional": "Proporcional à diferença de temperatura",
+    "failure_notifications": "Notificações de falhas",
+    "mobile_notification": "Notificação móvel",
+    "preset_name_duplicate": "Os nomes das predefinições têm de ser únicos.",
+    "preset_name_reserved": "Off, Manual, Auto e Custom são nomes reservados. Escolha outro nome para a predefinição.",
+    "panel_import_title": "Importar configuração dos painéis",
+    "panel_restore_layout": "Restaurar a ordem e os títulos dos painéis",
+    "panel_import_selected": "Importar seleção",
+    "panel_export_too_large": "A configuração dos painéis Wiser excede o limite de importação de 2 MiB e não pode ser exportada.",
+    "panel_file_too_large": "O ficheiro de configuração dos painéis Wiser é demasiado grande.",
+    "panel_file_invalid": "Este ficheiro de configuração dos painéis Wiser não é suportado.",
+    "panel_file_read_error": "Não foi possível ler o ficheiro de configuração dos painéis Wiser.",
+    "panel_import_summary": "Podem ser importados {available} de {total} painéis guardados.",
+    "panel_saved_invalid": "A configuração guardada do painel {panel} é inválida.",
+    "panel_hubs_skipped": "As definições dos hubs indisponíveis foram ignoradas: {hubs}.",
+    "panel_nothing_restorable": "Não é possível restaurar as definições nem a disposição dos painéis selecionados.",
+    "panel_select_restore": "Selecione pelo menos um painel ou restaure a disposição dos painéis.",
+    "panel_imported": "Configurações de painéis Wiser importadas: {count}.",
+    "panel_layout_restored": "A disposição dos painéis Wiser foi restaurada.",
+    "panel_import_error": "Não foi possível importar a configuração dos painéis.",
+    "panel_tabs_save_error": "Não foi possível guardar a disposição dos separadores dos painéis Wiser.",
+    "panel_empty": "Não há painéis Wiser disponíveis.",
+    "panel_load_error": "Não foi possível carregar {panel}.",
+    "climate_show_heating_glow": "Mostrar brilho de fundo durante o aquecimento",
+    "climate_glow_low": "Baixo",
+    "climate_glow_high": "Alto",
+    "climate_show_humidity": "Mostrar humidade",
+    "climate_inline_layout_description": "Utiliza dinamicamente a largura disponível e muda de linha quando necessário",
+    "climate_target_temperature_missing": "Esta divisão Wiser não disponibiliza uma temperatura alvo.",
+    "climate_control_load_failed": "Não foi possível carregar o controlo de climatização Wiser."
   }
 }

@@ -1,4 +1,4 @@
-# Wiser Home Assistant Integration v4.1.0
+# Wiser Home Assistant Integration v4.1.2
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg?style=for-the-badge)](https://github.com/hacs/integration)
 [![downloads](https://shields.io/github/downloads/asantaga/wiserHomeAssistantPlatform/latest/total?style=for-the-badge)](https://github.com/asantaga/wiserHomeAssistantPlatform)
@@ -11,19 +11,38 @@ It also supports some European versions of the Wiser Hub under the Schneider Ele
 
 For the latest version of the Wiser Home Assistant Platform please install via HACS. If you want bleeding edge then checkout the dev branch, or look out for beta releases via HACS. Depending on what you choose you may need to use the Manual Code Installation as described in the Wiki.
 
-**This integration requires a minimum HA version of 2025.5.**
+**This integration requires Home Assistant 2026.7 or newer.**
 
 Detailed information about this integration has now been moved to our [Wiki pages](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki)
 
+[Get your hub’s certificate fingerprint and set up verified HTTPS](docs/verified-https.md).
+
 For more information checkout the AMAZING community thread available on
 [https://community.home-assistant.io/t/drayton-wiser-home-assistant-integration/80965](https://community.home-assistant.io/t/drayton-wiser-home-assistant-integration/80965)
+
+## What's New in 4.1.2?
+
+- **Restored heating activity on relay systems:** Fix missing room heating history and unavailable heating-channel sensors on relay-controlled hubs that incorrectly report an OpenTherm connection. Boiler control settings now take priority, restoring room heating activity and allowing channel sensors to use relay feedback or the demand on/off output - issues [#845](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/845) and [#846](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/846).
+- **OpenTherm startup reliability:** Explicitly configured OpenTherm systems remain recognised when the boiler connection is unavailable at startup. Their entities remain visible, with heating activity unknown and circuit sensors unavailable until connectivity returns. Hubs without a recognised boiler control setting retain the existing detection behaviour.
+- **Passive Mode during Away Mode:** Rooms now use away temperatures while Away Mode actively controls their setpoint. Modulation uses frost protection (5°C) as the lower bound and the Away Mode temperature as the upper bound. Temperature limiter uses the Away Mode temperature as the lower bound and keeps its configured upper bound, raised to the away temperature if necessary - issue [#621](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/621).
+- **Optional standard away control:** Enable **Disable Passive Mode while Away Mode is active** under the **Passive Mode** section of the integration's automation options to let affected rooms follow standard Wiser away-temperature control. Their saved Passive Mode settings automatically resume when Away Mode stops controlling them. This option is disabled by default.
+- Updated to `aioWiserHeatAPI` 1.7.13b0.
+
+Away Mode must actively control a room's setpoint for either behaviour to apply. Merely enabling Away Mode, while it is suppressed or not controlling that room, leaves its Passive Mode behaviour unchanged.
+
+## What's New in 4.1.1?
+
+- Load Wiser sidebar panel bundles and create their views only when their tabs are first opened, preserving visited panel state and allowing retries without blocking other tabs - issue [#841](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/841).
+- Serve shared card device artwork from `wiser/frontend/images` and add **Pre-cache resource images** under **UI options** (disabled by default); artwork loads only when needed unless pre-caching is explicitly enabled - issue [#841](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/841).
+- Rooms configured with an eligible **external temperature sensor** also get an **Temperature delta** diagnostic sensor on their room device. Its value is **external measured temperature minus Wiser measured room temperature**: a positive value means the external sensor reads warmer. It compares measurements, never the target or boosted setpoint, and supports History and long-term statistics. It becomes unavailable when either measurement is invalid, the external reading exceeds the configured stale timeout, or the hub is unavailable. Readings and freshness follow the same rules used by external temperature feedback; stale values expire within 30 seconds of that timeout. Modern Home Assistant versions convert the temperature difference correctly between °C and °F; versions without the temperature-delta device class retain °C.
+
 
 ## What's New in 4.1.0?
 
 This release expands room control, improves the Wiser interface and adds more controls for supported devices.
 
 - **External Room Control and Passive Mode:** Compatible Home Assistant heating devices can follow Wiser rooms, with external temperature sensor feedback, modulating or temperature-limiter strategies, and scheduled lower and upper limits.
-- **Improved heating and hot water controls:** On Home Assistant 2026.7 and later, enable **Wiser climate controls** under **UI options** to show room demand, Passive Mode colours and boost countdowns in native Thermostat cards and More Info. OpenTherm hot water gains editable timed presets and clearer boost information.
+- **Improved heating and hot water controls:** Wiser climate controls are on by default and show room demand, Passive Mode colours and boost countdowns in native Thermostat cards and More Info. You can turn them off under **UI options**. OpenTherm hot water gains editable timed presets and clearer boost information.
 - **More panel features:** Export and restore Wiser panel settings, and use the new Notifications tab to manage supported Wiser notifications and automations.
 - **Expanded device controls:** More light configuration options, smart-plug LED controls, heating-actuator output types and equipment information, with translated option labels.
 - **Circuit activity and signal sensors:** New **Heating active** and **Hot water active** binary sensors provide on/off history alongside the existing circuit text sensors. Heating activity follows the boiler's central-heating status on OpenTherm systems. Optional Zigbee signal strength (dBm), link quality and hub Wi-Fi signal strength (dBm) diagnostic sensors are disabled by default and can be enabled in Home Assistant.
@@ -34,53 +53,6 @@ This release expands room control, improves the Wiser interface and adds more co
 In **Temperature limiter** mode, the lower bound sets Wiser's target for calling for heat. The upper bound closes the assigned external valves; they reopen below the upper bound minus the configured temperature increment. **Advance Schedule** applies the next period's Passive Mode enablement, strategy and paired limits until the next scheduled transition or **Cancel Overrides**.
 
 See the [change log](CHANGELOG.md) for full release details.
-
-## What's New in 4.0.2?
-
-This release focuses on upgrade fixes, device reliability and compatibility with Home Assistant 2026.11.
-
-- Battery sensors for Wiser wireless button panels, including combined dimmer/button-panel devices, when the hub provides usable battery data
-- Repairs for room and shared frontend update entities affected by the 4.0 migration, preserving existing entity IDs and history
-- Corrected room device metadata and exclusion of inactive rooms and rooms without heating capability from climate entity setup
-- Fixes for already-configured hubs being rediscovered and duplicate Zigbee nodes preventing the network view from loading
-- Restored climate preset icons, corrected Away Mode off temperatures and fixed **Advance Schedule** when the next heating period is off
-- Improved handling of temporarily missing battery devices, dependency installation and cleanup when hubs are unloaded
-- Updated temperature properties for Home Assistant 2026.11 while retaining compatibility with older supported releases
-- Updated `aioWiserHeatAPI` from 1.7.3 to 1.7.7
-
-**Compatibility note:** Climate `preset_modes` now exposes translation keys such as `boost_1h` and `advance_schedule`. Templates or custom cards that match the previous labels in this list need updating. Existing service calls using labels such as `Boost 1h` remain supported.
-
-See the [change log](CHANGELOG.md) for more details of the changes since 4.0.1.
-
-## What's New in 4.0?
-
-This is a **major** and **big** release with a lot of new features, bug fixes and changes.
-
-- Entity and device naming now follows Home Assistant conventions, with devices associated with areas. Existing installations keep their current names automatically through the **Legacy naming** option - turn it off to adopt the new names. New installations on Home Assistant 2026.8 and later use the new names by default
-- Wiser devices are assigned to Home Assistant areas matching your Wiser rooms, and room renames in the Wiser app no longer create duplicate devices
-- Configurable OpenTherm monitoring and controls, plus optional OpenTherm hot water control with its own schedule. The hot water schedule is run by Home Assistant rather than the hub, so it does not change the boiler while Home Assistant is offline
-- New device support, including the Schneider Mureva EV Link charger, smoke alarm operating states and scheduled setpoint sensors for rooms without heating control
-- Brand new **UI**: a single **Wiser** sidebar panel with tabs for Schedules, Zigbee, Controls and Hub. It is shown by default and can be hidden with **Show Wiser in sidebar** in the integration's UI options
-- New **Wiser Controls card** for dashboards, covering heating, hot water, shutters, lights and smart plugs, alongside the updated Wiser Schedule and Wiser Zigbee cards
-- New **Wiser Hub panel** with an overview, live controls, diagnostics and recent history for each hub
-- Cards and panels now update independently of the integration, through Home Assistant update entities
-- Translations for Danish, Spanish, Finnish, Hungarian, Norwegian, Dutch, Portuguese and Swedish
-- Many bug fixes see change log
-
-See the [change log](CHANGELOG.md) for the full list of changes in this release.
-
-Huge thanks to [@andyblac](https://github.com/andyblac) and [@lgo44](https://github.com/LGO44) for this release
-
-### Breaking changes in 4.0
-
-**Please take a backup before upgrading.**
-
-- **The device registry is restructured.** The separate virtual controller device is merged into the physical hub device, and Wiser room devices move to stable identifiers. Entity IDs and history are preserved, but anything that targets a Wiser *device* rather than an entity - device-based automations and scripts, or dashboard cards pointing at a device - needs repointing. Check these after upgrading.
-- **Entity unique IDs move to a new format.** This migration runs automatically and keeps your entity IDs and history. It is all-or-nothing: if it finds a conflict it stops without changing anything, and the integration will not load until it is resolved.
-- **Downgrading is not supported.** To go back to 3.x, restore the backup you took before upgrading - reinstalling the older version on its own will not work.
-- **The detailed Equipment diagnostic sensor is now off by default** for compatible Gen 2 devices, including existing installations. The normal power, energy, current and voltage entities remain enabled. To restore the additional **Equipment** entity and its telemetry attributes, enable **Equipment sensors** in the integration options. This option is shown only when the hub reports compatible equipment.
-- **Room climate entities only report `demand_type` when OpenTherm is enabled.** On systems without OpenTherm this attribute is no longer present, so update any templates or automations that use it. `percentage_demand` is still reported on all systems.
-- **The Heating and Hot Water circuit state sensors now report `on`/`off` instead of `On`/`Off`.** The dashboard still shows On and Off, but templates and automations that compare against `On` or `Off` need updating to the lowercase values.
 
 ## Installing
 

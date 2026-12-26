@@ -42,7 +42,106 @@ class CircuitStateTest(unittest.TestCase):
     @staticmethod
     def _channel(relay: str, demand: str) -> SimpleNamespace:
         return SimpleNamespace(
-            heating_relay_status=relay, demand_on_off_output=demand
+            id=4, heating_relay_status=relay, demand_on_off_output=demand
+        )
+
+    def _relay_context(self, demand=29, *, device_id=31):
+        data = SimpleNamespace(
+            wiserhub=SimpleNamespace(
+                system=SimpleNamespace(opentherm=SimpleNamespace(
+                    is_relay_controlled=True, enabled=False,
+                    connection_status="Connected",
+                )),
+                raw_hub_data={"Domain": {
+                    "BoilerInterface": [{"id": 7, "DeviceId": 31}],
+                    "HeatingChannel": [
+                        {"id": 1, "DeviceId": 0, "PercentageDemand": 100},
+                        {"id": 4, "DeviceId": device_id, "PercentageDemand": demand},
+                    ],
+                }},
+            ),
+            config_entry=SimpleNamespace(data={"opentherm_ever_connected": True}),
+        )
+        return self.module.heating_channel_context(data)
+
+    def test_boiler_interface_partial_demand_tracks_observed_relay_cycle(self):
+        # #846: output cycles while the physical relay stays closed, including
+        # when IsSmartValvePreventingDemand is true. Only zero demand opens it.
+        for demand, output, preventing, expected in (
+            (28, "Off", True, "On"),
+            (29, "On", False, "On"),
+            (30, "Off", False, "On"),
+            (31, "Off", False, "On"),
+            (27, "On", False, "On"),
+            (0, "Off", False, "Off"),
+        ):
+            with self.subTest(demand=demand, output=output):
+                channel = self._channel("Unknown", output)
+                channel.is_smart_valve_preventing_demand = preventing
+                context = self._relay_context(demand)
+                self.assertEqual(context["boiler_interface_demands"], {4: demand})
+                self.assertTrue(self.module.heating_channel_is_available(channel, **context))
+                state = self.module.heating_channel_output_state(channel, **context)
+                self.assertEqual(state, expected)
+                self.assertIs(self.module.output_state_is_on(state), expected == "On")
+
+    def test_boiler_interface_demand_never_overrides_known_relay_feedback(self):
+        for relay, demand in (("Off", 100), ("On", 0)):
+            with self.subTest(relay=relay):
+                self.assertEqual(
+                    self.module.heating_channel_output_state(
+                        self._channel(relay, "Off"), **self._relay_context(demand)
+                    ), relay,
+                )
+
+    def test_non_boiler_interface_channels_keep_output_fallback(self):
+        for device_id in (0, 99):
+            with self.subTest(device_id=device_id):
+                self.assertEqual(
+                    self.module.heating_channel_output_state(
+                        self._channel("Unknown", "Off"),
+                        **self._relay_context(100, device_id=device_id),
+                    ), "Off",
+                )
+
+    def test_invalid_boiler_interface_demand_remains_unknown(self):
+        for demand in (None, True, False, "29", -1, 101, float("nan"), float("inf")):
+            with self.subTest(demand=demand):
+                self.assertEqual(
+                    self.module.heating_channel_output_state(
+                        self._channel("Unknown", "On"), **self._relay_context(demand)
+                    ), "Unknown",
+                )
+
+    def test_boiler_interface_demand_requires_explicit_relay_configuration(self):
+        for ot in (None, SimpleNamespace(enabled=False, connection_status="Disconnected")):
+            self.assertEqual(
+                self.module.heating_channel_output_state(
+                    self._channel("Unknown", "Off"), ot,
+                    boiler_interface_demands={4: 100},
+                ), "Off",
+            )
+
+    def test_opentherm_ignores_boiler_interface_demand(self):
+        channel = self._channel("Unknown", "On")
+        for status, demand, expected in ((0, 100, "Off"), (2, 0, "On"), (None, 100, "Unknown")):
+            with self.subTest(status=status):
+                ot = SimpleNamespace(
+                    is_relay_controlled=False, enabled=True,
+                    connection_status="Connected",
+                    operational_data=SimpleNamespace(slave_status=status),
+                )
+                self.assertEqual(
+                    self.module.heating_channel_output_state(
+                        channel, ot, boiler_interface_demands={4: demand}
+                    ), expected,
+                )
+        ot.connection_status = "Disconnected"
+        self.assertEqual(
+            self.module.heating_channel_output_state(
+                channel, ot, opentherm_detected=True,
+                boiler_interface_demands={4: 100},
+            ), "Unknown",
         )
 
     def test_heating_uses_relay_when_known(self) -> None:
@@ -116,6 +215,9 @@ class CircuitStateTest(unittest.TestCase):
             None,
             SimpleNamespace(enabled=True, connection_status="Disconnected"),
             SimpleNamespace(enabled=False, connection_status="Connected"),
+            SimpleNamespace(
+                is_configured=True, enabled=False, connection_status="Disconnected"
+            ),
         ):
             with self.subTest(opentherm=ot):
                 channel = self._channel("On", "On")
@@ -127,6 +229,16 @@ class CircuitStateTest(unittest.TestCase):
                     self.module.heating_channel_output_state(channel, **context),
                     "Unknown",
                 )
+
+    def test_explicit_opentherm_startup_outage_without_remembered_connection(self):
+        channel = self._channel("On", "On")
+        ot = SimpleNamespace(
+            is_configured=True, enabled=False, connection_status="Disconnected"
+        )
+        self.assertFalse(self.module.heating_channel_is_available(channel, ot))
+        self.assertEqual(
+            self.module.heating_channel_output_state(channel, ot), "Unknown"
+        )
 
     def test_persisted_detection_is_used_even_without_boiler_object(self):
         data = SimpleNamespace(
@@ -144,6 +256,19 @@ class CircuitStateTest(unittest.TestCase):
     def test_missing_circuits_are_unknown(self):
         self.assertEqual(self.module.heating_channel_output_state(None), "Unknown")
         self.assertEqual(self.module.hot_water_output_state(None), "Unknown")
+
+    def test_explicit_relay_overrides_connected_and_remembered_opentherm(self):
+        ot = SimpleNamespace(
+            is_relay_controlled=True, enabled=False,
+            connection_status="Connected", is_configured=False,
+        )
+        for relay, expected in (("On", True), ("Off", False)):
+            with self.subTest(relay=relay):
+                channel = self._channel(relay, "Off")
+                context = {"opentherm": ot, "opentherm_detected": True}
+                self.assertTrue(self.module.heating_channel_is_available(channel, **context))
+                state = self.module.heating_channel_output_state(channel, **context)
+                self.assertIs(self.module.output_state_is_on(state), expected)
 
 
 if __name__ == "__main__":

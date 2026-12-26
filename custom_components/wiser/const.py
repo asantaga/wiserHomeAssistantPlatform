@@ -9,14 +9,20 @@ from enum import StrEnum
 import json
 from pathlib import Path
 
-VERSION = "4.1.0b3"
+# Keep the manifest as the single source of truth for the integration version.
+VERSION = json.loads(Path(__file__).with_name("manifest.json").read_text("utf-8"))[
+    "version"
+]
 DOMAIN = "wiser"
 CONF_LEGACY_NAMING = "legacy_naming"
 DATA_WISER_CONFIG = "wiser_config"
 URL_BASE = "/wiser"
+CONF_LOAD_DASHBOARD_CARDS = "load_dashboard_cards"
+CONF_PRE_CACHE_RESOURCE_IMAGES = "pre_cache_resource_images"
 CONF_SHOW_WISER_SIDEBAR = "show_wiser_sidebar"
 CONF_WISER_CLIMATE_CONTROLS = "wiser_climate_controls"
-WISER_CLIMATE_CONTROLS_MIN_HA_VERSION = (2026, 7)
+CONF_OPTIONAL_ENTITY_SUPPORT = "optional_entity_support"
+CONF_KNOWN_CAPABILITIES = "known_capabilities"
 CONF_WISER_PANEL_CONFIG = "wiser_panel_config"
 CONF_WISER_ROOM_NAMES = "wiser_room_names"
 
@@ -104,6 +110,7 @@ SETPOINT_MODE_BOOST_AUTO = "boost auto mode only"
 CONF_ADDITIONAL_SENSORS = "additional_sensors"
 CONF_AUTOMATIONS_PASSIVE = "automations_passive_mode"
 CONF_AUTOMATIONS_PASSIVE_TYPE = "passive_type"
+CONF_PASSIVE_DISABLE_WHEN_AWAY = "disable_when_away"
 CONF_PASSIVE_ROOM_STRATEGIES = "room_strategies"
 CONF_TEMPERATURE_INCREMENT = "temperature_increment"
 CONF_LEGACY_PASSIVE_TEMP_INCREMENT = "passive_mode_temperature_increments"
@@ -136,6 +143,8 @@ CONF_HEATING_BOOST_TIME = "heating_boost_time"
 CONF_HW_BOOST_TIME = "hotwater_boost_time"
 CONF_SETPOINT_MODE = "setpoint_mode"
 CONF_HOSTNAME = "hostname"
+CONF_REQUIRE_HTTPS = "require_https"
+CONF_HTTPS_FINGERPRINT = "https_fingerprint"
 CONF_RESTORE_MANUAL_TEMP_OPTION = "restore_manual_temp_option"
 CONF_AUTOMATIONS_HW_CLIMATE = "automations_hw_climate"
 CONF_AUTOMATIONS_HW_CLIMATE_EXPERIMENTAL = "experimental_mode"
@@ -147,6 +156,7 @@ CONF_AUTOMATIONS_HW_SENSOR_ENTITY_ID = "hotwater_sensor_entity_id"
 CONF_DEPRECATED_HW_TARGET_TEMP = "hotwater_target_temperature"
 CONF_OPENTHERM_EVER_CONNECTED = "opentherm_ever_connected"
 CONF_OPENTHERM_HOT_WATER_CAPABLE = "opentherm_hot_water_capable"
+CONF_OPENTHERM_COMMAND_RETRIES = "opentherm_command_retries"
 CONF_OPENTHERM_SENSORS = "opentherm_sensors"
 CONF_OPENTHERM_HOT_WATER_CONTROL = "opentherm_hot_water_control"
 CONF_OPENTHERM_HOT_WATER_MANUAL_TEMP = "opentherm_hot_water_manual_temperature"
@@ -158,6 +168,8 @@ CONF_EQUIPMENT_SENSORS = "equipment_sensors"
 OPENTHERM_HOT_WATER_SCHEDULE = "opentherm_hot_water_schedule"
 
 DEFAULT_OPENTHERM_HOT_WATER_MANUAL_TEMP = 45.0
+DEFAULT_OPENTHERM_COMMAND_RETRIES = 1
+MAX_OPENTHERM_COMMAND_RETRIES = 5
 DEFAULT_OPENTHERM_HOT_WATER_PRESET_TEMP = 55.0
 MAX_OPENTHERM_HOT_WATER_PRESETS = 10
 OPENTHERM_HOT_WATER_DEFAULT_BOOSTS = (15, 30, 45)

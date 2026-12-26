@@ -146,6 +146,7 @@ def migrate_physical_device(
     **device_info,
 ):
     """Give a physical device a stable ID and merge duplicate registry rows."""
+    # Remove the fallback once the minimum supported Home Assistant is 2026.8.0.
     get_by_identifier = getattr(
         device_registry, "async_get_device_by_identifier", None
     )
@@ -424,6 +425,7 @@ def register_hub_device(
     **device_info,
 ):
     """Register one HeatHub device, migrating the legacy Controller device."""
+    # Remove the fallback once the minimum supported Home Assistant is 2026.8.0.
     get_by_identifier = getattr(
         device_registry, "async_get_device_by_identifier", None
     )
@@ -471,6 +473,7 @@ def merge_legacy_hub_device(
     legacy_identifier,
 ):
     """Move legacy Controller entities to the HeatHub and remove the duplicate."""
+    # Remove the fallback once the minimum supported Home Assistant is 2026.8.0.
     get_by_identifier = getattr(
         device_registry, "async_get_device_by_identifier", None
     )
@@ -507,6 +510,7 @@ def migrate_room_device(
     **device_info,
 ):
     """Migrate or create a Wiser room device with its stable identifier."""
+    # Remove the fallback once the minimum supported Home Assistant is 2026.8.0.
     get_by_identifier = getattr(
         device_registry, "async_get_device_by_identifier", None
     )
@@ -565,6 +569,7 @@ def remove_room_devices(
     identifiers,
 ):
     """Remove deleted logical room devices and their registry entities."""
+    # Remove the fallback once the minimum supported Home Assistant is 2026.8.0.
     get_by_identifier = getattr(
         device_registry, "async_get_device_by_identifier", None
     )

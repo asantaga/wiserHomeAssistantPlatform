@@ -65,6 +65,11 @@ def select_asset(release, filename):
 
 
 def download_asset(repository, asset):
+    expected_digest = asset.get("digest")
+    if not isinstance(expected_digest, str) or not re.fullmatch(
+        r"sha256:[0-9a-f]{64}", expected_digest
+    ):
+        raise ValueError(f"Missing a valid SHA-256 digest for {asset['name']}")
     url = asset["browser_download_url"]
     parsed = urlparse(url)
     if parsed.scheme != "https" or parsed.netloc != "github.com" or not parsed.path.startswith(f"/{repository}/releases/download/"):
@@ -75,7 +80,7 @@ def download_asset(repository, asset):
     if len(contents) != asset["size"] or len(contents) < 100:
         raise ValueError(f"Incorrect size for {asset['name']}")
     digest = "sha256:" + sha256(contents).hexdigest()
-    if asset.get("digest") and asset["digest"] != digest:
+    if expected_digest != digest:
         raise ValueError(f"Digest mismatch for {asset['name']}")
     if contents.lstrip().lower().startswith((b"<!doctype html", b"<html")):
         raise ValueError("Downloaded HTML instead of JavaScript")
