@@ -15,7 +15,10 @@
         "data_description": {
           "require_https": "Start with HTTPS and verify the hub certificate.",
           "https_fingerprint": "For a self-signed hub certificate, enter its trusted SHA-256 fingerprint. When verified HTTPS is enabled, leaving this blank uses the system trust store."
-        },
+        }
+      },
+      "developer_setup": {
+        "title": "Wiser Heat Hub Setup",
         "menu_options": {
           "manual_hub": "Connect a Wiser hub",
           "demo_hub": "Advanced developer setup"

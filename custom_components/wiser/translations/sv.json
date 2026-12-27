@@ -15,7 +15,10 @@
         "data_description": {
           "require_https": "Anslut med HTTPS och verifiera hubbens certifikat.",
           "https_fingerprint": "Ange hubbens betrodda SHA-256-fingeravtryck för ett självsignerat certifikat. När verifierad HTTPS är aktiverad används systemets lista över betrodda certifikat om fältet lämnas tomt."
-        },
+        }
+      },
+      "developer_setup": {
+        "title": "Konfiguration av Wiser Heat Hub",
         "menu_options": {
           "manual_hub": "Connect a Wiser hub",
           "demo_hub": "Advanced developer setup"

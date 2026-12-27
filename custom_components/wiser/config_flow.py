@@ -47,6 +47,7 @@ from homeassistant.helpers.selector import (
     selector,
 )
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+from homeassistant.helpers.translation import async_get_translations
 
 from .connection import https_api_options, hub_supports_https
 from .demo_data import (
@@ -453,9 +454,7 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         """Offer advanced demo setup only on installations opted in locally."""
         manual = getattr(self, "_manual_hub_selected", False)
         if user_input is None and not manual and await self._demo_available():
-            return self.async_show_menu(
-                step_id="user", menu_options=["manual_hub", "demo_hub"]
-            )
+            return await self.async_step_developer_setup()
         errors = {}
         if user_input is not None:
             try:
@@ -490,6 +489,20 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
             step_id="manual_hub" if manual else "user",
             data_schema=DATA_SCHEMA.extend(_https_schema(user_input or {})),
             errors=errors,
+        )
+
+    async def async_step_developer_setup(self, user_input=None):
+        """Return localized labels with the menu so its choices always show."""
+        translations = await async_get_translations(
+            self.hass, self.hass.config.language, "config", integrations={DOMAIN}
+        )
+        prefix = f"component.{DOMAIN}.config.step.developer_setup.menu_options."
+        return self.async_show_menu(
+            step_id="developer_setup",
+            menu_options={
+                "manual_hub": translations.get(f"{prefix}manual_hub") or "Connect a Wiser hub",
+                "demo_hub": translations.get(f"{prefix}demo_hub") or "Advanced developer setup",
+            },
         )
 
     async def _demo_available(self):

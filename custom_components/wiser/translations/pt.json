@@ -15,7 +15,10 @@
         "data_description": {
           "require_https": "Iniciar a ligação por HTTPS e verificar o certificado do hub.",
           "https_fingerprint": "Se o certificado do hub for autoassinado, introduza a respetiva impressão digital SHA-256 de confiança. Quando HTTPS verificado está ativo, deixar este campo vazio utiliza o repositório de confiança do sistema."
-        },
+        }
+      },
+      "developer_setup": {
+        "title": "Configuração do Heat Hub Wiser",
         "menu_options": {
           "manual_hub": "Connect a Wiser hub",
           "demo_hub": "Advanced developer setup"

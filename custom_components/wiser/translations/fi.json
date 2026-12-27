@@ -15,7 +15,10 @@
         "data_description": {
           "require_https": "Muodosta yhteys HTTPS:llä ja varmista keskittimen varmenne.",
           "https_fingerprint": "Jos keskittimen varmenne on itse allekirjoitettu, anna sen luotettu SHA-256-sormenjälki. Kun varmennettu HTTPS on käytössä, tyhjä kenttä käyttää järjestelmän luotettuja varmenteita."
-        },
+        }
+      },
+      "developer_setup": {
+        "title": "Wiser Heat Hubin määritys",
         "menu_options": {
           "manual_hub": "Connect a Wiser hub",
           "demo_hub": "Advanced developer setup"

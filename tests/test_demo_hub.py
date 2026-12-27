@@ -117,9 +117,13 @@ class DemoFlowTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.functions = load_functions(
             "config_flow.py",
-            {"_demo_available", "async_step_user", "async_step_demo_hub",
+            {"_demo_available", "async_step_user", "async_step_developer_setup", "async_step_demo_hub",
              "async_step_demo_profile", "async_step_demo_remove"},
-            {**vars(data), "Path": Path, "config_entries": SimpleNamespace(SOURCE_USER="user"),
+            {**vars(data), "Path": Path, "DOMAIN": "wiser",
+             "async_get_translations": AsyncMock(return_value={
+                 "component.wiser.config.step.developer_setup.menu_options.manual_hub": "Connecter une box Wiser",
+             }),
+             "config_entries": SimpleNamespace(SOURCE_USER="user"),
              "get_unique_id": lambda name: f"wiser-{name}", "CONF_NAME": "name",
              "CONF_LEGACY_NAMING": "legacy_naming", "CONF_SHOW_WISER_SIDEBAR": "show_wiser_sidebar",
              "CONF_EQUIPMENT_SENSORS": "equipment_sensors",
@@ -135,7 +139,7 @@ class DemoFlowTest(unittest.IsolatedAsyncioTestCase):
             flow = SimpleNamespace(
                 context={"source": "user"},
                 hass=SimpleNamespace(
-                    config=SimpleNamespace(path=lambda name: str(Path(directory, name))),
+                    config=SimpleNamespace(language="fr", path=lambda name: str(Path(directory, name))),
                     async_add_executor_job=AsyncMock(side_effect=lambda func: func()),
                 ),
                 async_abort=Mock(), async_create_entry=Mock(), async_show_form=Mock(),
@@ -143,6 +147,7 @@ class DemoFlowTest(unittest.IsolatedAsyncioTestCase):
                 _abort_if_unique_id_configured=Mock(),
             )
             flow._demo_available = lambda: self.functions._demo_available(flow)
+            flow.async_step_developer_setup = lambda: self.functions.async_step_developer_setup(flow)
             self.assertFalse(await flow._demo_available())
             await self.functions.async_step_demo_hub(flow, {"confirm_demo": True, "demo_profile": "relay"})
             flow.async_abort.assert_called_once_with(reason="demo_unavailable")
@@ -152,7 +157,11 @@ class DemoFlowTest(unittest.IsolatedAsyncioTestCase):
             flow.context["source"] = "user"
             await self.functions.async_step_user(flow)
             flow.async_show_menu.assert_called_once_with(
-                step_id="user", menu_options=["manual_hub", "demo_hub"]
+                step_id="developer_setup",
+                menu_options={
+                    "manual_hub": "Connecter une box Wiser",
+                    "demo_hub": "Advanced developer setup",
+                },
             )
             await self.functions.async_step_demo_hub(flow, {"confirm_demo": False, "demo_profile": "relay"})
             flow.async_create_entry.assert_not_called()

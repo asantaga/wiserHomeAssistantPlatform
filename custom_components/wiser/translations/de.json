@@ -15,7 +15,10 @@
         "data_description": {
           "require_https": "Die Verbindung über HTTPS herstellen und das Hub-Zertifikat überprüfen.",
           "https_fingerprint": "Gib bei einem selbstsignierten Hub-Zertifikat dessen vertrauenswürdigen SHA-256-Fingerabdruck ein. Bleibt das Feld bei aktiviertem verifiziertem HTTPS leer, wird der System-Vertrauensspeicher verwendet."
-        },
+        }
+      },
+      "developer_setup": {
+        "title": "Wiser Heat Hub einrichten",
         "menu_options": {
           "manual_hub": "Connect a Wiser hub",
           "demo_hub": "Advanced developer setup"

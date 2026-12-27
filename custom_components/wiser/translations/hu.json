@@ -15,7 +15,10 @@
         "data_description": {
           "require_https": "A kapcsolat HTTPS-sel indul, a központ tanúsítványának ellenőrzésével.",
           "https_fingerprint": "Önaláírt tanúsítvány esetén adja meg a központ megbízható SHA-256-ujjlenyomatát. Bekapcsolt ellenőrzött HTTPS esetén az üres mező a rendszer megbízható tanúsítványtárát használja."
-        },
+        }
+      },
+      "developer_setup": {
+        "title": "Wiser fűtési központ beállítása",
         "menu_options": {
           "manual_hub": "Connect a Wiser hub",
           "demo_hub": "Advanced developer setup"

@@ -15,10 +15,13 @@
         "data_description": {
           "require_https": "Établir la connexion en HTTPS et vérifier le certificat de la passerelle.",
           "https_fingerprint": "Si le certificat de la passerelle est autosigné, saisissez son empreinte SHA-256 de confiance. Lorsque le mode HTTPS vérifié est activé, un champ vide utilise le magasin de confiance du système."
-        },
+        }
+      },
+      "developer_setup": {
+        "title": "Configuration de la Box Wiser",
         "menu_options": {
-          "manual_hub": "Connect a Wiser hub",
-          "demo_hub": "Advanced developer setup"
+          "manual_hub": "Connecter une box Wiser",
+          "demo_hub": "Configuration avancée pour les développeurs"
         }
       },
       "zeroconf_confirm": {
