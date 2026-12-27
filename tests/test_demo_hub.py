@@ -117,11 +117,13 @@ class DemoFlowTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.functions = load_functions(
             "config_flow.py",
-            {"_demo_available", "async_step_user", "async_step_developer_setup", "async_step_demo_hub",
+            {"_demo_available", "_async_demo_menu_labels", "async_step_init", "async_step_user",
+             "async_step_developer_setup", "async_step_demo_hub",
              "async_step_demo_profile", "async_step_demo_remove"},
             {**vars(data), "Path": Path, "DOMAIN": "wiser",
              "async_get_translations": AsyncMock(return_value={
                  "component.wiser.config.step.developer_setup.menu_options.manual_hub": "Connecter une box Wiser",
+                 "component.wiser.options.step.init.menu_options.demo_profile": "Changer le profil de simulation",
              }),
              "config_entries": SimpleNamespace(SOURCE_USER="user"),
              "get_unique_id": lambda name: f"wiser-{name}", "CONF_NAME": "name",
@@ -132,6 +134,19 @@ class DemoFlowTest(unittest.IsolatedAsyncioTestCase):
              "_demo_profile_schema": Mock(), "vol": SimpleNamespace(Schema=dict, Required=str),
              "BooleanSelector": Mock()},
         )
+
+    async def test_demo_options_show_localized_labels_and_fallbacks(self):
+        flow = SimpleNamespace(
+            config_entry=SimpleNamespace(data={"demo_hub": True}),
+            hass=SimpleNamespace(config=SimpleNamespace(language="fr")),
+            _opentherm=lambda: True,
+            async_show_menu=lambda **kwargs: kwargs,
+        )
+        menu = await self.functions.async_step_init(flow)
+        self.assertEqual(menu["step_id"], "init")
+        self.assertEqual(menu["menu_options"]["demo_profile"], "Changer le profil de simulation")
+        self.assertEqual(menu["menu_options"]["demo_remove"], "Remove demo hub")
+        self.assertEqual(menu["menu_options"]["opentherm"], "OpenTherm")
 
     async def test_setup_requires_local_marker_and_explicit_confirmation(self):
         with TemporaryDirectory() as directory:

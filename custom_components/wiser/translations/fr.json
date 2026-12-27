@@ -95,8 +95,8 @@
           "ui_options": "Options de l’interface",
           "tariffs": "Tarifs",
           "connection_security": "Sécurité de la connexion",
-          "demo_profile": "Change demo hardware profile",
-          "demo_remove": "Remove demo hub"
+          "demo_profile": "Changer le profil de simulation",
+          "demo_remove": "Supprimer la box de démonstration"
         }
       },
       "external_room_control": {
@@ -368,17 +368,17 @@
         }
       },
       "demo_profile": {
-        "title": "Demo hardware profile",
-        "description": "Changing profiles reloads the demo and resets simulated device states and hub schedules.",
+        "title": "Profil de simulation",
+        "description": "Le changement de profil recharge la box de démonstration et réinitialise l’état des appareils simulés et les plannings.",
         "data": {
-          "demo_profile": "Hardware profile"
+          "demo_profile": "Profil matériel"
         }
       },
       "demo_remove": {
-        "title": "Remove the Wiser demo hub",
-        "description": "Removes the simulated hub, stops the simulator and clears the demo devices and entities.",
+        "title": "Supprimer la box Wiser de démonstration",
+        "description": "Supprime la box simulée, arrête le simulateur et retire les appareils et entités de démonstration.",
         "data": {
-          "confirm": "Remove the demo hub"
+          "confirm": "Supprimer la box de démonstration"
         }
       }
     },
@@ -400,9 +400,9 @@
       "opentherm_not_available": "Les données OpenTherm ne sont pas disponibles pour cette passerelle Wiser.",
       "equipment_not_available": "Les données des équipements ne sont pas disponibles pour cette passerelle Wiser.",
       "no_external_temperature_rooms": "Aucune pièce compatible trouvée. La régulation par sonde de température est disponible uniquement pour les pièces commandées par une tête thermostatique Wiser qui ne disposent pas déjà d’un thermostat Wiser ou d’une sonde de température et d’humidité.",
-      "demo_unavailable": "This action applies only to the Wiser demo hub.",
-      "demo_removed": "Removed the Wiser demo hub.",
-      "demo_removed_restart": "Removed the Wiser demo hub. Restart Home Assistant to finish unloading it."
+      "demo_unavailable": "Cette action s’applique uniquement à la box Wiser de démonstration.",
+      "demo_removed": "La box Wiser de démonstration a été supprimée.",
+      "demo_removed_restart": "La box Wiser de démonstration a été supprimée. Redémarrez Home Assistant pour terminer l’opération."
     }
   },
   "services": {

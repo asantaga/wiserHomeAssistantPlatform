@@ -354,6 +354,18 @@ def get_unique_id(wiser_id: str):
     return str(f"{DOMAIN}-{wiser_id}")
 
 
+async def _async_demo_menu_labels(hass, category, step_id, defaults):
+    """Return localized menu labels, falling back to the supplied English text."""
+    translations = await async_get_translations(
+        hass, hass.config.language, category, integrations={DOMAIN}
+    )
+    prefix = f"component.{DOMAIN}.{category}.step.{step_id}.menu_options."
+    return {
+        step: translations.get(f"{prefix}{step}") or label
+        for step, label in defaults.items()
+    }
+
+
 def _demo_profile_schema(current=DEMO_DEFAULT_PROFILE, *, confirm_creation=False):
     fields = {
         vol.Required(DEMO_PROFILE_OPTION, default=current): SelectSelector(
@@ -493,17 +505,13 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
 
     async def async_step_developer_setup(self, user_input=None):
         """Return localized labels with the menu so its choices always show."""
-        translations = await async_get_translations(
-            self.hass, self.hass.config.language, "config", integrations={DOMAIN}
-        )
-        prefix = f"component.{DOMAIN}.config.step.developer_setup.menu_options."
-        return self.async_show_menu(
-            step_id="developer_setup",
-            menu_options={
-                "manual_hub": translations.get(f"{prefix}manual_hub") or "Connect a Wiser hub",
-                "demo_hub": translations.get(f"{prefix}demo_hub") or "Advanced developer setup",
+        menu_options = await _async_demo_menu_labels(
+            self.hass, "config", "developer_setup", {
+                "manual_hub": "Connect a Wiser hub",
+                "demo_hub": "Advanced developer setup",
             },
         )
+        return self.async_show_menu(step_id="developer_setup", menu_options=menu_options)
 
     async def _demo_available(self):
         # Home Assistant restricts user config flows to admins. Its profile-level
@@ -731,12 +739,17 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
     async def async_step_init(self, user_input=None):
         """Handle options flow."""
         if getattr(self.config_entry, "data", {}).get(DEMO_ENTRY_FLAG) is True:
-            menu_options = [
-                "demo_profile", "demo_remove", "automation_params",
-                "ui_options", "tariffs", "equipment_sensors",
-            ]
+            defaults = {
+                "demo_profile": "Change demo hardware profile",
+                "demo_remove": "Remove demo hub",
+                "automation_params": "Automation settings",
+                "ui_options": "UI options",
+                "tariffs": "Tariffs",
+                "equipment_sensors": "Equipment sensors",
+            }
             if self._opentherm() is not None:
-                menu_options.append("opentherm")
+                defaults["opentherm"] = "OpenTherm"
+            menu_options = await _async_demo_menu_labels(self.hass, "options", "init", defaults)
             return self.async_show_menu(step_id="init", menu_options=menu_options)
         menu_options = ["main_params"]
         if self._connection_security_available():
