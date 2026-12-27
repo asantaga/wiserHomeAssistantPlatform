@@ -23,6 +23,21 @@ DemoHub = import_module("wiser_demo_test.demo_hub").DemoHub
 
 
 class DemoHubTest(unittest.IsolatedAsyncioTestCase):
+    def test_demo_entity_ids_combine_device_and_entity_labels_once(self):
+        functions = load_functions("entity.py", {"_demo_object_id"}, {})
+        for area, device, entity, expected in (
+            ("", "wiser_ev_charger", "ev_charger", "ev_charger"),
+            ("", "wiser_hot_water", "hot_water_demand", "hot_water_demand"),
+            ("demo_lounge", "wiser_dimmablelight_ceiling_light", "light_mode", "lounge_dimmablelight_ceiling_light_mode"),
+            ("demo_lounge", "wiser_shutter_window_blind", "shutter", "lounge_shutter_window_blind"),
+            ("demo_lounge", "wiser_windowdoorsensor_front_window", "active", "lounge_windowdoorsensor_front_window_active"),
+        ):
+            with self.subTest(entity=entity):
+                self.assertEqual(
+                    functions._demo_object_id("wiser_heathub_demo", area, device, entity),
+                    f"wiser_heathub_demo_{expected}",
+                )
+
     def test_fixtures_report_real_device_types_for_native_naming(self):
         domain, _, _ = data.demo_fixtures("relay")
         devices = {device["id"]: device for device in domain["Device"]}

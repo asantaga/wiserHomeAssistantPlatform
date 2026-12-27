@@ -14,6 +14,22 @@ def add_wiser_entities(data, domain, async_add_entities, entities, update_before
         async_add_entities(entities)
 
 
+def _demo_object_id(hub, area, device, entity):
+    """Combine slugified names without repeating the hub markers or device label."""
+    area = area.removeprefix("demo_")
+    device = device.removeprefix("wiser_")
+    if entity and (device == entity or device.startswith(f"{entity}_")):
+        entity = ""
+
+    device_words = device.split("_") if device else []
+    entity_words = entity.split("_") if entity else []
+    for count in range(min(len(device_words), len(entity_words)), 0, -1):
+        if device_words[-count:] == entity_words[:count]:
+            entity_words = entity_words[count:]
+            break
+    return "_".join(part for part in (hub, area, device, "_".join(entity_words)) if part)
+
+
 def _set_demo_entity_ids(data, domain, entities):
     """Prefix demo IDs up front and move any existing demo registry rows in place."""
     from homeassistant.helpers import area_registry as ar
@@ -24,7 +40,8 @@ def _set_demo_entity_ids(data, domain, entities):
 
     from .demo_data import DEMO_NAME
 
-    prefix = f"{slugify(DEMO_NAME)}_"
+    hub = slugify(DEMO_NAME)
+    prefix = f"{hub}_"
     entry_id = data.config_entry.entry_id
     registry = er.async_get(data.hass)
     areas = ar.async_get(data.hass)
@@ -59,11 +76,16 @@ def _set_demo_entity_ids(data, domain, entities):
         )
         if not isinstance(name, str):
             name = entity.translation_key or getattr(entity, "device_class", None)
-        parts = (DEMO_NAME, area_name, device_name, name)
-        object_id = slugify(" ".join(part for part in parts if part))
+        area, device, label = (slugify(part or "") for part in (area_name, device_name, name))
+        previous_object_id = "_".join(part for part in (hub, area, device, label) if part)
+        object_id = _demo_object_id(hub, area, device, label)
         # Supply the default on every setup so Home Assistant can reset the ID.
         entity.entity_id = f"{domain}.{object_id}"
-        if existing_id and not existing_id.partition(".")[2].startswith(prefix):
+        if existing_id is None:
+            continue
+        existing_object_id = existing_id.partition(".")[2]
+        has_previous_default = existing_object_id == previous_object_id and previous_object_id != object_id
+        if not existing_object_id.startswith(prefix) or has_previous_default:
             available_id = getattr(registry, "async_get_available_entity_id", None)
             if available_id is None:
                 available_id = registry.async_generate_entity_id
