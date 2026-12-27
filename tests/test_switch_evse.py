@@ -48,6 +48,17 @@ class WiserEVSESwitchTest(unittest.TestCase):
     async def _noop_async(self, *_args, **_kwargs) -> None:
         return None
 
+    def test_exposes_generated_plan_attributes(self) -> None:
+        switch, device = self._switch(is_on=True)
+        device.equipment = SimpleNamespace(overview_schedule_id=4)
+        overview = {"id": 4, "Rolling24hView": {"currentState": "selfManagement"}}
+        switch._data.wiserhub.raw_hub_data = {"Schedule": {"Smart": [{"Overview": [overview]}]}}
+        attrs = switch.extra_state_attributes
+        self.assertEqual(attrs["overview_schedule_id"], 4)
+        self.assertEqual(attrs["overview_schedule"], overview)
+        attrs["overview_schedule"]["Rolling24hView"]["currentState"] = "changed"
+        self.assertEqual(overview["Rolling24hView"]["currentState"], "selfManagement")
+
     def test_turn_on_returns_control_to_wiser(self) -> None:
         switch, device = self._switch(is_on=False)
 

@@ -27,9 +27,9 @@
   "iot_class": "local_polling",
   "issue_tracker": "https://github.com/asantaga/wiserHomeAssistantPlatform/issues",
   "requirements": [
-    "aioWiserHeatAPI==1.7.16"
+    "aioWiserHeatAPI==1.7.18"
   ],
-  "version": "4.2.0b6",
+  "version": "4.2.0b7",
   "zeroconf": [
     {
       "type": "_http._tcp.local.",

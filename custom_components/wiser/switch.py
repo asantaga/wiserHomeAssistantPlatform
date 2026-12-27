@@ -40,6 +40,7 @@ from .helpers import (
     normalize_wiser_attributes,
 )
 from .shutter_comfort import SHUTTER_COMFORT_KEYS, sync_shutter_comfort_entities
+from .smart_schedules import overview_schedule_attributes
 from custom_components.wiser.schedules import WiserScheduleEntity
 
 _LOGGER = logging.getLogger(__name__)
@@ -749,6 +750,7 @@ class WiserSmartPlugSwitch(WiserSwitch, WiserScheduleEntity):
         attrs["away_mode_action"] = self._device.away_mode_action
         attrs["scheduled_state"] = self._device.scheduled_state
         attrs["schedule_id"] = self._device.schedule_id
+        attrs.update(overview_schedule_attributes(self._data.wiserhub, self._device))
         if self._device.schedule:
             attrs["schedule_name"] = self._device.schedule.name
             attrs["next_day_change"] = get_schedule_change_date(self._device.schedule.next.datetime)
@@ -840,7 +842,10 @@ class WiserEVSESwitch(WiserSwitch):
     @property
     def extra_state_attributes(self):
         """Return the hub's current EVSE control state."""
-        return normalize_wiser_attributes({"control_state": self._device.control_state})
+        return normalize_wiser_attributes({
+            "control_state": self._device.control_state,
+            **overview_schedule_attributes(self._data.wiserhub, self._device),
+        })
 
     @hub_error_handler
     async def async_turn_on(self, **kwargs):

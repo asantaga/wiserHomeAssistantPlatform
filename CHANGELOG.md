@@ -4,6 +4,16 @@ All notable changes to the Wiser Home Assistant integration, newest release firs
 
 For releases before v3.3.5, see the [Full Change Log](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki/Full-Change-Log) on our wiki.
 
+## v4.2.0b7
+
+### Added
+
+- Expose Wiser-generated Smart plans for plugs and EV chargers through a read-only API and switch attributes. Both Smart read endpoints interpret expiry in the hub time zone, falling back to Home Assistant's time zone, and link switches by equipment ID. [#834](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/834)
+
+### Changed
+
+- Update `aioWiserHeatAPI` to 1.7.18 for Smart plan lookup and support for the hub's `Rolling24hView` spelling.
+
 ## v4.2.0b6
 
 ### Fixed
