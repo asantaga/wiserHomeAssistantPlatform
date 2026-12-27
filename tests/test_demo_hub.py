@@ -152,6 +152,59 @@ class DemoFlowTest(unittest.IsolatedAsyncioTestCase):
 
 
 class DemoLifecycleTest(unittest.IsolatedAsyncioTestCase):
+    async def test_demo_removes_only_unchanged_areas_it_created_and_uses_exclusively(self):
+        timestamp = datetime(2026, 12, 26, tzinfo=timezone.utc)
+        areas = {
+            name: SimpleNamespace(id=name, modified_at=timestamp)
+            for name in ("existing", "shared_device", "shared_entity", "edited")
+        }
+
+        def create_area(name):
+            area = SimpleNamespace(id=name, modified_at=timestamp)
+            areas[name] = area
+            return area
+
+        registry = SimpleNamespace(
+            async_get_area_by_name=areas.get,
+            async_create=Mock(side_effect=create_area),
+            async_get_area=areas.get,
+            async_delete=Mock(),
+        )
+        update_entry = Mock()
+        hass = SimpleNamespace(config_entries=SimpleNamespace(async_update_entry=update_entry))
+        entry = SimpleNamespace(data={"demo_hub": True})
+        functions = load_functions(
+            "__init__.py", {"_prepare_demo_room_areas", "_remove_demo_room_areas"},
+            {
+                **vars(data), "ar": SimpleNamespace(async_get=Mock(return_value=registry)),
+                "dr": SimpleNamespace(
+                    async_get=Mock(),
+                    async_entries_for_area=lambda _, area: {
+                        "demo": [SimpleNamespace(config_entry_id="demo")],
+                        "shared_device": [SimpleNamespace(config_entries={"real"})],
+                    }.get(area, []),
+                ),
+                "er": SimpleNamespace(
+                    async_get=Mock(),
+                    async_entries_for_area=lambda _, area: (
+                        [SimpleNamespace(config_entry_id="real")] if area == "shared_entity" else []
+                    ),
+                ),
+            },
+        )
+        functions._prepare_demo_room_areas(
+            hass, entry, [SimpleNamespace(name="existing"), SimpleNamespace(name="demo")]
+        )
+        registry.async_create.assert_called_once_with("demo")
+        self.assertEqual(update_entry.call_args.kwargs["data"][data.DEMO_CREATED_AREAS], {
+            "demo": timestamp.isoformat(),
+        })
+        functions._remove_demo_room_areas(hass, "demo", {
+            "demo": timestamp.isoformat(), "shared_device": timestamp.isoformat(),
+            "shared_entity": timestamp.isoformat(), "edited": "prior-version",
+        })
+        registry.async_delete.assert_called_once_with("demo")
+
     async def test_unload_and_delete_leave_the_real_hub_and_shared_services_in_place(self):
         simulator = SimpleNamespace(async_close=AsyncMock())
         real = SimpleNamespace(is_demo=False, wiserhub=SimpleNamespace(hotwater=False))

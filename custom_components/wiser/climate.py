@@ -446,7 +446,7 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
             },
             "manufacturer": MANUFACTURER,
             "model": ROOM.title(),
-            **({} if getattr(self._data, "is_demo", False) else {"suggested_area": self._room.name}),
+            "suggested_area": self._room.name,
             **get_hub_via_device_info(self._data),
         }
 

@@ -25,10 +25,14 @@ opt-in on supported Home Assistant versions.
 Open **Settings → Devices & services → Wiser Demo → Configure** to change the
 hardware profile. This reloads the same entry and resets the simulated hub
 state and schedules. Device identities common to the profiles stay stable.
+All profiles include the Wiser rooms **Demo Lounge**, **Demo Kitchen**, and
+**Demo Workshop**. Home Assistant assigns devices with a Wiser room to the
+matching area unless the device already has an area assignment.
 
 **Remove demo hub** in the same menu, or **Delete** on the Wiser Demo entry,
 stops its listener and lets Home Assistant remove the entry's devices and
-entities. Integration-owned demo files are removed as well. A native HA
+entities. Integration-owned demo files and unchanged demo-created areas used
+only by the demo are removed as well. A native HA
 **Disable** unloads the entry and stops the simulator but keeps the saved
 entry and its registry records for re-enabling. Use **Remove demo hub** for
 cleanup. Removing the marker hides setup for new demos.

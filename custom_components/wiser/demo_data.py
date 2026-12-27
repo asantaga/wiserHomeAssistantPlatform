@@ -16,6 +16,7 @@ DEMO_PROFILE_OPTION = "demo_profile"
 DEMO_ENTRY_FLAG = "demo_hub"
 DEMO_ENABLE_FILE = ".wiser-enable-demo"
 DEMO_SERVER = "demo_server"
+DEMO_CREATED_AREAS = "demo_created_areas"
 DEMO_ZONE = ZoneInfo("Europe/London")
 
 DAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
@@ -95,7 +96,9 @@ def demo_fixtures(profile):
              "CurrentSetPoint": 190, "PercentageDemand": 0, "ControlOutputState": "Off",
              "SmartValveIds": [], "HeatingActuatorIds": [8]},
             {"id": 3, "Name": "Demo Workshop", "ScheduleId": 2, "Mode": "Auto",
-             "SmartValveIds": [], "PercentageDemand": 0},
+             "CalculatedTemperature": 178, "DisplayedSetPoint": 190,
+             "CurrentSetPoint": 190, "PercentageDemand": 25, "ControlOutputState": "On",
+             "SmartValveIds": [15]},
         ],
         "HeatingChannel": [
             {"id": 1, "Name": "Demo Heating", "RoomIds": [1, 2, 3],
@@ -111,7 +114,8 @@ def demo_fixtures(profile):
     }
 
     def add(kind, device_id, label, room_id=0, application_id=None, **fields):
-        devices.append(_device(device_id, kind, label, room_id))
+        product_type = "iTRV" if kind == "SmartValve" else kind
+        devices.append(_device(device_id, product_type, label, room_id))
         domain.setdefault(kind, []).append({
             "id": device_id if application_id is None else application_id,
             "DeviceId": device_id,
@@ -123,7 +127,6 @@ def demo_fixtures(profile):
     add("RoomStat", 1, "thermostat", 1, MeasuredTemperature=195, MeasuredHumidity=48, SetPoint=205)
     add("SmartValve", 2, "radiator valve", 1, MeasuredTemperature=197, PercentageDemand=35,
         SetPoint=205, MountingOrientation="Horizontal")
-    devices[-1]["ProductType"] = "iTRV"
     add("SmartPlug", 3, "smart plug", 2, application_id=30, EquipmentId=103, ScheduleId=3,
         Mode="Auto", OutputState="Off", ManualState="Off", ScheduledState="Off",
         ControlSource="Schedule", AwayModeAction="Off", InstantaneousDemand=0,
@@ -147,6 +150,8 @@ def demo_fixtures(profile):
     add("ButtonPanel", 12, "button panel", 1)
     add("UnderFloorHeating", 13, "underfloor controller")
     add("BoilerInterface", 14, "boiler interface")
+    add("SmartValve", 15, "workshop radiator valve", 3, MeasuredTemperature=178,
+        PercentageDemand=25, SetPoint=190, MountingOrientation="Horizontal")
     if not opentherm:
         domain["HotWater"] = [{
             "id": 2, "ScheduleId": 6, "Mode": "Auto", "WaterHeatingState": "Off",

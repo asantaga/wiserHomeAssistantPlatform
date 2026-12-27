@@ -60,7 +60,13 @@ from .const import (
     HWCycleModes,
 )
 from .coordinator import WiserUpdateCoordinator
-from .demo_data import DEMO_DEFAULT_PROFILE, DEMO_ENTRY_FLAG, DEMO_PROFILE_OPTION, DEMO_SERVER
+from .demo_data import (
+    DEMO_CREATED_AREAS,
+    DEMO_DEFAULT_PROFILE,
+    DEMO_ENTRY_FLAG,
+    DEMO_PROFILE_OPTION,
+    DEMO_SERVER,
+)
 from .demo_hub import DemoHub
 from .device import (
     assign_device_area_if_unset,
@@ -552,6 +558,8 @@ async def _async_setup_hub(hass: HomeAssistant, config_entry, *, demo=None):
 
     # Create physical devices in their Wiser room's Home Assistant area. Later
     # room renames move devices only while they remain in that managed area.
+    if demo is not None:
+        _prepare_demo_room_areas(hass, config_entry, coordinator.wiserhub.rooms.all)
     register_room_assigned_devices(hass, config_entry)
 
     # Move existing hub entities off the old virtual Controller record.
@@ -826,10 +834,24 @@ def merge_legacy_hub_device_registry(hass: HomeAssistant, config_entry):
     )
 
 
+def _prepare_demo_room_areas(hass, config_entry, rooms):
+    """Record only the areas the demo creates before platforms register devices."""
+    registry = ar.async_get(hass)
+    original = config_entry.data.get(DEMO_CREATED_AREAS, {})
+    created = dict(original)
+    for room in rooms:
+        if room.name and registry.async_get_area_by_name(room.name) is None:
+            area = registry.async_create(room.name)
+            created[area.id] = area.modified_at.isoformat()
+    if created != original:
+        hass.config_entries.async_update_entry(
+            config_entry, data=config_entry.data | {DEMO_CREATED_AREAS: created}
+        )
+
+
 def register_room_assigned_devices(hass: HomeAssistant, config_entry):
     """Register physical Wiser devices in their matching Wiser room."""
     data = hass.data[DOMAIN][config_entry.entry_id][DATA]
-    assign_areas = not getattr(data, "is_demo", False)
     area_registry = ar.async_get(hass)
     device_registry = dr.async_get(hass)
 
@@ -841,17 +863,14 @@ def register_room_assigned_devices(hass: HomeAssistant, config_entry):
             device_registry,
             config_entry.entry_id,
             (DOMAIN, get_identifier(data, device.id)),
-            room.name if assign_areas else None,
+            room.name,
             get_hub_via_device_info(data),
             manufacturer=MANUFACTURER,
             name=get_device_name(data, device.id),
             model=device.product_type,
             sw_version=device.firmware_version,
         )
-        if assign_areas:
-            assign_device_area_if_unset(
-                device_registry, area_registry, device_entry, room.name
-            )
+        assign_device_area_if_unset(device_registry, area_registry, device_entry, room.name)
 
 
 def migrate_physical_device_registry(
@@ -1191,10 +1210,7 @@ def migrate_room_device_registry(
             model=ROOM,
             sw_version=None,
         )
-        if not getattr(data, "is_demo", False):
-            assign_device_area_if_unset(
-                device_registry, area_registry, device_entry, room.name
-            )
+        assign_device_area_if_unset(device_registry, area_registry, device_entry, room.name)
         migrate_room_entities(
             entity_registry,
             device_entry.id,
@@ -1468,6 +1484,8 @@ async def async_remove_entry(hass: HomeAssistant, config_entry: ConfigEntry):
     entry_id = config_entry.entry_id
     if demo := hass.data.get(DOMAIN, {}).get(entry_id, {}).get(DEMO_SERVER):
         await demo.async_close()
+    if created_areas := config_entry.data.get(DEMO_CREATED_AREAS):
+        _remove_demo_room_areas(hass, entry_id, created_areas)
     for key in (
         ROOM_NAMES_STORAGE_KEY.format(entry_id),
         f"{DOMAIN}.{entry_id}.opentherm_hot_water_schedule",
@@ -1475,3 +1493,29 @@ async def async_remove_entry(hass: HomeAssistant, config_entry: ConfigEntry):
         f"{DOMAIN}.external_passive.{entry_id}",
     ):
         await Store(hass, 1, key).async_remove()
+
+
+def _remove_demo_room_areas(hass, entry_id, created_areas):
+    """Keep pre-existing, edited or shared areas when removing the demo."""
+    areas = ar.async_get(hass)
+    devices = dr.async_get(hass)
+    entities = er.async_get(hass)
+    for area_id, created_version in created_areas.items():
+        area = areas.async_get_area(area_id)
+        if area is None or area.modified_at.isoformat() != created_version:
+            continue
+        if any(
+            (
+                device.config_entry_id != entry_id
+                if hasattr(device, "config_entry_id")
+                else device.config_entries != {entry_id}
+            )
+            for device in dr.async_entries_for_area(devices, area_id)
+        ):
+            continue
+        if any(
+            entity.config_entry_id != entry_id
+            for entity in er.async_entries_for_area(entities, area_id)
+        ):
+            continue
+        areas.async_delete(area_id)
