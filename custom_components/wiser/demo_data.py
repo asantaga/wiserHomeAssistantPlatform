@@ -152,7 +152,7 @@ def demo_fixtures(profile):
         TiltMovement="Stopped", ScheduleId=5)
     add("TempHumidity", 6, "temperature and humidity sensor", 2,
         MeasuredTemperature=201, MeasuredHumidity=53)
-    add("BinarySensor", 7, "Window Contact", 1, Type="Window", Active=False,
+    add("BinarySensor", 7, "Front Window", 1, Type="Window", Active=False,
         InteractsWithRoomClimate=True, EnableNotification=True)
     add("HeatingActuator", 8, "heating actuator", 2, Mode="Auto", OutputType="Relay",
         OutputState="Off", EquipmentId=108)
