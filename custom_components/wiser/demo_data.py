@@ -14,6 +14,8 @@ DEMO_PRODUCT_TYPES = {
     "PTE": "PowerTagE",
     "PTC": "LoadControl",
 }
+DEMO_BATTERY_VOLTAGES = {"RoomStat": 25, "iTRV": 29, "ButtonPanel": 29}
+DEMO_BATTERY_LEVEL_ONLY = {"WindowDoorSensor", "TemperatureHumiditySensor", "SmokeAlarmDevice"}
 DEMO_PROFILES = {
     "relay": "Relay heating and stored hot water",
     "opentherm": "OpenTherm heating and hot water",
@@ -32,7 +34,8 @@ SMART_WINDOWS = {901: ((360, 480), (720, 900), (1320, 1380)), 902: ((30, 330),)}
 
 
 def _device(device_id, kind, label, room_id):
-    return {
+    rssi = -52 - device_id
+    device = {
         "id": device_id,
         "ProductType": kind,
         "ModelIdentifier": "CCTFR6311G2" if kind == "Controller" else kind,
@@ -42,10 +45,15 @@ def _device(device_id, kind, label, room_id):
         "SerialNumber": f"WISER-DEMO-{device_id:03d}",
         "Name": label,
         "RoomId": room_id,
-        "SignalStrength": -52 - device_id,
-        "BatteryVoltage": 2900,
-        "BatteryLevel": 85,
+        "DisplayedSignalStrength": "Good" if rssi >= -60 else "Medium",
+        "ReceptionOfController": {"Rssi": rssi, "Lqi": 210 - device_id},
+        "ReceptionOfDevice": {"Rssi": rssi - 2, "Lqi": 200 - device_id},
     }
+    if kind in DEMO_BATTERY_VOLTAGES:
+        device.update(BatteryVoltage=DEMO_BATTERY_VOLTAGES[kind], BatteryLevel="TwoThirds")
+    elif kind in DEMO_BATTERY_LEVEL_ONLY:
+        device["BatteryLevel"] = "TwoThirds"
+    return device
 
 
 def _schedule(schedule_id, name, key, values, **extra):
