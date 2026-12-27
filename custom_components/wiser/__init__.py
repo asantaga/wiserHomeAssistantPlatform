@@ -69,6 +69,7 @@ from .demo_data import (
     DEMO_SERVER,
 )
 from .demo_hub import DemoHub
+from .entity import repair_restored_demo_entity_ids
 from .device import (
     assign_device_area_if_unset,
     confirmed_deleted_room_ids,
@@ -647,7 +648,9 @@ async def _async_setup_hub(hass: HomeAssistant, config_entry, *, demo=None):
     # Setup platforms after services so entities can safely restore scheduled
     # actions from async_added_to_hass.
     await hass.config_entries.async_forward_entry_setups(config_entry, WISER_PLATFORMS)
-    if demo is None:
+    if demo is not None:
+        repair_restored_demo_entity_ids(hass, config_entry.entry_id)
+    else:
         async_track_hub_name_changes(hass, config_entry, coordinator)
 
     # Setup websocket services for frontend cards

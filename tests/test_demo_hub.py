@@ -8,7 +8,7 @@ import sys
 from tempfile import TemporaryDirectory
 from types import ModuleType, SimpleNamespace
 import unittest
-from unittest.mock import AsyncMock, Mock
+from unittest.mock import AsyncMock, Mock, patch
 
 from aiohttp import ClientConnectionError, ClientSession
 
@@ -181,6 +181,34 @@ class DemoFlowTest(unittest.IsolatedAsyncioTestCase):
 
 
 class DemoLifecycleTest(unittest.IsolatedAsyncioTestCase):
+    def test_restored_demo_entity_id_uses_the_registered_default(self):
+        old_id = "select.wiser_heatingactuator_output_type"
+        suggested = "wiser_heathub_demo_kitchen_heatingactuator_heating_actuator_output_type"
+        registry = SimpleNamespace(
+            async_get_available_entity_id=Mock(return_value=f"select.{suggested}"),
+            async_update_entity=Mock(),
+        )
+        entity_registry = SimpleNamespace(
+            async_get=Mock(return_value=registry),
+            async_entries_for_config_entry=Mock(return_value=[
+                SimpleNamespace(entity_id=old_id, suggested_object_id=suggested),
+                SimpleNamespace(entity_id="sensor.wiser_heathub_demo_battery", suggested_object_id="wiser_heathub_demo_battery"),
+                SimpleNamespace(entity_id="sensor.test_without_suggestion", suggested_object_id=None),
+            ]),
+        )
+        helpers = ModuleType("homeassistant.helpers")
+        helpers.entity_registry = entity_registry
+        util = ModuleType("homeassistant.util")
+        util.slugify = Mock(return_value="wiser_heathub_demo")
+        functions = load_functions(
+            "entity.py", {"repair_restored_demo_entity_ids", "_rename_demo_entity"},
+            {"__package__": package.__name__},
+        )
+        with patch.dict(sys.modules, {"homeassistant.helpers": helpers, "homeassistant.util": util}):
+            functions.repair_restored_demo_entity_ids(object(), "demo")
+        entity_registry.async_entries_for_config_entry.assert_called_once_with(registry, "demo")
+        registry.async_update_entity.assert_called_once_with(old_id, new_entity_id=f"select.{suggested}")
+
     async def test_demo_removes_only_unchanged_areas_it_created_and_uses_exclusively(self):
         timestamp = datetime(2026, 12, 26, tzinfo=timezone.utc)
         areas = {

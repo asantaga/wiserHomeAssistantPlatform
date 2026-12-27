@@ -86,11 +86,31 @@ def _set_demo_entity_ids(data, domain, entities):
         existing_object_id = existing_id.partition(".")[2]
         has_previous_default = existing_object_id == previous_object_id and previous_object_id != object_id
         if not existing_object_id.startswith(prefix) or has_previous_default:
-            available_id = getattr(registry, "async_get_available_entity_id", None)
-            if available_id is None:
-                available_id = registry.async_generate_entity_id
-            new_id = available_id(domain, object_id, current_entity_id=existing_id)
-            registry.async_update_entity(existing_id, new_entity_id=new_id)
+            _rename_demo_entity(registry, existing_id, object_id)
+
+
+def _rename_demo_entity(registry, entity_id, object_id):
+    available_id = getattr(registry, "async_get_available_entity_id", None)
+    if available_id is None:
+        available_id = registry.async_generate_entity_id
+    domain = entity_id.partition(".")[0]
+    new_id = available_id(domain, object_id, current_entity_id=entity_id)
+    registry.async_update_entity(entity_id, new_entity_id=new_id)
+
+
+def repair_restored_demo_entity_ids(hass, entry_id):
+    """Migrate old IDs Home Assistant restored while adding the demo platforms."""
+    from homeassistant.helpers import entity_registry as er
+    from homeassistant.util import slugify
+
+    from .demo_data import DEMO_NAME
+
+    prefix = f"{slugify(DEMO_NAME)}_"
+    registry = er.async_get(hass)
+    for entry in er.async_entries_for_config_entry(registry, entry_id):
+        suggested = entry.suggested_object_id or ""
+        if suggested.startswith(prefix) and not entry.entity_id.partition(".")[2].startswith(prefix):
+            _rename_demo_entity(registry, entry.entity_id, suggested)
 
 
 class WiserEntityMixin:
