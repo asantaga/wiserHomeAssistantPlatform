@@ -312,7 +312,9 @@ def get_hub_mac_suffix(data):
 def get_hub_device_name(data):
     """Return the context-aware display name for the physical HeatHub."""
     if getattr(data, "is_demo", False):
-        return "Wiser Demo"
+        from .demo_data import DEMO_NAME
+
+        return DEMO_NAME
     if getattr(data, "_wiser_show_hub_suffix", False):
         return f"{ENTITY_PREFIX} HeatHub ({get_hub_mac_suffix(data)})"
     return f"{ENTITY_PREFIX} HeatHub"

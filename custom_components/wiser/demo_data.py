@@ -3,9 +3,17 @@
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
-DEMO_NAME = "Wiser Demo"
+DEMO_NAME = "Wiser HeatHub (DEMO)"
 DEMO_HOSTNAME = "WiserDemo"
 DEMO_MAC = "02:00:00:57:44:01"
+DEMO_PRODUCT_TYPES = {
+    "SmartValve": "iTRV",
+    "Light": "DimmableLight",
+    "TempHumidity": "TemperatureHumiditySensor",
+    "BinarySensor": "WindowDoorSensor",
+    "PTE": "PowerTagE",
+    "PTC": "LoadControl",
+}
 DEMO_PROFILES = {
     "relay": "Relay heating and stored hot water",
     "opentherm": "OpenTherm heating and hot water",
@@ -27,12 +35,12 @@ def _device(device_id, kind, label, room_id):
     return {
         "id": device_id,
         "ProductType": kind,
-        "ModelIdentifier": f"Demo {kind}",
+        "ModelIdentifier": "CCTFR6311G2" if kind == "Controller" else kind,
         "ActiveFirmwareVersion": "4.40.0" if kind == "Controller" else "1.0.0",
         "NodeId": 1000 + device_id if device_id else 0,
         "ParentNodeId": 1003 if device_id in {2, 6, 7} else 0,
         "SerialNumber": f"WISER-DEMO-{device_id:03d}",
-        "Name": f"Demo {label}",
+        "Name": label,
         "RoomId": room_id,
         "SignalStrength": -52 - device_id,
         "BatteryVoltage": 2900,
@@ -114,42 +122,42 @@ def demo_fixtures(profile):
     }
 
     def add(kind, device_id, label, room_id=0, application_id=None, **fields):
-        product_type = "iTRV" if kind == "SmartValve" else kind
+        product_type = DEMO_PRODUCT_TYPES.get(kind, kind)
         devices.append(_device(device_id, product_type, label, room_id))
         domain.setdefault(kind, []).append({
             "id": device_id if application_id is None else application_id,
             "DeviceId": device_id,
             "RoomId": room_id,
-            "Name": f"Demo {label}",
+            "Name": label,
             **fields,
         })
 
     add("RoomStat", 1, "thermostat", 1, MeasuredTemperature=195, MeasuredHumidity=48, SetPoint=205)
     add("SmartValve", 2, "radiator valve", 1, MeasuredTemperature=197, PercentageDemand=35,
         SetPoint=205, MountingOrientation="Horizontal")
-    add("SmartPlug", 3, "smart plug", 2, application_id=30, EquipmentId=103, ScheduleId=3,
+    add("SmartPlug", 3, "Smart Plug", 2, application_id=30, EquipmentId=103, ScheduleId=3,
         Mode="Auto", OutputState="Off", ManualState="Off", ScheduledState="Off",
         ControlSource="Schedule", AwayModeAction="Off", InstantaneousDemand=0,
         CurrentSummationDelivered=120, IsLedIndicatorSupported=True, LedIndicator="On")
-    add("Light", 4, "dimmer", 1, IsDimmable=True, IsOn=True, OutputState="On",
+    add("Light", 4, "Ceiling Light", 1, IsDimmable=True, IsOn=True, OutputState="On",
         ControlSource="Schedule", CurrentLevel=65, CurrentPercentage=65, ManualLevel=65, ScheduledLevel=65,
         TargetLevel=65, ScheduleId=4)
-    add("Shutter", 5, "shutter", 1, IsLiftPositionSupported=True, IsTiltSupported=True,
+    add("Shutter", 5, "Window Blind", 1, IsLiftPositionSupported=True, IsTiltSupported=True,
         CurrentLift=50, TargetLift=50, CurrentTilt=0, LiftMovement="Stopped",
         TiltMovement="Stopped", ScheduleId=5)
     add("TempHumidity", 6, "temperature and humidity sensor", 2,
         MeasuredTemperature=201, MeasuredHumidity=53)
-    add("BinarySensor", 7, "window sensor", 1, Type="Window", Active=False,
+    add("BinarySensor", 7, "Window Contact", 1, Type="Window", Active=False,
         InteractsWithRoomClimate=True, EnableNotification=True)
     add("HeatingActuator", 8, "heating actuator", 2, Mode="Auto", OutputType="Relay",
         OutputState="Off", EquipmentId=108)
-    add("PTE", 9, "three-phase PowerTag", EquipmentId=109, RawTotalActivePower=460)
+    add("PTE", 9, "Three-phase PowerTag", EquipmentId=109, RawTotalActivePower=460)
     add("PTC", 10, "PowerTag relay", EquipmentId=110, ManualState="Off", OutputState="Off",
         ScheduleId=3)
-    add("SmokeAlarmDevice", 11, "smoke alarm", 2, SmokeAlarmState="Inactive")
-    add("ButtonPanel", 12, "button panel", 1)
-    add("UnderFloorHeating", 13, "underfloor controller")
-    add("BoilerInterface", 14, "boiler interface")
+    add("SmokeAlarmDevice", 11, "Smoke Alarm", 2, SmokeAlarmState="Inactive")
+    add("ButtonPanel", 12, "Button Panel", 1)
+    add("UnderFloorHeating", 13, "Underfloor Controller")
+    add("BoilerInterface", 14, "Boiler")
     add("SmartValve", 15, "workshop radiator valve", 3, MeasuredTemperature=178,
         PercentageDemand=25, SetPoint=190, MountingOrientation="Horizontal")
     if not opentherm:
@@ -160,18 +168,18 @@ def demo_fixtures(profile):
 
     def equipment(eq_id, application_id, kind, label, **fields):
         domain["Equipment"].append({
-            "id": eq_id, "EquipmentName": f"Demo {label}",
+            "id": eq_id, "EquipmentName": label,
             "DeviceApplicationInstanceId": application_id,
             "DeviceApplicationInstanceType": kind,
             "Controllable": True,
             **fields,
         })
 
-    equipment(103, 30, "SmartPlug", "smart plug", OverviewScheduleId=901,
+    equipment(103, 30, "SmartPlug", "Smart Plug", OverviewScheduleId=901,
               CurrentControlMode="Schedule", CanBeScheduled=True, SmartSupported=True,
               ActivePower=0, CurrentSummationDelivered=120,
               OverPowerNotification={"PeriodMins": 5, "Limit": 500, "Enabled": True})
-    equipment(102, 30, "EVSE", "EV charger", CloudManaged=True, OverviewScheduleId=902,
+    equipment(102, 30, "EVSE", "EV Charger", CloudManaged=True, OverviewScheduleId=902,
               SmartSupported=True, CanBeScheduled=True, CurrentControlMode="Smart",
               FunctionalControlMode="Dimmable", ControlState="selfManagement",
               LoadStateStatus="Normal", TotalActivePower=0, RMSVoltage=230, RMSCurrent=0,

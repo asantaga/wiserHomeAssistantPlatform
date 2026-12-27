@@ -24,7 +24,7 @@ from .const import (
     MANUFACTURER,
     MANUFACTURER_SCHNEIDER,
 )
-from .entity import WiserEntityMixin
+from .entity import WiserEntityMixin, add_wiser_entities
 from .helpers import (
     active_wiser_rooms,
     get_device_name,
@@ -365,7 +365,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     sync_shutter_comfort_entities(
         hass, config_entry, data, wiser_switches, "switch"
     )
-    async_add_entities(wiser_switches)
+    add_wiser_entities(data, "switch", async_add_entities, wiser_switches)
 
     return True
 

@@ -21,7 +21,7 @@ from .const import (
     HOT_WATER,
     MANUFACTURER,
 )
-from .entity import WiserEntityMixin
+from .entity import WiserEntityMixin, add_wiser_entities
 
 from .helpers import (
     get_device_name,
@@ -127,7 +127,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
         for ptc in data.wiserhub.devices.power_tags_c.all:
             wiser_selects.extend([WiserPowerTagCModeSelect(data, ptc.id)])
 
-    async_add_entities(wiser_selects)
+    add_wiser_entities(data, "select", async_add_entities, wiser_selects)
 
 
 class WiserSelectEntity(WiserEntityMixin, CoordinatorEntity, SelectEntity):

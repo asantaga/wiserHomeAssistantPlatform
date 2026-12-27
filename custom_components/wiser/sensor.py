@@ -60,7 +60,7 @@ from .const import (
     SIGNAL_STRENGTH_ICONS,
     VERSION,
 )
-from .entity import WiserEntityMixin
+from .entity import WiserEntityMixin, add_wiser_entities
 from .helpers import (
     active_wiser_rooms,
     get_device_area_info,
@@ -644,7 +644,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
                 ),
             ]
         )
-    async_add_entities(wiser_sensors, True)
+    add_wiser_entities(data, "sensor", async_add_entities, wiser_sensors, True)
 
 
 class WiserSensor(WiserEntityMixin, CoordinatorEntity, SensorEntity):

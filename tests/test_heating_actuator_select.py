@@ -64,7 +64,8 @@ def _load_select_module() -> ModuleType:
     class WiserEntityMixin:
         pass
 
-    _module("wiser.entity", WiserEntityMixin=WiserEntityMixin)
+    _module("wiser.entity", WiserEntityMixin=WiserEntityMixin,
+            add_wiser_entities=lambda _data, _domain, add, entities, *args: add(entities, *args))
     _module(
         "wiser.helpers",
         get_device_name=lambda *_args, **_kwargs: "Wiser Plug",

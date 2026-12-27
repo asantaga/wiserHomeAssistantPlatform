@@ -43,7 +43,7 @@ from .const import (
     EVENT_OPENTHERM_COMMAND_FAILED,
     OPENTHERM_HOT_WATER_SCHEDULE,
 )
-from .entity import WiserEntityMixin
+from .entity import WiserEntityMixin, add_wiser_entities
 from .helpers import (
     get_hub_device_info,
     get_unique_id,
@@ -153,7 +153,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     if schedule is None:
         return
 
-    async_add_entities([WiserOpenThermHotWater(data, config_entry, schedule)])
+    add_wiser_entities(data, "water_heater", async_add_entities, [WiserOpenThermHotWater(data, config_entry, schedule)])
 
 
 class WiserOpenThermHotWater(

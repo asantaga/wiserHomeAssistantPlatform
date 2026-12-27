@@ -1,6 +1,6 @@
 # Wiser developer demo hub
 
-The demo creates a separate **Wiser Demo** integration entry using synthetic
+The demo creates a separate **Wiser HeatHub (DEMO)** integration entry using synthetic
 hub data. The regular Wiser API and integration communicate with a simulator
 inside Home Assistant. Its server binds to an ephemeral loopback port with a
 per-run secret. Adding a demo does not require a hub address, a separate app,
@@ -22,14 +22,15 @@ opt-in on supported Home Assistant versions.
 
 ## Switch profiles or remove the demo
 
-Open **Settings → Devices & services → Wiser Demo → Configure** to change the
+Open **Settings → Devices & services → Wiser HeatHub (DEMO) → Configure** to change the
 hardware profile. This reloads the same entry and resets the simulated hub
 state and schedules. Device identities common to the profiles stay stable.
 All profiles include the Wiser rooms **Demo Lounge**, **Demo Kitchen**, and
 **Demo Workshop**. Home Assistant assigns devices with a Wiser room to the
 matching area unless the device already has an area assignment.
+Demo entity IDs start with `wiser_heathub_demo_`.
 
-**Remove demo hub** in the same menu, or **Delete** on the Wiser Demo entry,
+**Remove demo hub** in the same menu, or **Delete** on the demo entry,
 stops its listener and lets Home Assistant remove the entry's devices and
 entities. Integration-owned demo files and unchanged demo-created areas used
 only by the demo are removed as well. A native HA

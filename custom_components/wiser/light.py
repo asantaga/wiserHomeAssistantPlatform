@@ -12,7 +12,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DATA, DOMAIN, MANUFACTURER_SCHNEIDER
-from .entity import WiserEntityMixin
+from .entity import WiserEntityMixin, add_wiser_entities
 from .helpers import (
     get_device_name,
     get_hub_via_device_info,
@@ -45,7 +45,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
                 wiser_lights.append(WiserDimmableLight(data, light.light_id))
             else:
                 wiser_lights.append(WiserLight(data, light.light_id))
-        async_add_entities(wiser_lights, True)
+        add_wiser_entities(data, "light", async_add_entities, wiser_lights, True)
 
 
 class WiserLight(WiserEntityMixin, CoordinatorEntity, LightEntity, WiserScheduleEntity):

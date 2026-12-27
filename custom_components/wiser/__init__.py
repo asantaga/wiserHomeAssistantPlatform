@@ -64,6 +64,7 @@ from .demo_data import (
     DEMO_CREATED_AREAS,
     DEMO_DEFAULT_PROFILE,
     DEMO_ENTRY_FLAG,
+    DEMO_NAME,
     DEMO_PROFILE_OPTION,
     DEMO_SERVER,
 )
@@ -429,6 +430,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry):
     if config_entry.data.get(DEMO_ENTRY_FLAG) is not True:
         return await _async_setup_hub(hass, config_entry)
 
+    if config_entry.title == "Wiser Demo":
+        hass.config_entries.async_update_entry(config_entry, title=DEMO_NAME)
     demo = DemoHub(config_entry.options.get(DEMO_PROFILE_OPTION, DEMO_DEFAULT_PROFILE))
 
     async def stop_demo(_event):

@@ -23,6 +23,17 @@ DemoHub = import_module("wiser_demo_test.demo_hub").DemoHub
 
 
 class DemoHubTest(unittest.IsolatedAsyncioTestCase):
+    def test_fixtures_report_real_device_types_for_native_naming(self):
+        domain, _, _ = data.demo_fixtures("relay")
+        devices = {device["id"]: device for device in domain["Device"]}
+        for device_id, expected_type in (
+            (4, "DimmableLight"), (6, "TemperatureHumiditySensor"),
+            (7, "WindowDoorSensor"), (9, "PowerTagE"), (10, "LoadControl"),
+        ):
+            with self.subTest(device_id=device_id):
+                self.assertEqual(devices[device_id]["ProductType"], expected_type)
+        self.assertEqual(devices[3]["Name"], "Smart Plug")
+
     async def test_two_instances_do_not_share_state_or_accept_each_others_secret(self):
         relay, boiler = DemoHub("relay"), DemoHub("opentherm_fault")
         for demo in (relay, boiler):
