@@ -37,7 +37,7 @@ def _set_demo_entity_ids(data, domain, entities):
         existing_id = registry.async_get_entity_id(domain, DOMAIN, entity.unique_id)
         if existing_id:
             entry = registry.async_get(existing_id)
-            if entry.config_entry_id != entry_id or existing_id.partition(".")[2].startswith(prefix):
+            if entry.config_entry_id != entry_id:
                 continue
 
         info = entity.device_info or {}
@@ -61,14 +61,14 @@ def _set_demo_entity_ids(data, domain, entities):
             name = entity.translation_key or getattr(entity, "device_class", None)
         parts = (DEMO_NAME, area_name, device_name, name)
         object_id = slugify(" ".join(part for part in parts if part))
-        if existing_id:
+        # Supply the default on every setup so Home Assistant can reset the ID.
+        entity.entity_id = f"{domain}.{object_id}"
+        if existing_id and not existing_id.partition(".")[2].startswith(prefix):
             available_id = getattr(registry, "async_get_available_entity_id", None)
             if available_id is None:
                 available_id = registry.async_generate_entity_id
             new_id = available_id(domain, object_id, current_entity_id=existing_id)
             registry.async_update_entity(existing_id, new_entity_id=new_id)
-        else:
-            entity.entity_id = f"{domain}.{object_id}"
 
 
 class WiserEntityMixin:
