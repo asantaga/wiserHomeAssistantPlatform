@@ -74,7 +74,9 @@ adding a friendly label or a write control for it.
 `expiration_date` (raw), `expires_at` (with timezone), `expired`, `commands`,
 `devices` and the detached original `overview`. Dictionary and list Smart
 payloads and both rolling-view spellings are accepted. Equipment identity is
-used for linking so cloud EVSE application IDs cannot collide with physical plugs.
+used to find the linked plug or charger before looking up its Home Assistant
+switch. Both read endpoints use the hub time zone for offset-free expiry times,
+falling back to the Home Assistant time zone when the hub zone is unavailable.
 
 `wiser/schedule/id` accepts `schedule_type: Smart` for explicit reads and returns
 the same plan shape. Smart is deliberately absent from the regular editable

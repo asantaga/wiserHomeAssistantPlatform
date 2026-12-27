@@ -94,7 +94,7 @@ class SmartWebsocketTests(unittest.TestCase):
         coordinator = NS(wiserhub=hub({"Overview": [{"id": 7}]}))
         connection = Mock()
         namespace = dict(ActiveConnection=object, get_api_for_hub=lambda _: coordinator,
-                         smart_schedule_panel_data=smart.smart_schedule_panel_data,
+                         _smart_schedule_data=lambda _, data: smart.smart_schedule_panel_data(data.wiserhub),
                          send_wiser_error=Mock())
         handler = self.load("websocket_get_schedule_by_id", namespace)
         for schedule_id in (7, 8):
@@ -102,26 +102,42 @@ class SmartWebsocketTests(unittest.TestCase):
         self.assertEqual(connection.send_result.call_args.args[1]["id"], 7)
         namespace["send_wiser_error"].assert_called_once()
 
-    def test_panel_resolves_cloud_evse_without_reusing_plug_application_id(self):
-        wiserhub = hub({"Overview": [{"id": 1}]})
+    def test_smart_reads_agree_on_time_zone_and_resolve_switches_by_equipment_id(self):
+        wiserhub = hub({"Overview": [{"id": 1, "Rolling24hView": {
+            "expirationDate": "2026-12-27T20:00",
+        }}]})
+        wiserhub.system.timezone_identifier = None
         wiserhub.devices.equipments.all = [
             NS(id=6, device_id=1, device_type="SmartPlug", equipment_name="Plug", overview_schedule_id=1),
             NS(id=21, device_id=1, device_type="EVSE", equipment_name="Charger", overview_schedule_id=1),
+            NS(id=31, device_id=1, device_type="SmartPlug", equipment_name="Unmatched", overview_schedule_id=1),
         ]
+        wiserhub.devices.smartplugs = NS(all=[NS(id=1, equipment_id=7), NS(id=42, equipment_id=6)])
         wiserhub.devices.evse = NS(all=[NS(id=-21, equipment_id=21)])
         registry = NS(async_get_entity_id=lambda _domain, _platform, unique: "switch." + unique)
+        now = datetime(2026, 12, 27, 19, 30, tzinfo=timezone.utc)
         namespace = dict(ActiveConnection=object, DOMAIN="wiser",
             get_api_for_hub=lambda _: NS(wiserhub=wiserhub),
-            smart_schedule_panel_data=smart.smart_schedule_panel_data,
+            smart_schedule_panel_data=lambda *args, **kwargs: smart.smart_schedule_panel_data(
+                *args, **kwargs, now=now
+            ),
             er=NS(async_get=lambda _: registry), send_wiser_error=Mock(),
             get_physical_entity_unique_id=lambda _data, _domain, device_id, entity_type: f"{entity_type}_{device_id}")
-        handler = self.load("websocket_get_smart_schedules", namespace)
+        self.load("_smart_schedule_data", namespace)
+        list_plans = self.load("websocket_get_smart_schedules", namespace)
+        get_plan = self.load("websocket_get_schedule_by_id", namespace)
         connection = Mock()
-        hass = NS(config=NS(time_zone="UTC"), states=NS(get=lambda _: object()))
-        asyncio.run(handler(hass, connection, {"id": 42}))
-        devices = connection.send_result.call_args.args[1]["schedules"][0]["devices"]
-        self.assertEqual([device["entity_id"] for device in devices],
-                         ["switch.outlet_1", "switch.ev_charger_-21"])
+        hass = NS(config=NS(time_zone="Europe/Paris"), states=NS(get=lambda _: object()))
+        asyncio.run(list_plans(hass, connection, {"id": 42}))
+        result = connection.send_result.call_args.args[1]
+        plan = result["schedules"][0]
+        self.assertEqual(result["time_zone"], "Europe/Paris")
+        self.assertEqual(plan["expires_at"], "2026-12-27T20:00:00+01:00")
+        self.assertTrue(plan["expired"])
+        self.assertEqual([device["entity_id"] for device in plan["devices"]],
+                         ["switch.outlet_42", "switch.ev_charger_-21", None])
+        asyncio.run(get_plan(hass, connection, {"id": 43, "schedule_type": "Smart", "schedule_id": 1}))
+        connection.send_result.assert_called_with(43, plan)
 
     def test_panel_missing_hub_returns_structured_error(self):
         namespace = dict(ActiveConnection=object, get_api_for_hub=lambda _: None,

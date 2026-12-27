@@ -67,6 +67,37 @@ def _editable_schedule_only(handler):
 
     return checked
 
+
+def _smart_schedule_data(hass, coordinator):
+    """Resolve the same equipment and time zone for both Smart read endpoints."""
+    wiserhub = coordinator.wiserhub
+    registry = er.async_get(hass)
+
+    def resolve_entity(equipment):
+        if str(equipment.device_type).casefold() == "evse":
+            collection = wiserhub.devices.evse
+            entity_type = "ev_charger"
+        else:
+            collection = wiserhub.devices.smartplugs
+            entity_type = "outlet"
+        device = next(
+            (device for device in getattr(collection, "all", [])
+             if device.equipment_id == equipment.id),
+            None,
+        )
+        if device is None:
+            return None
+        unique_id = get_physical_entity_unique_id(
+            coordinator, "switch", device.id, entity_type
+        )
+        entity_id = registry.async_get_entity_id("switch", DOMAIN, unique_id)
+        return entity_id if entity_id and hass.states.get(entity_id) is not None else None
+
+    return smart_schedule_panel_data(
+        wiserhub, resolve_entity, time_zone=hass.config.time_zone
+    )
+
+
 POWER_NOTIFICATION_TYPES = {
     "under": "under_power_notification",
     "over": "over_power_notification",
@@ -579,26 +610,7 @@ async def async_register_websockets(hass, data):
             send_wiser_error(connection, msg["id"], "wiser error", "hub not recognised",
                              translation_key="opentherm_hub_not_found")
             return
-        registry = er.async_get(hass)
-
-        def resolve_entity(equipment):
-            device_id = equipment.device_id
-            entity_type = "outlet"
-            if str(equipment.device_type).casefold() == "evse":
-                collection = getattr(d.wiserhub.devices, "evse", None)
-                device = next((device for device in getattr(collection, "all", [])
-                               if device.equipment_id == equipment.id), None)
-                if device is None:
-                    return None
-                device_id = device.id
-                entity_type = "ev_charger"
-            unique_id = get_physical_entity_unique_id(d, "switch", device_id, entity_type)
-            entity_id = registry.async_get_entity_id("switch", DOMAIN, unique_id)
-            return entity_id if entity_id and hass.states.get(entity_id) is not None else None
-
-        connection.send_result(msg["id"], smart_schedule_panel_data(
-            d.wiserhub, resolve_entity, time_zone=hass.config.time_zone
-        ))
+        connection.send_result(msg["id"], _smart_schedule_data(hass, d))
 
     # Get schedules list
     @websocket_api.websocket_command(
@@ -703,8 +715,11 @@ async def async_register_websockets(hass, data):
         d = get_api_for_hub(msg.get("hub"))
         if d:
             if schedule_type == "smart":
-                plan = next((plan for plan in smart_schedule_panel_data(d.wiserhub)["schedules"]
-                             if str(plan["id"]) == str(schedule_id)), None)
+                plan = next(
+                    (plan for plan in _smart_schedule_data(hass, d)["schedules"]
+                     if str(plan["id"]) == str(schedule_id)),
+                    None,
+                )
                 if plan is None:
                     send_wiser_error(connection, msg["id"], "wiser error", "Smart schedule not found")
                 else:
