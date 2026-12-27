@@ -53,6 +53,7 @@ def _load_helpers_module() -> ModuleType:
         CONF_AUTOMATIONS_EXTERNAL_ROOM_CONTROL="automations_external_room_control",
         CONF_EXTERNAL_ROOM_CONTROL_ASSIGNMENTS="external_room_control_assignments",
         CONF_SCHEDULE_SETPOINT_ROOMS="schedule_setpoint_rooms",
+        DATA="data",
         DOMAIN="wiser",
         ENTITY_PREFIX=ENTITY_PREFIX,
         MANUFACTURER="Drayton",

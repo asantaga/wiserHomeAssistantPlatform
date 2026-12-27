@@ -137,6 +137,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             "CONF_TEMPERATURE_INCREMENT": "temperature_increment",
             "CONF_LEGACY_NAMING": "legacy_naming",
             "CONF_EQUIPMENT_SENSORS": "equipment_sensors",
+            "DEMO_ENTRY_FLAG": "demo_hub",
             "CONF_SCHEDULE_SETPOINT_ROOMS": "schedule_setpoint_rooms",
             "CONF_OPENTHERM_EVER_CONNECTED": "opentherm_ever_connected",
             "CONF_OPENTHERM_HOT_WATER_CAPABLE": "opentherm_hot_water_capable",
@@ -722,7 +723,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
                 self.assertIn("opentherm_is_detected", {name for name, _ in calls})
 
     def test_detection_precedes_listener_and_reload_snapshot(self):
-        calls = function_call_lines("__init__.py", "async_setup_entry")
+        calls = function_call_lines("__init__.py", "_async_setup_hub")
         call_lines = {name: line for name, line in calls}
 
         self.assertLess(
@@ -1056,7 +1057,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
         }
         self.assertNotIn("migrate_entity_unique_ids", config_migration_calls)
 
-        calls = function_call_lines("__init__.py", "async_setup_entry")
+        calls = function_call_lines("__init__.py", "_async_setup_hub")
         call_lines = {name: line for name, line in calls}
 
         self.assertLess(

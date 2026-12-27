@@ -37,7 +37,11 @@ def _panel_enabled(options):
 def _enabled_entries(hass):
     """Yield loaded hubs enabled for the shared Wiser panel."""
     loaded = hass.data.get(DOMAIN, {})
-    for entry in hass.config_entries.async_entries(DOMAIN):
+    entries = sorted(
+        hass.config_entries.async_entries(DOMAIN),
+        key=lambda entry: bool(getattr(loaded.get(entry.entry_id, {}).get(DATA), "is_demo", False)),
+    )
+    for entry in entries:
         if (
             entry.entry_id in loaded
             and not entry.disabled_by

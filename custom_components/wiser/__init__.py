@@ -10,7 +10,7 @@ import logging
 import re
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_NAME
+from homeassistant.const import CONF_NAME, EVENT_HOMEASSISTANT_STOP
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryNotReady
 from homeassistant.helpers import (
@@ -60,6 +60,8 @@ from .const import (
     HWCycleModes,
 )
 from .coordinator import WiserUpdateCoordinator
+from .demo_data import DEMO_DEFAULT_PROFILE, DEMO_ENTRY_FLAG, DEMO_PROFILE_OPTION, DEMO_SERVER
+from .demo_hub import DemoHub
 from .device import (
     assign_device_area_if_unset,
     confirmed_deleted_room_ids,
@@ -128,6 +130,9 @@ def _shared_service_owner(hass: HomeAssistant):
     ]
     if not coordinators:
         return None
+    coordinators = [
+        coordinator for coordinator in coordinators if not getattr(coordinator, "is_demo", False)
+    ] or coordinators
     return next(
         (
             coordinator
@@ -415,9 +420,37 @@ async def async_migrate_physical_entity_unique_ids(
 
 async def async_setup_entry(hass: HomeAssistant, config_entry):
     """Set up Wiser from a config entry."""
+    if config_entry.data.get(DEMO_ENTRY_FLAG) is not True:
+        return await _async_setup_hub(hass, config_entry)
+
+    demo = DemoHub(config_entry.options.get(DEMO_PROFILE_OPTION, DEMO_DEFAULT_PROFILE))
+
+    async def stop_demo(_event):
+        await demo.async_close()
+
+    try:
+        await demo.async_start()
+        if not await _async_setup_hub(hass, config_entry, demo=demo):
+            await demo.async_close()
+            return False
+    except BaseException:
+        await demo.async_close()
+        loaded = hass.data.get(DOMAIN, {})
+        if loaded.get(config_entry.entry_id, {}).get(DEMO_SERVER) is demo:
+            loaded.pop(config_entry.entry_id)
+        raise
+
+    config_entry.async_on_unload(
+        hass.bus.async_listen_once(EVENT_HOMEASSISTANT_STOP, stop_demo)
+    )
+    return True
+
+
+async def _async_setup_hub(hass: HomeAssistant, config_entry, *, demo=None):
+    """Load the normal Wiser platforms with a physical or simulated transport."""
     hass.data.setdefault(DOMAIN, {})
 
-    coordinator = WiserUpdateCoordinator(hass, config_entry)
+    coordinator = WiserUpdateCoordinator(hass, config_entry, demo=demo)
 
     await coordinator.external_room_control.async_load()
 
@@ -452,6 +485,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry):
         CONF_WISER_ROOM_NAMES: runtime_room_names,
         ROOM_NAMES_STORE: room_names_store,
     }
+    if demo is not None:
+        hass.data[DOMAIN][config_entry.entry_id][DEMO_SERVER] = demo
 
     opentherm = coordinator.wiserhub.system.opentherm
     if (
@@ -499,7 +534,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry):
         )
     )
 
-    update_hub_device_names(hass)
+    if demo is None:
+        update_hub_device_names(hass)
 
     # Register the physical hub before its entities and connected devices.
     hub_device = await async_update_device_registry(hass, config_entry)
@@ -576,7 +612,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry):
         previous_room_names,
     )
 
-    repaired_card_updates = repair_card_update_unique_ids(hass)
+    repaired_card_updates = repair_card_update_unique_ids(hass) if demo is None else 0
     if repaired_card_updates:
         _LOGGER.info(
             "Repaired %s Wiser card update entity unique IDs",
@@ -594,12 +630,14 @@ async def async_setup_entry(hass: HomeAssistant, config_entry):
     )
 
     # Setup services
-    await async_setup_services(hass, coordinator)
+    if demo is None or _shared_service_owner(hass) is coordinator:
+        await async_setup_services(hass, coordinator)
 
     # Setup platforms after services so entities can safely restore scheduled
     # actions from async_added_to_hass.
     await hass.config_entries.async_forward_entry_setups(config_entry, WISER_PLATFORMS)
-    async_track_hub_name_changes(hass, config_entry, coordinator)
+    if demo is None:
+        async_track_hub_name_changes(hass, config_entry, coordinator)
 
     # Setup websocket services for frontend cards
     await async_register_websockets(hass, coordinator)
@@ -791,6 +829,7 @@ def merge_legacy_hub_device_registry(hass: HomeAssistant, config_entry):
 def register_room_assigned_devices(hass: HomeAssistant, config_entry):
     """Register physical Wiser devices in their matching Wiser room."""
     data = hass.data[DOMAIN][config_entry.entry_id][DATA]
+    assign_areas = not getattr(data, "is_demo", False)
     area_registry = ar.async_get(hass)
     device_registry = dr.async_get(hass)
 
@@ -802,16 +841,17 @@ def register_room_assigned_devices(hass: HomeAssistant, config_entry):
             device_registry,
             config_entry.entry_id,
             (DOMAIN, get_identifier(data, device.id)),
-            room.name,
+            room.name if assign_areas else None,
             get_hub_via_device_info(data),
             manufacturer=MANUFACTURER,
             name=get_device_name(data, device.id),
             model=device.product_type,
             sw_version=device.firmware_version,
         )
-        assign_device_area_if_unset(
-            device_registry, area_registry, device_entry, room.name
-        )
+        if assign_areas:
+            assign_device_area_if_unset(
+                device_registry, area_registry, device_entry, room.name
+            )
 
 
 def migrate_physical_device_registry(
@@ -1038,7 +1078,7 @@ def migrate_physical_device_registry(
             creation_parent_info=get_hub_via_device_info(data),
             via_device_id=hub_device_id,
         )
-        if room is not None:
+        if room is not None and not getattr(data, "is_demo", False):
             assign_device_area_if_unset(
                 device_registry,
                 ar.async_get(hass),
@@ -1151,9 +1191,10 @@ def migrate_room_device_registry(
             model=ROOM,
             sw_version=None,
         )
-        assign_device_area_if_unset(
-            device_registry, area_registry, device_entry, room.name
-        )
+        if not getattr(data, "is_demo", False):
+            assign_device_area_if_unset(
+                device_registry, area_registry, device_entry, room.name
+            )
         migrate_room_entities(
             entity_registry,
             device_entry.id,
@@ -1253,6 +1294,8 @@ def remove_deleted_room_devices(
 def sync_wiser_room_areas(hass, config_entry, previous_room_names) -> int:
     """Move Wiser devices when their integration-managed room is renamed."""
     data = hass.data[DOMAIN][config_entry.entry_id][DATA]
+    if getattr(data, "is_demo", False):
+        return 0
     device_registry = dr.async_get(hass)
     area_registry = ar.async_get(hass)
     current_rooms = _registry_wiser_rooms(data, config_entry)
@@ -1334,7 +1377,9 @@ def _sync_wiser_room_names(hass, config_entry, coordinator) -> None:
 def update_hub_device_names(hass: HomeAssistant):
     """Keep physical hub names concise while distinguishing multiple hubs."""
     loaded_entries = hass.data.get(DOMAIN, {})
-    show_suffix = len(loaded_entries) > 1
+    show_suffix = sum(
+        not getattr(entry_data[DATA], "is_demo", False) for entry_data in loaded_entries.values()
+    ) > 1
     device_registry = dr.async_get(hass)
 
     for config_entry_id, entry_data in loaded_entries.items():
@@ -1385,7 +1430,10 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry):
 
     _LOGGER.debug("Unload integration")
     if unload_ok:
-        coordinator = hass.data[DOMAIN][config_entry.entry_id][DATA]
+        runtime = hass.data[DOMAIN][config_entry.entry_id]
+        coordinator = runtime[DATA]
+        demo = runtime.get(DEMO_SERVER)
+        owns_services = _shared_service_owner(hass) is coordinator
         try:
             await coordinator.external_room_control.async_shutdown()
         except asyncio.CancelledError:
@@ -1395,14 +1443,35 @@ async def async_unload_entry(hass: HomeAssistant, config_entry: ConfigEntry):
                 "Unable to release External Room Control during unload",
                 exc_info=True,
             )
-        await async_unload_card_updates(hass, config_entry)
+        if demo is None:
+            await async_unload_card_updates(hass, config_entry)
+        else:
+            await demo.async_close()
         hass.data[DOMAIN].pop(config_entry.entry_id)
-        await _async_refresh_shared_services(hass)
+        if demo is None or owns_services:
+            await _async_refresh_shared_services(hass)
         if not hass.data[DOMAIN]:
             _LOGGER.debug("Remove Wiser Lovelace cards")
             module_register = JSModuleRegistration(hass)
             await module_register.async_unregister()
         await async_update_wiser_panel(hass)
-        update_hub_device_names(hass)
+        if demo is None:
+            update_hub_device_names(hass)
 
     return unload_ok
+
+
+async def async_remove_entry(hass: HomeAssistant, config_entry: ConfigEntry):
+    """Remove entry-owned demo data after Home Assistant unloads it."""
+    if config_entry.data.get(DEMO_ENTRY_FLAG) is not True:
+        return
+    entry_id = config_entry.entry_id
+    if demo := hass.data.get(DOMAIN, {}).get(entry_id, {}).get(DEMO_SERVER):
+        await demo.async_close()
+    for key in (
+        ROOM_NAMES_STORAGE_KEY.format(entry_id),
+        f"{DOMAIN}.{entry_id}.opentherm_hot_water_schedule",
+        f"{DOMAIN}.external_room_control.{entry_id}",
+        f"{DOMAIN}.external_passive.{entry_id}",
+    ):
+        await Store(hass, 1, key).async_remove()

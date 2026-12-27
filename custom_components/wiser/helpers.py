@@ -13,6 +13,7 @@ from .const import (
     CONF_AUTOMATIONS_EXTERNAL_ROOM_CONTROL,
     CONF_EXTERNAL_ROOM_CONTROL_ASSIGNMENTS,
     CONF_SCHEDULE_SETPOINT_ROOMS,
+    DATA,
     DOMAIN,
     ENTITY_PREFIX,
     MANUFACTURER,
@@ -310,6 +311,8 @@ def get_hub_mac_suffix(data):
 
 def get_hub_device_name(data):
     """Return the context-aware display name for the physical HeatHub."""
+    if getattr(data, "is_demo", False):
+        return "Wiser Demo"
     if getattr(data, "_wiser_show_hub_suffix", False):
         return f"{ENTITY_PREFIX} HeatHub ({get_hub_mac_suffix(data)})"
     return f"{ENTITY_PREFIX} HeatHub"
@@ -1013,7 +1016,11 @@ def get_instance_count(hass: HomeAssistant) -> int:
         for entry in hass.config_entries.async_entries(DOMAIN)
         if not entry.disabled_by
     ]
-    return len(entries)
+    physical = [
+        entry for entry in entries
+        if not getattr(hass.data.get(DOMAIN, {}).get(entry.entry_id, {}).get(DATA), "is_demo", False)
+    ]
+    return len(physical or entries)
 
 
 def is_wiser_config_id(hass: HomeAssistant, config_id):

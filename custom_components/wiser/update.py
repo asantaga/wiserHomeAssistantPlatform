@@ -18,6 +18,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 
 from .const import CARD_MANIFEST, DOMAIN
+from .demo_data import DEMO_ENTRY_FLAG
 from .frontend import JSModuleRegistration, async_card_resource
 from .frontend.card_files import newer_version, prune_card_cache, store_card
 from .frontend.registry import async_load_registry
@@ -132,6 +133,8 @@ def _validate_download(definition, release, contents):
 
 async def async_setup_entry(hass, entry, async_add_entities):
     """Create shared update entities for all known cards, regardless of hub count."""
+    if getattr(entry, "data", {}).get(DEMO_ENTRY_FLAG) is True:
+        return
     if _MANAGER not in hass.data:
         hass.data[_MANAGER] = CardUpdateCoordinator(hass)
     manager = hass.data[_MANAGER]

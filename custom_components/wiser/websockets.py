@@ -435,10 +435,16 @@ async def handle_subscribe_updates(hass, connection, msg):
 async def async_register_websockets(hass, data):
     def get_entry_for_hub(hub: str):
         """Return the integration runtime data for the requested hub."""
-        for entry_id, entry_data in hass.data[DOMAIN].items():
-            if not hub or entry_data[DATA].wiserhub.system.name == hub:
-                return entry_data
-        return None
+        entries = hass.data[DOMAIN].values()
+        if hub:
+            return next(
+                (entry for entry in entries if entry[DATA].wiserhub.system.name == hub),
+                None,
+            )
+        return next(
+            (entry for entry in entries if not getattr(entry[DATA], "is_demo", False)),
+            next(iter(entries), None),
+        )
 
     def get_hub_name(config_entry_id):
         try:

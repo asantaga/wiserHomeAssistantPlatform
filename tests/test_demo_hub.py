@@ -1,0 +1,191 @@
+"""Verify demo setup gates, local commands and entry-scoped cleanup."""
+
+import asyncio
+from datetime import datetime, timezone
+from importlib import import_module
+from pathlib import Path
+import sys
+from tempfile import TemporaryDirectory
+from types import ModuleType, SimpleNamespace
+import unittest
+from unittest.mock import AsyncMock, Mock
+
+from aiohttp import ClientConnectionError, ClientSession
+
+from test_ui_options import COMPONENT, load_functions
+
+# Import the standalone simulator without initializing Home Assistant.
+package = ModuleType("wiser_demo_test")
+package.__path__ = [str(COMPONENT)]
+sys.modules[package.__name__] = package
+data = import_module("wiser_demo_test.demo_data")
+DemoHub = import_module("wiser_demo_test.demo_hub").DemoHub
+
+
+class DemoHubTest(unittest.IsolatedAsyncioTestCase):
+    async def test_two_instances_do_not_share_state_or_accept_each_others_secret(self):
+        relay, boiler = DemoHub("relay"), DemoHub("opentherm_fault")
+        for demo in (relay, boiler):
+            await demo.async_start()
+            self.addAsyncCleanup(demo.async_close)
+        relay_url = f"http://127.0.0.1:{relay.port}/data/v2"
+        boiler_url = f"http://127.0.0.1:{boiler.port}/data/v2"
+        directory = Path(relay.extra_config_file).parent
+        async with ClientSession() as client:
+            async with client.patch(
+                relay_url + "/domain/SmartPlug/30",
+                headers={"SECRET": boiler.secret}, json={"RequestOutput": "On"},
+            ) as response:
+                self.assertEqual(response.status, 401)
+            async with client.patch(
+                relay_url + "/domain/SmartPlug/30",
+                headers={"SECRET": relay.secret}, json={"RequestOutput": "On"},
+            ) as response:
+                self.assertEqual(response.status, 200)
+                self.assertEqual((await response.json())["OutputState"], "On")
+            async with client.get(boiler_url + "/domain", headers={"SECRET": boiler.secret}) as response:
+                self.assertEqual(response.status, 200)
+                domain = await response.json()
+                self.assertEqual(domain["SmartPlug"][0]["OutputState"], "Off")
+                self.assertNotIn("HotWater", domain)
+                self.assertEqual(domain["System"]["OpenThermConnectionStatus"], "Connected")
+            async with client.get(boiler_url + "/opentherm", headers={"SECRET": boiler.secret}) as response:
+                self.assertEqual((await response.json())["operationalData"]["SlaveStatus"] & 1, 1)
+            for endpoint, field, value in (
+                ("/openTherm/", "dhwFlowSetpoint", 510),
+                ("/opentherm/preDefinedRemoteBoilerParameters", "dhwSetpoint", 520),
+            ):
+                async with client.patch(
+                    boiler_url + endpoint, headers={"SECRET": boiler.secret}, json={field: value},
+                ) as response:
+                    self.assertEqual(response.status, 200)
+                    self.assertEqual((await response.json())[field], value)
+            async with client.get(relay_url + "/schedules", headers={"SECRET": relay.secret}) as response:
+                schedules = await response.json()
+                self.assertEqual([plan["id"] for plan in schedules["Smart"]["Overview"]], [901, 902])
+                self.assertTrue(schedules["Heating"][0]["Next"])
+            await relay.async_close()
+            self.assertFalse(directory.exists())
+            with self.assertRaises(ClientConnectionError):
+                await client.get(relay_url + "/domain", headers={"SECRET": relay.secret})
+            async with client.get(boiler_url + "/domain", headers={"SECRET": boiler.secret}) as response:
+                self.assertEqual(response.status, 200)
+
+    def test_tariff_and_smart_plan_across_summer_clock_change(self):
+        now = datetime(2026, 3, 29, 0, tzinfo=timezone.utc)
+        self.assertEqual(len(data.demo_tariff(now)["EnergyTariff"]["CurrentDay"]), 23)
+        plan = data.demo_smart_plan(902, now)["Rolling24hView"]
+        self.assertEqual([command["timestamp"] for command in plan["commands"]],
+                         ["2026-03-29T00:30:00+00:00", "2026-03-29T05:30:00+01:00",
+                          "2026-03-30T00:30:00+01:00"])
+
+
+class DemoFlowTest(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.functions = load_functions(
+            "config_flow.py",
+            {"_demo_available", "async_step_user", "async_step_demo_hub",
+             "async_step_demo_profile", "async_step_demo_remove"},
+            {**vars(data), "Path": Path, "config_entries": SimpleNamespace(SOURCE_USER="user"),
+             "get_unique_id": lambda name: f"wiser-{name}", "CONF_NAME": "name",
+             "CONF_LEGACY_NAMING": "legacy_naming", "CONF_SHOW_WISER_SIDEBAR": "show_wiser_sidebar",
+             "CONF_EQUIPMENT_SENSORS": "equipment_sensors",
+             "CONF_OPENTHERM_HOT_WATER_CONTROL": "opentherm_hot_water_control",
+             "CONF_AUTOMATIONS_PASSIVE": "automations_passive",
+             "_demo_profile_schema": Mock(), "vol": SimpleNamespace(Schema=dict, Required=str),
+             "BooleanSelector": Mock()},
+        )
+
+    async def test_setup_requires_local_marker_and_explicit_confirmation(self):
+        with TemporaryDirectory() as directory:
+            marker = Path(directory, data.DEMO_ENABLE_FILE)
+            flow = SimpleNamespace(
+                context={"source": "user"},
+                hass=SimpleNamespace(
+                    config=SimpleNamespace(path=lambda name: str(Path(directory, name))),
+                    async_add_executor_job=AsyncMock(side_effect=lambda func: func()),
+                ),
+                async_abort=Mock(), async_create_entry=Mock(), async_show_form=Mock(),
+                async_show_menu=Mock(), async_set_unique_id=AsyncMock(),
+                _abort_if_unique_id_configured=Mock(),
+            )
+            flow._demo_available = lambda: self.functions._demo_available(flow)
+            self.assertFalse(await flow._demo_available())
+            await self.functions.async_step_demo_hub(flow, {"confirm_demo": True, "demo_profile": "relay"})
+            flow.async_abort.assert_called_once_with(reason="demo_unavailable")
+            marker.touch()
+            flow.context["source"] = "zeroconf"
+            self.assertFalse(await flow._demo_available())
+            flow.context["source"] = "user"
+            await self.functions.async_step_user(flow)
+            flow.async_show_menu.assert_called_once_with(
+                step_id="user", menu_options=["manual_hub", "demo_hub"]
+            )
+            await self.functions.async_step_demo_hub(flow, {"confirm_demo": False, "demo_profile": "relay"})
+            flow.async_create_entry.assert_not_called()
+            await self.functions.async_step_demo_hub(flow, {"confirm_demo": True, "demo_profile": "relay"})
+            flow.async_set_unique_id.assert_awaited_with("wiser-WiserDemo")
+            flow._abort_if_unique_id_configured.assert_called()
+            result = flow.async_create_entry.call_args.kwargs
+            self.assertEqual(result["data"], {"name": "WiserDemo", "demo_hub": True})
+            self.assertEqual(result["options"]["demo_profile"], "relay")
+
+    async def test_profile_change_and_remove_are_demo_only(self):
+        remove = AsyncMock(return_value={"require_restart": False})
+        real = SimpleNamespace(entry_id="real", data={}, options={"setting": True})
+        demo = SimpleNamespace(entry_id="demo", data={"demo_hub": True}, options={"setting": True})
+        flow = SimpleNamespace(
+            config_entry=real, async_abort=Mock(), async_create_entry=Mock(), async_show_form=Mock(),
+            hass=SimpleNamespace(config_entries=SimpleNamespace(async_remove=remove)),
+        )
+        await self.functions.async_step_demo_remove(flow, {"confirm": True})
+        await self.functions.async_step_demo_profile(flow, {"demo_profile": "opentherm"})
+        remove.assert_not_awaited()
+        flow.async_create_entry.assert_not_called()
+        flow.config_entry = demo
+        await self.functions.async_step_demo_profile(flow, {"demo_profile": "opentherm"})
+        flow.async_create_entry.assert_called_once_with(data={"setting": True, "demo_profile": "opentherm"})
+        await self.functions.async_step_demo_remove(flow, {"confirm": False})
+        remove.assert_not_awaited()
+        await self.functions.async_step_demo_remove(flow, {"confirm": True})
+        remove.assert_awaited_once_with("demo")
+
+
+class DemoLifecycleTest(unittest.IsolatedAsyncioTestCase):
+    async def test_unload_and_delete_leave_the_real_hub_and_shared_services_in_place(self):
+        simulator = SimpleNamespace(async_close=AsyncMock())
+        real = SimpleNamespace(is_demo=False, wiserhub=SimpleNamespace(hotwater=False))
+        demo = SimpleNamespace(is_demo=True, external_room_control=SimpleNamespace(async_shutdown=AsyncMock()))
+        real_runtime = {"data": real}
+        demo_runtime = {"data": demo, data.DEMO_SERVER: simulator, "listener": Mock()}
+        hass = SimpleNamespace(
+            data={"wiser": {"real": real_runtime, "demo": demo_runtime}},
+            config_entries=SimpleNamespace(async_unload_platforms=AsyncMock(return_value=True)),
+        )
+        cleanup = AsyncMock()
+        store = Mock(return_value=SimpleNamespace(async_remove=cleanup))
+        namespace = {
+            **vars(data), "DOMAIN": "wiser", "DATA": "data", "UPDATE_LISTENER": "listener",
+            "WISER_PLATFORMS": ["switch"], "ROOM_NAMES_STORAGE_KEY": "wiser.{}.room_names",
+            "_async_refresh_shared_services": AsyncMock(), "async_unload_card_updates": AsyncMock(),
+            "async_update_wiser_panel": AsyncMock(), "update_hub_device_names": Mock(),
+            "Store": store, "asyncio": asyncio, "_LOGGER": Mock(),
+        }
+        functions = load_functions(
+            "__init__.py", {"_shared_service_owner", "async_unload_entry", "async_remove_entry"}, namespace
+        )
+        self.assertIs(functions._shared_service_owner(hass), real)
+        real_entry = SimpleNamespace(entry_id="real", data={})
+        demo_entry = SimpleNamespace(entry_id="demo", data={"demo_hub": True})
+        await functions.async_remove_entry(hass, real_entry)
+        store.assert_not_called()
+        self.assertTrue(await functions.async_unload_entry(hass, demo_entry))
+        await functions.async_remove_entry(hass, demo_entry)
+        simulator.async_close.assert_awaited_once()
+        hass.config_entries.async_unload_platforms.assert_awaited_once_with(demo_entry, ["switch"])
+        functions._async_refresh_shared_services.assert_not_awaited()
+        functions.async_unload_card_updates.assert_not_awaited()
+        functions.update_hub_device_names.assert_not_called()
+        self.assertEqual(hass.data["wiser"], {"real": real_runtime})
+        self.assertEqual(cleanup.await_count, 4)
+        self.assertTrue(all("demo" in args[2] for args, _ in store.call_args_list))
