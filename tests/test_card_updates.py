@@ -53,6 +53,18 @@ class CoordinatorEntity:
         return True
 
 
+class Store:
+    def __init__(self, hass, version, key, **kwargs):
+        self.path = Path(hass.config.path(key))
+
+    async def async_load(self):
+        if self.path.exists():
+            return json.loads(self.path.read_text())
+
+    async def async_save(self, data):
+        self.path.write_text(json.dumps(data))
+
+
 class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.temporary = TemporaryDirectory()
@@ -83,6 +95,7 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
             "homeassistant.helpers": module("homeassistant.helpers"),
             "homeassistant.helpers.entity_registry": module("homeassistant.helpers.entity_registry", async_get=lambda _: self.registry),
             "homeassistant.helpers.aiohttp_client": module("homeassistant.helpers.aiohttp_client", async_get_clientsession=lambda _: self.session),
+            "homeassistant.helpers.storage": module("homeassistant.helpers.storage", Store=Store),
             "homeassistant.helpers.update_coordinator": module("homeassistant.helpers.update_coordinator", CoordinatorEntity=CoordinatorEntity, DataUpdateCoordinator=Coordinator),
             "card_update_test.frontend.wiser_sidebar": module(
                 "card_update_test.frontend.wiser_sidebar",
@@ -128,8 +141,8 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
                         "browser_download_url": f"https://github.com/{repo}/releases/download/v{version}/{filename}"}],
         }
 
-    def response(self, *, json_data=None, contents=b"", error=None):
-        response = SimpleNamespace(raise_for_status=Mock(side_effect=error), json=AsyncMock(return_value=json_data))
+    def response(self, *, json_data=None, contents=b"", error=None, headers=None):
+        response = SimpleNamespace(raise_for_status=Mock(side_effect=error), json=AsyncMock(return_value=json_data), headers=headers or {})
         async def chunks(size):
             yield contents
         response.content = SimpleNamespace(iter_chunked=chunks)
@@ -137,6 +150,65 @@ class CardUpdatesTest(unittest.IsolatedAsyncioTestCase):
             "__aenter__": AsyncMock(return_value=response), "__aexit__": AsyncMock(return_value=False)
         })()
         return context
+
+    async def test_restart_reuses_last_check_and_installed_version_until_cooldown_expires(self):
+        store_path = self.directory / self.updates._CHECK_STORAGE_KEY
+        clock = Mock(return_value=10_000)
+
+        def release_response(url, **kwargs):
+            self.assertEqual(json.loads(store_path.read_text())["last_attempt"], clock())
+            card = next(card for card, definition in self.coordinator.cards.items()
+                        if definition["repository"] in url)
+            return self.response(json_data=self.metadata(card))
+
+        self.session.get.side_effect = release_response
+        with patch.object(self.updates, "time", clock):
+            await self.coordinator.async_refresh()
+            self.assertEqual(self.session.get.call_count, len(self.coordinator.cards))
+            self.session.get.reset_mock()
+
+            self.files.store_card(self.directory, "wiser-zigbee-card.js", "1.5.0", self.payload(version="1.5.0"))
+            restarted = self.updates.CardUpdateCoordinator(self.hass)
+            clock.return_value = 10_599
+            await restarted.async_refresh()
+            self.session.get.assert_not_called()
+            self.assertEqual(restarted.data["zigbee"]["installed"], "1.5.0")
+            self.assertEqual(restarted.data["zigbee"]["release"]["version"], "2.0.0")
+
+            clock.return_value = 10_600
+            await restarted.async_refresh()
+            self.assertEqual(self.session.get.call_count, len(self.coordinator.cards))
+
+    async def test_rate_limit_extends_cooldown_and_preserves_last_good_release(self):
+        clock = Mock(return_value=10_000)
+        with patch.object(self.updates, "time", clock):
+            self.session.get.side_effect = lambda url, **_: self.response(json_data=self.metadata(next(
+                card for card, definition in self.coordinator.cards.items() if definition["repository"] in url
+            )))
+            await self.coordinator.async_refresh()
+
+            clock.return_value = 10_600
+            self.session.get.side_effect = None
+            self.session.get.return_value = self.response(
+                error=self.updates.aiohttp.ClientError("rate limit exceeded"),
+                headers={"X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "12000", "Retry-After": "900"},
+            )
+            with self.assertLogs("card_update_test.update", level="WARNING"):
+                await self.coordinator.async_refresh()
+            self.assertEqual(self.coordinator.data["zigbee"]["release"]["version"], "2.0.0")
+
+            self.session.get.reset_mock()
+            clock.return_value = 11_999
+            restarted = self.updates.CardUpdateCoordinator(self.hass)
+            await restarted.async_refresh()
+            self.session.get.assert_not_called()
+            self.assertEqual(restarted.data["zigbee"]["release"]["version"], "2.0.0")
+
+            self.registry.async_get_entity_id.return_value = "switch.wiser_pre_release"
+            self.hass.states.is_state.return_value = True
+            await restarted.async_refresh()
+            self.session.get.assert_not_called()
+            self.assertIsNone(restarted.data["zigbee"]["release"])
 
     async def test_update_check_reloads_local_registry_and_discovers_new_card(self):
         definition = {
