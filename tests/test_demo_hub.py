@@ -33,6 +33,8 @@ class DemoHubTest(unittest.IsolatedAsyncioTestCase):
             with self.subTest(device_id=device_id):
                 self.assertEqual(devices[device_id]["ProductType"], expected_type)
         self.assertEqual(devices[3]["Name"], "Smart Plug")
+        self.assertNotIn("Name", devices[4])
+        self.assertEqual(domain["Light"][0]["Name"], "Ceiling Light")
 
     async def test_two_instances_do_not_share_state_or_accept_each_others_secret(self):
         relay, boiler = DemoHub("relay"), DemoHub("opentherm_fault")

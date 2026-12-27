@@ -123,7 +123,12 @@ def demo_fixtures(profile):
 
     def add(kind, device_id, label, room_id=0, application_id=None, **fields):
         product_type = DEMO_PRODUCT_TYPES.get(kind, kind)
-        devices.append(_device(device_id, product_type, label, room_id))
+        device = _device(device_id, product_type, label, room_id)
+        if kind == "Light":
+            # The API joins device and channel names. A single-channel fixture
+            # only needs the channel name.
+            device.pop("Name")
+        devices.append(device)
         domain.setdefault(kind, []).append({
             "id": device_id if application_id is None else application_id,
             "DeviceId": device_id,
