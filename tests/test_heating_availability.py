@@ -43,6 +43,7 @@ class HeatingRefreshAvailabilityTest(unittest.IsolatedAsyncioTestCase):
         self.update = functions.async_update_data
         self.publish = functions.async_publish_hub_update
         self.coordinator = SimpleNamespace(
+            _hub_read_lock=asyncio.Lock(),
             wiserhub=SimpleNamespace(
                 read_hub_data=AsyncMock(),
                 system=SimpleNamespace(hardware_generation=1, name="hub"),

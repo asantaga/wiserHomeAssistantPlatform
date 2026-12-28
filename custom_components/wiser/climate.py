@@ -39,7 +39,6 @@ from homeassistant.const import (
     UnitOfTemperature,
 )
 from homeassistant.core import CoreState, HomeAssistant, callback
-from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_platform
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
@@ -539,25 +538,7 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
                 and api_preset_mode == WiserPresetOptionsEnum.cancel_overrides.value
                 and api_preset_mode in self._room.available_presets
             ):
-                if not await self._room.cancel_overrides():
-                    # A successful write can have an empty response. Verify
-                    # that the hub has cleared its override before clearing ours.
-                    await self.async_force_update()
-                    room = (
-                        self._data.wiserhub.rooms.get_by_id(self._room_id)
-                        if self._data.last_update_success
-                        else None
-                    )
-                    if room is None or room.is_override:
-                        raise HomeAssistantError(
-                            "Could not confirm that Wiser cancelled the room override."
-                        )
-                await self._data.external_room_control.async_cancel_passive_lower_override(
-                    self._room_id
-                )
-                await self._data.external_room_control.async_cancel_upper_override(
-                    self._room_id
-                )
+                await self._data.async_cancel_passive_overrides(self._room)
             else:
                 await self._room.set_preset(api_preset_mode)
         except ValueError as ex:

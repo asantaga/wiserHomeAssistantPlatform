@@ -113,19 +113,28 @@ class AdvanceScheduleClimateTest(unittest.IsolatedAsyncioTestCase):
             async_cancel_upper_override=AsyncMock(),
         )
         self.room = SimpleNamespace(
-            name="Office", passive_mode_enabled=False,
+            id=1, name="Office", passive_mode_enabled=False,
             available_presets=["Advance Schedule", "Cancel Overrides"],
             set_preset=AsyncMock(),
             cancel_overrides=AsyncMock(return_value=True),
             is_override=True,
         )
+        self.hub = SimpleNamespace(get_hub_data=AsyncMock())
+        self.coordinator = SimpleNamespace(
+            passive_mode_enabled=True, external_room_control=self.controller,
+            wiserhub=self.hub, _hub_read_lock=Lock(),
+        )
+        confirmation = load_functions("coordinator.py", {"async_cancel_passive_overrides"}, {
+            "HomeAssistantError": RuntimeError,
+            "WiserHubConnectionError": OSError,
+            "WiserHubAuthenticationError": OSError,
+            "WiserHubRESTError": OSError,
+        })
+        self.coordinator.async_cancel_passive_overrides = (
+            lambda room: confirmation.async_cancel_passive_overrides(self.coordinator, room)
+        )
         self.entity = SimpleNamespace(
-            _room=self.room, _room_id=1,
-            _data=SimpleNamespace(
-                passive_mode_enabled=True, external_room_control=self.controller,
-                last_update_success=True,
-                wiserhub=SimpleNamespace(rooms=SimpleNamespace(get_by_id=lambda _: self.room)),
-            ),
+            _room=self.room, _room_id=1, _data=self.coordinator,
             async_force_update=AsyncMock(),
         )
         self.set_preset = namespace["async_set_preset_mode"]
@@ -136,30 +145,44 @@ class AdvanceScheduleClimateTest(unittest.IsolatedAsyncioTestCase):
         await self.set_preset(self.entity, "Cancel Overrides")
         self.room.set_preset.assert_not_awaited()
         self.room.cancel_overrides.assert_awaited_once()
+        self.hub.get_hub_data.assert_not_awaited()
         self.controller.async_cancel_passive_lower_override.assert_awaited_once_with(1)
         self.controller.async_cancel_upper_override.assert_awaited_once_with(1)
 
     async def test_unconfirmed_cancel_requires_a_fresh_read_without_an_override(self):
-        for refreshed, still_overridden in ((True, True), (False, False), (True, False)):
-            with self.subTest(refreshed=refreshed, still_overridden=still_overridden):
+        for rooms, confirmed in (
+            ([{"id": 1, "OverrideType": "Manual"}], False),
+            ([{"id": 1}], False),
+            ([{"id": 2, "OverrideType": "None"}], False),
+            (None, False),
+            ([{"id": 1, "OverrideType": "None"}], True),
+        ):
+            with self.subTest(rooms=rooms):
                 self.setUp()
                 self.room.cancel_overrides.return_value = False
 
-                def refresh():
-                    self.entity._data.last_update_success = refreshed
-                    self.room.is_override = still_overridden
+                async def read_hub_data():
+                    self.assertTrue(self.coordinator._hub_read_lock.locked())
+                    self.entity.async_force_update.assert_not_awaited()
+                    self.controller.async_cancel_upper_override.assert_not_awaited()
+                    return {"Domain": {"Room": rooms}}
 
-                self.entity.async_force_update.side_effect = refresh
-                if refreshed and not still_overridden:
+                self.hub.get_hub_data.side_effect = read_hub_data
+                if confirmed:
+                    async def refresh():
+                        self.controller.async_cancel_passive_lower_override.assert_awaited_once_with(1)
+                        self.controller.async_cancel_upper_override.assert_awaited_once_with(1)
+
+                    self.entity.async_force_update.side_effect = refresh
                     await self.set_preset(self.entity, "Cancel Overrides")
-                    self.controller.async_cancel_passive_lower_override.assert_awaited_once_with(1)
-                    self.controller.async_cancel_upper_override.assert_awaited_once_with(1)
+                    self.entity.async_force_update.assert_awaited_once()
                 else:
                     with self.assertRaisesRegex(RuntimeError, "Could not confirm"):
                         await self.set_preset(self.entity, "Cancel Overrides")
                     self.controller.async_cancel_passive_lower_override.assert_not_awaited()
                     self.controller.async_cancel_upper_override.assert_not_awaited()
-                self.entity.async_force_update.assert_awaited()
+                    self.entity.async_force_update.assert_not_awaited()
+                self.hub.get_hub_data.assert_awaited_once()
 
 
 class FakeStore:

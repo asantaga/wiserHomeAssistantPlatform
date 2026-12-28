@@ -23,6 +23,7 @@ from homeassistant.const import (
     CONF_SCAN_INTERVAL,
 )
 from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -120,6 +121,7 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
         self.hub_version = 0
         self.last_update_time = datetime.now()
         self.last_update_status = ""
+        self._hub_read_lock = asyncio.Lock()
         self.minimum_temp = TEMP_MINIMUM
         self.maximum_temp = TEMP_MAXIMUM
 
@@ -245,11 +247,43 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
             self.hass, "wiser_update_received", self.wiserhub.system.name
         )
 
+    async def async_cancel_passive_overrides(self, room) -> None:
+        """Confirm cancellation without running heating control during readback."""
+        # Polling must not reapply local limits between the hub cancel and the
+        # local cleanup. Both reads also touch the API's cached hub data.
+        async with self._hub_read_lock:
+            if not await room.cancel_overrides():
+                message = "Could not confirm that Wiser cancelled the room override."
+                try:
+                    snapshot = await self.wiserhub.get_hub_data()
+                except (
+                    WiserHubConnectionError,
+                    WiserHubAuthenticationError,
+                    WiserHubRESTError,
+                ) as err:
+                    raise HomeAssistantError(message) from err
+                domain = snapshot.get("Domain") if isinstance(snapshot, dict) else None
+                rooms = domain.get("Room") if isinstance(domain, dict) else None
+                if not isinstance(rooms, list):
+                    rooms = []
+                reported = next(
+                    (
+                        entry for entry in rooms
+                        if isinstance(entry, dict) and entry.get("id") == room.id
+                    ),
+                    None,
+                )
+                if reported is None or reported.get("OverrideType") != "None":
+                    raise HomeAssistantError(message)
+            await self.external_room_control.async_cancel_passive_lower_override(room.id)
+            await self.external_room_control.async_cancel_upper_override(room.id)
+
     async def async_update_data(self) -> WiserData:
         """Update data from hub."""
         try:
             self.last_update_status = "Failed"
-            await self.wiserhub.read_hub_data()
+            async with self._hub_read_lock:
+                await self.wiserhub.read_hub_data()
             await async_prepare_tariff_timezones(self)
             self.hub_version = self.wiserhub.system.hardware_generation
             self.last_update_time = datetime.now()
