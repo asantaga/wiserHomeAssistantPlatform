@@ -1588,6 +1588,65 @@ class ExternalRoomControlController:
         await self._async_release_unassigned_climates(deleted_room_ids=deleted_room_ids)
         for room_id in deleted_room_ids:
             await self._async_set_limiter_closed(room_id, False)
+        # The schedule can write a room target while changing Passive Mode.
+        # Serialize that work with cancellation, leaving external climate
+        # service calls outside the lock.
+        async with self.coordinator.hub_update_lock:
+            await self._async_reconcile_passive_schedule()
+        for room in self.coordinator.wiserhub.rooms.all:
+            room_id = str(room.id)
+            if room_id not in self._sensor_boosts:
+                continue
+            if self.available and self.has_temperature_sensor(room.id):
+                continue
+            if self._sensor_boost_is_owned(room):
+                await self._async_clear_sensor_boost(room)
+            else:
+                self._sensor_boosts.pop(room_id, None)
+                await self._async_save()
+        if not self.available:
+            return
+
+        for room in active_rooms:
+            if self.has_temperature_sensor(room.id):
+                await self._async_set_limiter_closed(room.id, False)
+                await self._async_update_temperature_sensor(room)
+                continue
+            if not self.is_enabled(room.id):
+                await self._async_set_limiter_closed(room.id, False)
+                continue
+            if room.is_passive_mode and self.uses_temperature_limiter(room.id):
+                current_temperature = room.current_temperature
+                if current_temperature is None:
+                    continue
+                room_id = str(room.id)
+                upper_temperature = self.upper_temperature(room.id)
+                if current_temperature >= upper_temperature:
+                    await self._async_set_limiter_closed(room_id, True)
+                elif (
+                    room_id in self._closed_limiter_rooms
+                    and current_temperature
+                    <= upper_temperature
+                    - float(self.coordinator.passive_temperature_increment)
+                ):
+                    await self._async_set_limiter_closed(room_id, False)
+                target_temperature = (
+                    FROST_PROTECTION_TEMPERATURE
+                    if room_id in self._closed_limiter_rooms
+                    else None
+                )
+                await self._async_set_external_climates(
+                    room.id, target_temperature
+                )
+                continue
+            await self._async_set_limiter_closed(room.id, False)
+            target_temperature = room.current_target_temperature
+            if target_temperature is None:
+                continue
+            await self._async_set_external_climates(room.id, target_temperature)
+
+    async def _async_reconcile_passive_schedule(self) -> None:
+        """Apply scheduled Passive Mode and expire local schedule overrides."""
         storage_changed = False
         for room in self.coordinator.wiserhub.rooms.all:
             room_id = str(room.id)
@@ -1646,57 +1705,6 @@ class ExternalRoomControlController:
         if storage_changed or self._passive_lower_changed:
             await self._async_save()
             self._passive_lower_changed = False
-        for room in self.coordinator.wiserhub.rooms.all:
-            room_id = str(room.id)
-            if room_id not in self._sensor_boosts:
-                continue
-            if self.available and self.has_temperature_sensor(room.id):
-                continue
-            if self._sensor_boost_is_owned(room):
-                await self._async_clear_sensor_boost(room)
-            else:
-                self._sensor_boosts.pop(room_id, None)
-                await self._async_save()
-        if not self.available:
-            return
-
-        for room in active_rooms:
-            if self.has_temperature_sensor(room.id):
-                await self._async_set_limiter_closed(room.id, False)
-                await self._async_update_temperature_sensor(room)
-                continue
-            if not self.is_enabled(room.id):
-                await self._async_set_limiter_closed(room.id, False)
-                continue
-            if room.is_passive_mode and self.uses_temperature_limiter(room.id):
-                current_temperature = room.current_temperature
-                if current_temperature is None:
-                    continue
-                room_id = str(room.id)
-                upper_temperature = self.upper_temperature(room.id)
-                if current_temperature >= upper_temperature:
-                    await self._async_set_limiter_closed(room_id, True)
-                elif (
-                    room_id in self._closed_limiter_rooms
-                    and current_temperature
-                    <= upper_temperature
-                    - float(self.coordinator.passive_temperature_increment)
-                ):
-                    await self._async_set_limiter_closed(room_id, False)
-                target_temperature = (
-                    FROST_PROTECTION_TEMPERATURE
-                    if room_id in self._closed_limiter_rooms
-                    else None
-                )
-                await self._async_set_external_climates(
-                    room.id, target_temperature
-                )
-                continue
-            await self._async_set_limiter_closed(room.id, False)
-            target_temperature = room.current_target_temperature
-            if target_temperature is None:
-                continue
-            await self._async_set_external_climates(room.id, target_temperature)
 
     def external_temperature(self, room_id) -> float | None:
         """Return the usable feedback measurement in Celsius, never a setpoint."""

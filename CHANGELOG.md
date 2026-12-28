@@ -14,6 +14,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 - Ignore expired Passive Mode temperature overrides as soon as the hub advances to the next slot, so the old bounds cannot overwrite its scheduled heating target.
 - Keep local Passive Mode overrides until Wiser confirms cancellation or a fresh hub read shows that the room override is gone.
 - Verify Cancel Overrides without running heating automation, so checking an empty response cannot recreate the override.
+- Prevent a poll already in progress from applying a pending Passive Mode change during Cancel Overrides.
 - Report hub unavailability in the Smart schedules panel after a failed refresh.
 - Refresh an open Smart Schedules view when the hub goes offline or reconnects.
 - Reuse time zones resolved off the Home Assistant event loop when reading Smart schedules.

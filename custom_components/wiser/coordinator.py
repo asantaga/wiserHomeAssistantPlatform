@@ -121,7 +121,7 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
         self.hub_version = 0
         self.last_update_time = datetime.now()
         self.last_update_status = ""
-        self._hub_read_lock = asyncio.Lock()
+        self.hub_update_lock = asyncio.Lock()
         self.minimum_temp = TEMP_MINIMUM
         self.maximum_temp = TEMP_MAXIMUM
 
@@ -249,9 +249,9 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
 
     async def async_cancel_passive_overrides(self, room) -> None:
         """Confirm cancellation without running heating control during readback."""
-        # Polling must not reapply local limits between the hub cancel and the
-        # local cleanup. Both reads also touch the API's cached hub data.
-        async with self._hub_read_lock:
+        # Both API heating control and the integration's scheduled Passive
+        # writes share this lock so neither can reapply the override mid-cancel.
+        async with self.hub_update_lock:
             if not await room.cancel_overrides():
                 message = "Could not confirm that Wiser cancelled the room override."
                 try:
@@ -282,7 +282,7 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
         """Update data from hub."""
         try:
             self.last_update_status = "Failed"
-            async with self._hub_read_lock:
+            async with self.hub_update_lock:
                 await self.wiserhub.read_hub_data()
             await async_prepare_tariff_timezones(self)
             self.hub_version = self.wiserhub.system.hardware_generation
