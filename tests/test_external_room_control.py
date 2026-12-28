@@ -1804,6 +1804,31 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(self.room.current_target_temperature, 19.0)
         self.assertFalse(self.controller.uses_temperature_limiter(1))
 
+    async def test_advance_does_not_borrow_a_later_paired_bound(self):
+        for strategy, store, key in (
+            ("temperature_limiter", "_upper_schedules", "passive_upper_override"),
+            ("modulating", "_lower_schedules", "passive_lower_override"),
+        ):
+            with self.subTest(strategy=strategy):
+                self.setUp()
+                self._configure_advance_controls(strategy, strategy)
+                controller = self.controller
+                controller._passive_control_schedules.clear()
+                controller.coordinator.passive_room_strategies["1"] = strategy
+                schedule = self.room.schedule
+                schedule.next.datetime = datetime(2026, 10, 19, 12)
+                schedule.next.setting = 19.0
+                schedule.ws_schedule_data["ScheduleData"][0]["slots"].insert(
+                    1, {"Time": "12:00", "Setpoint": 19.0}
+                )
+                getattr(controller, store)["7"] = {"Monday": {"18:00": 25.0}}
+                controller._settings(1)[key] = 22.0
+
+                await controller.async_advance_passive_schedule(self.room)
+
+                self.assertEqual(self.room.current_target_temperature, 19.0)
+                self.assertIsNone(controller._settings(1)[key])
+
     def test_validated_passive_controls_select_the_hub_setpoint(self):
         schedule = {
             "PassiveControl": True,

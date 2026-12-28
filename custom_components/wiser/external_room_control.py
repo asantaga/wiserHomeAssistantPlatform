@@ -1161,10 +1161,8 @@ class ExternalRoomControlController:
         room,
         schedules,
         now: datetime | None = None,
-        *,
-        next_period: bool = False,
     ):
-        """Evaluate a local value paired with the current or next hub slot."""
+        """Evaluate a local value paired with the current hub slot."""
         schedule = getattr(room, "schedule", None)
         if schedule is None:
             return None
@@ -1204,24 +1202,35 @@ class ExternalRoomControlController:
                 # guard and write an unnecessary manual override.
                 current = next_transition - timedelta(minutes=1)
         current_minute = current.weekday() * 1440 + current.hour * 60 + current.minute
-        if next_period:
-            future = [item for item in transitions if item[0] > current_minute]
-            return deepcopy((future[0] if future else transitions[0])[1])
         previous = [item for item in transitions if item[0] <= current_minute]
         return deepcopy((previous[-1] if previous else transitions[-1])[1])
+
+    def _schedule_value_at_transition(self, schedule, schedules, transition):
+        """Look up metadata at the exact hub slot, resolving symbolic times."""
+        if not isinstance(transition, datetime):
+            return None
+        day = WEEKDAYS[transition.weekday()]
+        time = transition.strftime("%H:%M")
+        values = schedules.get(str(schedule.id), {}).get(day, {})
+        if time in values:
+            return values[time]
+        return next(
+            (
+                value
+                for key, value in values.items()
+                if self._special_time(day, key, missing=None) == time
+            ),
+            None,
+        )
 
     def _scheduled_temperature(
         self,
         room,
         schedules,
         now: datetime | None = None,
-        *,
-        next_period: bool = False,
     ):
         """Evaluate a numeric local value paired with a hub schedule slot."""
-        value = self._scheduled_value(
-            room, schedules, now, next_period=next_period
-        )
+        value = self._scheduled_value(room, schedules, now)
         return float(value) if value is not None else None
 
     def _advanced_passive_control(self, room) -> dict | None:
@@ -1240,7 +1249,7 @@ class ExternalRoomControlController:
         return None
 
     def scheduled_passive_control(
-        self, room_id, now: datetime | None = None, *, next_period: bool = False
+        self, room_id, now: datetime | None = None
     ) -> dict | None:
         """Return the scheduled Passive mode and strategy for a room."""
         if not self.coordinator.passive_mode_enabled:
@@ -1250,7 +1259,7 @@ class ExternalRoomControlController:
             return None
         value = (
             self._advanced_passive_control(room)
-            if now is None and not next_period
+            if now is None
             else None
         )
         if value is None:
@@ -1258,7 +1267,6 @@ class ExternalRoomControlController:
                 room,
                 self._passive_control_schedules,
                 now,
-                next_period=next_period,
             )
         return (
             value
@@ -1446,24 +1454,11 @@ class ExternalRoomControlController:
             return
 
         transition = getattr(next_period, "datetime", None)
-        control = None
-        if isinstance(transition, datetime):
-            controls = self._passive_control_schedules.get(str(schedule.id), {})
-            day = WEEKDAYS[transition.weekday()]
-            time = transition.strftime("%H:%M")
-            day_controls = controls.get(day, {})
-            control = day_controls.get(time)
-            if control is None:
-                # Match symbolic slots only when they resolve to this transition.
-                control = next(
-                    (
-                        value
-                        for key, value in day_controls.items()
-                        if self._special_time(day, key, missing=None) == time
-                    ),
-                    None,
-                )
+        control = self._schedule_value_at_transition(
+            schedule, self._passive_control_schedules, transition
+        )
 
+        had_override = self.has_passive_override(room.id)
         settings = self._settings(room.id)
         settings.pop("passive_control_override", None)
         if isinstance(control, dict):
@@ -1488,7 +1483,9 @@ class ExternalRoomControlController:
         else:
             lower = None
             upper = (
-                self._scheduled_temperature(room, self._upper_schedules, next_period=True)
+                self._schedule_value_at_transition(
+                    schedule, self._upper_schedules, transition
+                )
                 if limiter
                 else None
             )
@@ -1498,11 +1495,11 @@ class ExternalRoomControlController:
                 except (AttributeError, TypeError, ValueError):
                     pass
             elif self.schedule_uses_native_range(schedule):
-                lower = self._scheduled_temperature(
-                    room, self._lower_schedules, next_period=True
+                lower = self._schedule_value_at_transition(
+                    schedule, self._lower_schedules, transition
                 )
 
-        if lower is None and upper is None and not isinstance(control, dict):
+        if lower is None and upper is None and not isinstance(control, dict) and not had_override:
             return
         settings["passive_lower_override"] = lower
         settings["passive_upper_override"] = upper
@@ -1512,7 +1509,10 @@ class ExternalRoomControlController:
             self._pending_passive_lower_rooms[str(room.id)] = room
         else:
             self._pending_passive_lower_rooms.pop(str(room.id), None)
-        self._set_schedule_override_marker(settings, room)
+        if self.has_passive_override(room.id):
+            self._set_schedule_override_marker(settings, room)
+        else:
+            self._clear_unused_schedule_override_marker(settings)
         await self._async_save()
         if isinstance(control, dict):
             enabled = (
