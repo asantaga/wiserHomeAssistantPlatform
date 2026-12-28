@@ -1138,7 +1138,7 @@ class ExternalRoomControlController:
         if changed:
             await self._async_save()
 
-    def _special_time(self, day, value):
+    def _special_time(self, day, value, *, missing="00:00"):
         """Resolve hub sunrise/sunset schedule markers for a weekday."""
         source = None
         if str(value).casefold() == "sunrise":
@@ -1153,7 +1153,7 @@ class ExternalRoomControlController:
                 for day_name, time_value in source.items()
                 if str(day_name).casefold() == str(day).casefold()
             ),
-            "00:00",
+            missing,
         )
 
     def _scheduled_value(
@@ -1449,14 +1449,20 @@ class ExternalRoomControlController:
         control = None
         if isinstance(transition, datetime):
             controls = self._passive_control_schedules.get(str(schedule.id), {})
-            control = controls.get(WEEKDAYS[transition.weekday()], {}).get(
-                transition.strftime("%H:%M")
-            )
-        if control is None and getattr(schedule, "ws_schedule_data", None):
-            # Sunrise/sunset metadata is keyed by its symbolic hub time.
-            control = self._scheduled_value(
-                room, self._passive_control_schedules, next_period=True
-            )
+            day = WEEKDAYS[transition.weekday()]
+            time = transition.strftime("%H:%M")
+            day_controls = controls.get(day, {})
+            control = day_controls.get(time)
+            if control is None:
+                # Match symbolic slots only when they resolve to this transition.
+                control = next(
+                    (
+                        value
+                        for key, value in day_controls.items()
+                        if self._special_time(day, key, missing=None) == time
+                    ),
+                    None,
+                )
 
         settings = self._settings(room.id)
         settings.pop("passive_control_override", None)

@@ -1790,6 +1790,20 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(self.controller.uses_temperature_limiter(1))
             self.assertEqual(self.controller.upper_temperature(1), 25.0)
 
+    async def test_advance_does_not_skip_to_later_passive_metadata(self):
+        self._configure_advance_controls()
+        schedule = self.room.schedule
+        schedule.next.datetime = datetime(2026, 10, 19, 12)
+        schedule.next.setting = 19.0
+        schedule.ws_schedule_data["ScheduleData"][0]["slots"].insert(
+            1, {"Time": "12:00", "Setpoint": 19.0}
+        )
+
+        await self.controller.async_advance_passive_schedule(self.room)
+
+        self.assertEqual(self.room.current_target_temperature, 19.0)
+        self.assertFalse(self.controller.uses_temperature_limiter(1))
+
     def test_validated_passive_controls_select_the_hub_setpoint(self):
         schedule = {
             "PassiveControl": True,

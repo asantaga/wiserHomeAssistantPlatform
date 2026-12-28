@@ -17,6 +17,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 ### Fixed
 
 - Keep the Wiser limiter upper bound in sync with the external valve cutoff when a user edits it after Advance Schedule.
+- Match Passive Mode settings to the exact slot when advancing a schedule, including sunrise and sunset slots.
 
 ## v4.2.0b6
 
