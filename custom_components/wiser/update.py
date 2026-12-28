@@ -7,6 +7,7 @@ from datetime import timedelta
 from hashlib import sha256
 import logging
 import re
+from time import time
 from urllib.parse import urlsplit
 
 import aiohttp
@@ -15,6 +16,7 @@ from homeassistant.const import EntityCategory
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
 from homeassistant.helpers.update_coordinator import CoordinatorEntity, DataUpdateCoordinator
 
 from .const import CARD_MANIFEST, DOMAIN
@@ -27,6 +29,8 @@ _LOGGER = logging.getLogger(__name__)
 _MANAGER = "wiser_card_updates"
 _MAX_DOWNLOAD = 20 * 1024 * 1024
 _HACS_REPOSITORY_ID = "159080189"
+_MIN_CHECK_INTERVAL = 10 * 60
+_CHECK_STORAGE_KEY = f"{DOMAIN}.card_update_checks"
 
 
 def _release_version(tag, allow_prerelease=False):
@@ -96,11 +100,20 @@ def _select_release(definition, releases, allow_prerelease):
             release = _validate_release(definition, metadata, allow_prerelease)
         except (ValueError, KeyError, TypeError):
             continue
-        if selected is None or newer_version(release["version"], selected["version"]):
-            selected = release
+        if selected is None or newer_version(release["version"], selected[0]["version"]):
+            selected = release, metadata
     if selected is None:
         raise ValueError("No verified card release is available")
     return selected
+
+
+def _github_retry_at(headers):
+    """Return GitHub's latest retry deadline, or zero when none was supplied."""
+    reset = headers.get("X-RateLimit-Reset", "")
+    retry = headers.get("Retry-After", "")
+    reset_at = int(reset) if headers.get("X-RateLimit-Remaining") == "0" and reset.isdigit() else 0
+    retry_at = time() + int(retry) if retry.isdigit() else 0
+    return max(reset_at, retry_at)
 
 
 def _validate_download(definition, release, contents):
@@ -176,6 +189,8 @@ class CardUpdateCoordinator(DataUpdateCoordinator):
         self.data = {}
         self.cards = {card["id"]: card for card in CARD_MANIFEST}
         self.added_cards = set()
+        self._check_store = Store(hass, 1, _CHECK_STORAGE_KEY, atomic_writes=True)
+        self._check_state = {}
 
     def add_entities(self, entry_id):
         """Transfer update-entity ownership to the selected hub."""
@@ -207,11 +222,28 @@ class CardUpdateCoordinator(DataUpdateCoordinator):
         async with self.install_lock:
             manifest = await async_load_registry(self.hass)
             self.cards = {card["id"]: card for card in manifest}
-            results = await asyncio.gather(*(self._check_card(card) for card in self.cards))
+            self._check_state = await self._check_store.async_load() or {}
+            now = time()
+            next_check = max(
+                self._check_state.get("last_attempt", 0) + _MIN_CHECK_INTERVAL,
+                self._check_state.get("retry_at", 0),
+            )
+            fetch = now >= next_check
+            if fetch:
+                # Save before fetching so even an interrupted startup counts as an attempt.
+                self._check_state["last_attempt"] = now
+                await self._check_store.async_save(self._check_state)
+            try:
+                results = await asyncio.gather(*(
+                    self._check_card(card, fetch=fetch) for card in self.cards
+                ))
+            finally:
+                if fetch:
+                    await self._check_store.async_save(self._check_state)
             self._add_discovered_entities()
             return dict(zip(self.cards, results))
 
-    async def _check_card(self, card):
+    async def _check_card(self, card, *, fetch=True):
         definition = self.cards[card]
         repository, filename = definition["repository"], definition["filename"]
         _, _, installed = await async_card_resource(self.hass, filename)
@@ -225,26 +257,54 @@ class CardUpdateCoordinator(DataUpdateCoordinator):
                     break
         if card in self.pending_refresh:
             installed = self.pending_refresh[card][0]
-        try:
-            allow_prerelease = _prereleases_enabled(self.hass)
-            endpoint = "releases?per_page=100" if allow_prerelease else "releases/latest"
-            session = async_get_clientsession(self.hass)
-            async with session.get(
-                f"https://api.github.com/repos/{repository}/{endpoint}",
-                headers={"Accept": "application/vnd.github+json", "User-Agent": "Wiser-Home-Assistant"},
-                timeout=aiohttp.ClientTimeout(total=20),
-            ) as response:
-                response.raise_for_status()
-                metadata = await response.json()
-                release = (
-                    _select_release(definition, metadata, True)
-                    if allow_prerelease
-                    else _validate_release(definition, metadata)
-                )
-            return {"installed": "0.0.0" if installed == "missing" else installed, "release": release, "error": None}
-        except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, TypeError) as err:
-            _LOGGER.warning("Unable to check %s card releases: %s", card, err)
-            return {"installed": installed, "release": None, "error": str(err)}
+        allow_prerelease = _prereleases_enabled(self.hass)
+        endpoint = "releases?per_page=100" if allow_prerelease else "releases/latest"
+        cache_key = f"{repository}/{filename}/{endpoint}"
+        cache = self._check_state.setdefault("releases", {})
+        release = None
+        error = None
+        if fetch:
+            try:
+                session = async_get_clientsession(self.hass)
+                async with session.get(
+                    f"https://api.github.com/repos/{repository}/{endpoint}",
+                    headers={"Accept": "application/vnd.github+json", "User-Agent": "Wiser-Home-Assistant"},
+                    timeout=aiohttp.ClientTimeout(total=20),
+                ) as response:
+                    self._check_state["retry_at"] = max(
+                        self._check_state.get("retry_at", 0), _github_retry_at(response.headers)
+                    )
+                    response.raise_for_status()
+                    metadata = await response.json()
+                    if allow_prerelease:
+                        release, metadata = _select_release(definition, metadata, True)
+                    else:
+                        release = _validate_release(definition, metadata)
+                    cache[cache_key] = {
+                        "tag_name": metadata["tag_name"],
+                        "published_at": metadata["published_at"],
+                        "prerelease": metadata.get("prerelease", False),
+                        "assets": [{
+                            key: release["asset"][key]
+                            for key in ("name", "state", "size", "digest", "browser_download_url")
+                        }],
+                    }
+            except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, TypeError) as err:
+                _LOGGER.warning("Unable to check %s card releases: %s", card, err)
+                error = str(err)
+                if not isinstance(err, (aiohttp.ClientError, TimeoutError)) or (
+                    isinstance(err, aiohttp.ClientResponseError) and err.status in (404, 410)
+                ):
+                    cache.pop(cache_key, None)
+
+        if release is None and (cached := cache.get(cache_key)) is not None:
+            try:
+                release = _validate_release(definition, cached, allow_prerelease)
+            except (ValueError, KeyError, TypeError):
+                cache.pop(cache_key, None)
+        if release is not None and installed == "missing":
+            installed = "0.0.0"
+        return {"installed": installed, "release": release, "error": error}
 
     async def install(self, card):
         """Install only the release offered to the user; never silently advance it."""
