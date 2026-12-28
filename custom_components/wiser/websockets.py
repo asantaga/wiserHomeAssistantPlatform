@@ -70,6 +70,8 @@ def _editable_schedule_only(handler):
 
 def _smart_schedule_data(hass, coordinator):
     """Resolve the same equipment and time zone for both Smart read endpoints."""
+    if not coordinator.last_update_success:
+        return None
     wiserhub = coordinator.wiserhub
     registry = er.async_get(hass)
 
@@ -610,7 +612,11 @@ async def async_register_websockets(hass, data):
             send_wiser_error(connection, msg["id"], "wiser error", "hub not recognised",
                              translation_key="opentherm_hub_not_found")
             return
-        connection.send_result(msg["id"], _smart_schedule_data(hass, d))
+        snapshot = _smart_schedule_data(hass, d)
+        if snapshot is None:
+            send_wiser_error(connection, msg["id"], "hub_unavailable", "The Wiser hub is unavailable")
+            return
+        connection.send_result(msg["id"], snapshot)
 
     # Get schedules list
     @websocket_api.websocket_command(
@@ -715,8 +721,12 @@ async def async_register_websockets(hass, data):
         d = get_api_for_hub(msg.get("hub"))
         if d:
             if schedule_type == "smart":
+                snapshot = _smart_schedule_data(hass, d)
+                if snapshot is None:
+                    send_wiser_error(connection, msg["id"], "hub_unavailable", "The Wiser hub is unavailable")
+                    return
                 plan = next(
-                    (plan for plan in _smart_schedule_data(hass, d)["schedules"]
+                    (plan for plan in snapshot["schedules"]
                      if str(plan["id"]) == str(schedule_id)),
                     None,
                 )

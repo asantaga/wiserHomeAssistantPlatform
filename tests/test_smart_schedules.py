@@ -117,7 +117,7 @@ class SmartWebsocketTests(unittest.TestCase):
         registry = NS(async_get_entity_id=lambda _domain, _platform, unique: "switch." + unique)
         now = datetime(2026, 12, 27, 19, 30, tzinfo=timezone.utc)
         namespace = dict(ActiveConnection=object, DOMAIN="wiser",
-            get_api_for_hub=lambda _: NS(wiserhub=wiserhub),
+            get_api_for_hub=lambda _: NS(wiserhub=wiserhub, last_update_success=True),
             smart_schedule_panel_data=lambda *args, **kwargs: smart.smart_schedule_panel_data(
                 *args, **kwargs, now=now
             ),
@@ -138,6 +138,30 @@ class SmartWebsocketTests(unittest.TestCase):
                          ["switch.outlet_42", "switch.ev_charger_-21", None])
         asyncio.run(get_plan(hass, connection, {"id": 43, "schedule_type": "Smart", "schedule_id": 1}))
         connection.send_result.assert_called_with(43, plan)
+
+    def test_smart_reads_reject_cached_plans_when_the_hub_is_unavailable(self):
+        coordinator = NS(
+            wiserhub=hub({"Overview": [{"id": 7}]}), last_update_success=False
+        )
+        namespace = dict(
+            ActiveConnection=object,
+            get_api_for_hub=lambda _: coordinator,
+            send_wiser_error=Mock(),
+        )
+        self.load("_smart_schedule_data", namespace)
+        for handler_name, msg in (
+            ("websocket_get_smart_schedules", {"id": 42}),
+            ("websocket_get_schedule_by_id", {
+                "id": 42, "schedule_type": "Smart", "schedule_id": 7,
+            }),
+        ):
+            with self.subTest(handler=handler_name):
+                connection = Mock()
+                handler = self.load(handler_name, namespace)
+                asyncio.run(handler(None, connection, msg))
+                connection.send_result.assert_not_called()
+                self.assertEqual(namespace["send_wiser_error"].call_args.args[:3],
+                                 (connection, 42, "hub_unavailable"))
 
     def test_panel_missing_hub_returns_structured_error(self):
         namespace = dict(ActiveConnection=object, get_api_for_hub=lambda _: None,
