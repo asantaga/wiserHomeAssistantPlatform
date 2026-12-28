@@ -482,7 +482,13 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
         """Set new operation mode."""
         _LOGGER.debug("Setting HVAC mode to %s for %s", hvac_mode, self._room.name)
         try:
-            await self._room.set_mode(HVAC_MODE_HASS_TO_WISER[hvac_mode])
+            if (
+                hvac_mode == HVACMode.AUTO
+                and self._data.external_room_control.is_schedule_advanced(self._room)
+            ):
+                await self._data.async_cancel_passive_overrides(self._room)
+            else:
+                await self._room.set_mode(HVAC_MODE_HASS_TO_WISER[hvac_mode])
             await self.async_force_update()
         except KeyError:
             _LOGGER.error("Invalid HVAC mode.  Options are %s", self.hvac_modes)
@@ -526,17 +532,20 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
         try:
             api_preset_mode = WISER_PRESET_TO_API.get(preset_mode, preset_mode)
             if (
-                self._data.passive_mode_enabled
-                and api_preset_mode == WiserPresetOptionsEnum.advance_schedule.value
+                api_preset_mode == WiserPresetOptionsEnum.advance_schedule.value
                 and api_preset_mode in self._room.available_presets
             ):
-                await self._data.external_room_control.async_advance_passive_schedule(
-                    self._room
-                )
+                async with self._data.hub_update_lock:
+                    await self._data.external_room_control.async_advance_passive_schedule(
+                        self._room
+                    )
             elif (
-                self._data.passive_mode_enabled
-                and api_preset_mode == WiserPresetOptionsEnum.cancel_overrides.value
+                api_preset_mode == WiserPresetOptionsEnum.cancel_overrides.value
                 and api_preset_mode in self._room.available_presets
+                and (
+                    self._data.passive_mode_enabled
+                    or self._data.external_room_control.is_schedule_advanced(self._room)
+                )
             ):
                 await self._data.async_cancel_passive_overrides(self._room)
             else:
@@ -600,6 +609,9 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
         # Status
         attrs["target_temperature_origin"] = self._room.target_temperature_origin
         attrs["is_boosted"] = self._room.is_boosted
+        attrs["schedule_advanced"] = (
+            self._data.external_room_control.is_schedule_advanced(self._room)
+        )
         attrs["is_override"] = (
             self._room.is_override
             or self._data.external_room_control.has_passive_override(self._room_id)
@@ -823,14 +835,18 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
                     self.name,
                     target_temperature,
                 )
-                await self._room.set_target_temperature_for_duration(
+                changed = await self._room.set_target_temperature_for_duration(
                     target_temperature, self._data.boost_time
                 )
             else:
                 _LOGGER.debug(
                     "Setting temperature for %s to %s", self.name, target_temperature
                 )
-                await self._room.set_target_temperature(target_temperature)
+                changed = await self._room.set_target_temperature(target_temperature)
+            if changed:
+                await self._data.external_room_control.async_clear_schedule_advance(
+                    self._room_id
+                )
         await self.async_force_update()
         return True
 

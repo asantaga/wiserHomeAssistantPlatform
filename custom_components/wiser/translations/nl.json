@@ -504,6 +504,9 @@
           "is_override": {
             "name": "Tijdelijke wijziging actief"
           },
+          "schedule_advanced": {
+            "name": "Schema vervroegd"
+          },
           "is_external_room_control": {
             "name": "Externe kamerregeling"
           },

@@ -504,6 +504,9 @@
           "is_override": {
             "name": "Felülbírálás aktív"
           },
+          "schedule_advanced": {
+            "name": "Ütemezés előreléptetve"
+          },
           "is_external_room_control": {
             "name": "Külső helyiségvezérlés"
           },

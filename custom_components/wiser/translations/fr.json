@@ -504,6 +504,9 @@
           "is_override": {
             "name": "Dérogation active"
           },
+          "schedule_advanced": {
+            "name": "Programme avancé"
+          },
           "is_external_room_control": {
             "name": "Commande externe de la pièce"
           },

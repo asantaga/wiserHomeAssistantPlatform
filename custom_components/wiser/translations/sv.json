@@ -504,6 +504,9 @@
           "is_override": {
             "name": "Åsidosättning aktiv"
           },
+          "schedule_advanced": {
+            "name": "Schemat tidigarelagt"
+          },
           "is_external_room_control": {
             "name": "Extern rumsstyrning"
           },

@@ -111,6 +111,7 @@ class AdvanceScheduleClimateTest(unittest.IsolatedAsyncioTestCase):
             async_advance_passive_schedule=AsyncMock(),
             async_cancel_passive_lower_override=AsyncMock(),
             async_cancel_upper_override=AsyncMock(),
+            is_schedule_advanced=lambda _room: True,
         )
         self.room = SimpleNamespace(
             id=1, name="Office", passive_mode_enabled=False,
@@ -140,6 +141,7 @@ class AdvanceScheduleClimateTest(unittest.IsolatedAsyncioTestCase):
         self.set_preset = namespace["async_set_preset_mode"]
 
     async def test_advance_and_cancel_route_while_passive_is_disabled(self):
+        self.coordinator.passive_mode_enabled = False
         await self.set_preset(self.entity, "Advance Schedule")
         self.controller.async_advance_passive_schedule.assert_awaited_once_with(self.room)
         await self.set_preset(self.entity, "Cancel Overrides")
@@ -1808,12 +1810,15 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
     async def test_advanced_controls_expire_at_next_transition(self):
         self._configure_advance_controls()
         await self.controller.async_advance_passive_schedule(self.room)
+        self.assertTrue(self.controller.is_schedule_advanced(self.room))
         self.room.schedule.next.datetime = datetime(2026, 10, 20, 6)
+        self.assertFalse(self.controller.is_schedule_advanced(self.room))
         self.controller._passive_control_schedules["7"]["Monday"]["18:00"]["upper"] = 24.0
         with patch.object(FakeDateTimeUtil, "now", return_value=datetime(2026, 10, 19, 18, 1)):
             self.assertEqual(self.controller.scheduled_passive_control(1)["upper"], 24.0)
             await self.controller.async_update()
         self.assertNotIn("passive_control_override", self.controller._rooms["1"])
+        self.assertNotIn("schedule_advance", self.controller._rooms["1"])
         self.assertIsNone(self.controller._rooms["1"]["passive_upper_override"])
 
     async def test_cancel_overrides_restores_current_passive_controls(self):
@@ -1822,9 +1827,27 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
             await self.controller.async_advance_passive_schedule(self.room)
             await self.controller.async_cancel_passive_lower_override(1)
             await self.controller.async_cancel_upper_override(1)
+            self.assertFalse(self.controller.is_schedule_advanced(self.room))
             self.assertEqual(self.controller.scheduled_passive_control(1)["strategy"], "modulating")
             await self.controller.async_update()
             self.assertTrue(self.room.passive_mode_enabled)
+
+    async def test_regular_schedule_advance_is_recorded_only_after_hub_accepts_it(self):
+        self._configure_advance_controls()
+        self.controller.coordinator.passive_mode_enabled = False
+        self.room.schedule_advance.side_effect = None
+        self.room.schedule_advance.return_value = False
+
+        await self.controller.async_advance_passive_schedule(self.room)
+        self.assertFalse(self.controller.is_schedule_advanced(self.room))
+
+        self.room.schedule_advance.return_value = True
+        await self.controller.async_advance_passive_schedule(self.room)
+        self.assertTrue(self.controller.is_schedule_advanced(self.room))
+        self.assertFalse(self.controller.has_passive_override(self.room.id))
+
+        await self.controller.async_cancel_passive_lower_override(self.room.id)
+        self.assertFalse(self.controller.is_schedule_advanced(self.room))
 
     async def test_poll_cannot_reapply_pending_passive_mode_during_cancel(self):
         self._configure_advance_controls(

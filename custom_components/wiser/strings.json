@@ -504,6 +504,9 @@
           "is_override": {
             "name": "Override active"
           },
+          "schedule_advanced": {
+            "name": "Schedule advanced"
+          },
           "is_external_room_control": {
             "name": "External room control"
           },
