@@ -1,5 +1,6 @@
 from asyncio import Lock
 from copy import deepcopy
+from datetime import UTC
 from functools import wraps
 import logging
 from time import monotonic
@@ -70,6 +71,8 @@ def _editable_schedule_only(handler):
 
 def _smart_schedule_data(hass, coordinator):
     """Resolve the same equipment and time zone for both Smart read endpoints."""
+    if not coordinator.last_update_success:
+        return None
     wiserhub = coordinator.wiserhub
     registry = er.async_get(hass)
 
@@ -93,9 +96,10 @@ def _smart_schedule_data(hass, coordinator):
         entity_id = registry.async_get_entity_id("switch", DOMAIN, unique_id)
         return entity_id if entity_id and hass.states.get(entity_id) is not None else None
 
-    return smart_schedule_panel_data(
-        wiserhub, resolve_entity, time_zone=hass.config.time_zone
-    )
+    # The coordinator resolves the hub and display zones in its executor
+    # before publishing data. Smart schedules use the same hub-first fallback.
+    _, hub_zone = getattr(coordinator, "_tariff_timezones", (UTC, UTC))
+    return smart_schedule_panel_data(wiserhub, resolve_entity, zone=hub_zone)
 
 
 POWER_NOTIFICATION_TYPES = {
@@ -610,7 +614,11 @@ async def async_register_websockets(hass, data):
             send_wiser_error(connection, msg["id"], "wiser error", "hub not recognised",
                              translation_key="opentherm_hub_not_found")
             return
-        connection.send_result(msg["id"], _smart_schedule_data(hass, d))
+        snapshot = _smart_schedule_data(hass, d)
+        if snapshot is None:
+            send_wiser_error(connection, msg["id"], "hub_unavailable", "The Wiser hub is unavailable")
+            return
+        connection.send_result(msg["id"], snapshot)
 
     # Get schedules list
     @websocket_api.websocket_command(
@@ -715,8 +723,12 @@ async def async_register_websockets(hass, data):
         d = get_api_for_hub(msg.get("hub"))
         if d:
             if schedule_type == "smart":
+                snapshot = _smart_schedule_data(hass, d)
+                if snapshot is None:
+                    send_wiser_error(connection, msg["id"], "hub_unavailable", "The Wiser hub is unavailable")
+                    return
                 plan = next(
-                    (plan for plan in _smart_schedule_data(hass, d)["schedules"]
+                    (plan for plan in snapshot["schedules"]
                      if str(plan["id"]) == str(schedule_id)),
                     None,
                 )

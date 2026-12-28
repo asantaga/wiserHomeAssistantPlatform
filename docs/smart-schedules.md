@@ -39,8 +39,9 @@ branches. Install both together to test the Smart schedules panel.
    deployment step; do not commit the generated bundle to the integration repo.
    Reload/restart and refresh the browser. Confirm the resource loaded by the
    browser is this development build; a newer cached card may take precedence.
-3. The integration requires `aioWiserHeatAPI==1.7.18`, which fixes typed plan
-   access for `Rolling24hView` and provides `get_smart_by_id()`.
+3. Use the `aioWiserHeatAPI` version pinned in the
+   [integration manifest](../custom_components/wiser/manifest.json). Home
+   Assistant installs that dependency when it sets up the integration.
 
 ## Checklist for the original author
 

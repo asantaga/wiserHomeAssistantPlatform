@@ -4,6 +4,23 @@ All notable changes to the Wiser Home Assistant integration, newest release firs
 
 For releases before v3.3.5, see the [Full Change Log](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki/Full-Change-Log) on our wiki.
 
+## v4.2.0b8
+
+### Fixed
+
+- Keep the Wiser limiter upper bound in sync with the external valve cutoff when a user edits it after Advance Schedule.
+- Match Passive Mode settings to the exact slot when advancing a schedule, including sunrise and sunset slots.
+- Keep Advance Schedule from applying a later slot's lower or upper temperature limit when the next slot has no saved limit.
+- Ignore expired Passive Mode temperature overrides as soon as the hub advances to the next slot, so the old bounds cannot overwrite its scheduled heating target.
+- Keep local Passive Mode overrides until Wiser confirms cancellation or a fresh hub read shows that the room override is gone.
+- Verify Cancel Overrides without running heating automation, so checking an empty response cannot recreate the override.
+- Prevent a poll already in progress from applying a pending Passive Mode change during Cancel Overrides.
+- Report hub unavailability in the Smart schedules panel after a failed refresh.
+- Refresh an open Smart Schedules view when the hub goes offline or reconnects.
+- Reuse time zones resolved off the Home Assistant event loop when reading Smart schedules.
+- Show Smart plan expiry as unknown when the hub reports a local time that does not exist during the spring clock change.
+- Point the Smart schedule testing guide to the API version pinned in the integration manifest.
+
 ## v4.2.0b7
 
 ### Added
@@ -12,7 +29,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Changed
 
-- Update `aioWiserHeatAPI` to 1.7.18 for Smart plan lookup and support for the hub's `Rolling24hView` spelling.
+- Update `aioWiserHeatAPI` to 1.8.0, which includes Smart plan lookup and support for the hub's `Rolling24hView` spelling.
 
 ## v4.2.0b6
 

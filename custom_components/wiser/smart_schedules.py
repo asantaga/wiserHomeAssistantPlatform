@@ -2,7 +2,8 @@
 
 from copy import deepcopy
 from datetime import datetime, timezone
-from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+
+from .tariffs import parse_hub_timestamp
 
 
 def overview_schedule_id(device):
@@ -46,17 +47,9 @@ def overview_schedule_attributes(wiserhub, device):
     return {"overview_schedule_id": schedule_id, "overview_schedule": overview}
 
 
-def smart_schedule_panel_data(wiserhub, resolve_entity=None, *, time_zone="UTC", now=None):
+def smart_schedule_panel_data(wiserhub, resolve_entity=None, *, zone=timezone.utc, now=None):
     """Build read-only plans and their linked equipment for the schedules UI."""
     equipments = getattr(getattr(wiserhub, "devices", None), "equipments", None)
-    hub_zone = getattr(getattr(wiserhub, "system", None), "timezone_identifier", None)
-    for candidate in (hub_zone, time_zone, "UTC"):
-        try:
-            zone = ZoneInfo(candidate) if isinstance(candidate, str) else None
-        except (ZoneInfoNotFoundError, ValueError):
-            zone = None
-        if zone is not None:
-            break
     now = now or datetime.now(timezone.utc)
     plans = []
     for overview in smart_overviews(wiserhub):
@@ -87,14 +80,8 @@ def smart_schedule_panel_data(wiserhub, resolve_entity=None, *, time_zone="UTC",
             })
         commands = view.get("commands")
         expiration = view.get("expirationDate")
-        try:
-            end = datetime.fromisoformat(expiration)
-            if end.tzinfo is None:
-                end = end.replace(tzinfo=zone)
-            expired = end <= now
-        except (TypeError, ValueError):
-            end = None
-            expired = None
+        end = parse_hub_timestamp(expiration, zone)
+        expired = end <= now if end is not None else None
         plans.append({
             "id": overview["id"],
             "read_only": True,

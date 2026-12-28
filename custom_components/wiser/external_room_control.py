@@ -402,6 +402,26 @@ class ExternalRoomControlController:
         if marker is not None:
             settings["passive_override_schedule_transition"] = marker
 
+    def _passive_override_expired(self, settings, room, marker) -> bool:
+        """Check expiry against the hub snapshot before applying local limits."""
+        stored_marker = settings.get("passive_override_schedule_transition")
+        return (
+            stored_marker is not None and marker is not None and marker != stored_marker
+        ) or (
+            settings.get("passive_control_override") is not None
+            and self._advanced_passive_control(room) is None
+        )
+
+    def _passive_upper_override(self, room) -> float | None:
+        """Return the upper override only while its schedule slot is active."""
+        settings = self._settings(room.id)
+        override = settings.get("passive_upper_override")
+        if override is None or self._passive_override_expired(
+            settings, room, self._schedule_transition_marker(room)
+        ):
+            return None
+        return float(override)
+
     @staticmethod
     def _clear_unused_schedule_override_marker(settings) -> None:
         """Discard the marker after both local overrides have ended."""
@@ -481,10 +501,10 @@ class ExternalRoomControlController:
 
     def _home_upper_temperature(self, room_id) -> float:
         """Return the configured cutoff without applying Away Mode."""
-        settings = self._settings(room_id)
-        if settings.get("passive_upper_override") is not None:
-            return float(settings["passive_upper_override"])
         room = self._room(room_id)
+        override = self._passive_upper_override(room)
+        if override is not None:
+            return override
         control = self.scheduled_passive_control(room_id)
         if control is not None and control["enabled"]:
             return float(control["upper"])
@@ -505,16 +525,18 @@ class ExternalRoomControlController:
 
     def passive_upper_temperature(self, room):
         """Return an advanced upper bound or an external limiter's cutoff."""
+        limiter = self.uses_temperature_limiter(room.id)
+        if limiter:
+            override = self._passive_upper_override(room)
+            if override is not None:
+                return override
         advanced = self._advanced_passive_control(room)
         if advanced is not None and advanced.get("enabled"):
             # A modulating room also needs the advanced slot's upper bound,
             # rather than the hub schedule's still-current upper setpoint.
             return float(advanced["upper"])
-        if not self.uses_temperature_limiter(room.id):
+        if not limiter:
             return None
-        override = self._settings(room.id).get("passive_upper_override")
-        if override is not None:
-            return float(override)
         control = self.scheduled_passive_control(room.id)
         if control is not None and control["enabled"]:
             return float(control["upper"])
@@ -1136,7 +1158,7 @@ class ExternalRoomControlController:
         if changed:
             await self._async_save()
 
-    def _special_time(self, day, value):
+    def _special_time(self, day, value, *, missing="00:00"):
         """Resolve hub sunrise/sunset schedule markers for a weekday."""
         source = None
         if str(value).casefold() == "sunrise":
@@ -1151,7 +1173,7 @@ class ExternalRoomControlController:
                 for day_name, time_value in source.items()
                 if str(day_name).casefold() == str(day).casefold()
             ),
-            "00:00",
+            missing,
         )
 
     def _scheduled_value(
@@ -1159,10 +1181,8 @@ class ExternalRoomControlController:
         room,
         schedules,
         now: datetime | None = None,
-        *,
-        next_period: bool = False,
     ):
-        """Evaluate a local value paired with the current or next hub slot."""
+        """Evaluate a local value paired with the current hub slot."""
         schedule = getattr(room, "schedule", None)
         if schedule is None:
             return None
@@ -1202,24 +1222,35 @@ class ExternalRoomControlController:
                 # guard and write an unnecessary manual override.
                 current = next_transition - timedelta(minutes=1)
         current_minute = current.weekday() * 1440 + current.hour * 60 + current.minute
-        if next_period:
-            future = [item for item in transitions if item[0] > current_minute]
-            return deepcopy((future[0] if future else transitions[0])[1])
         previous = [item for item in transitions if item[0] <= current_minute]
         return deepcopy((previous[-1] if previous else transitions[-1])[1])
+
+    def _schedule_value_at_transition(self, schedule, schedules, transition):
+        """Look up metadata at the exact hub slot, resolving symbolic times."""
+        if not isinstance(transition, datetime):
+            return None
+        day = WEEKDAYS[transition.weekday()]
+        time = transition.strftime("%H:%M")
+        values = schedules.get(str(schedule.id), {}).get(day, {})
+        if time in values:
+            return values[time]
+        return next(
+            (
+                value
+                for key, value in values.items()
+                if self._special_time(day, key, missing=None) == time
+            ),
+            None,
+        )
 
     def _scheduled_temperature(
         self,
         room,
         schedules,
         now: datetime | None = None,
-        *,
-        next_period: bool = False,
     ):
         """Evaluate a numeric local value paired with a hub schedule slot."""
-        value = self._scheduled_value(
-            room, schedules, now, next_period=next_period
-        )
+        value = self._scheduled_value(room, schedules, now)
         return float(value) if value is not None else None
 
     def _advanced_passive_control(self, room) -> dict | None:
@@ -1238,7 +1269,7 @@ class ExternalRoomControlController:
         return None
 
     def scheduled_passive_control(
-        self, room_id, now: datetime | None = None, *, next_period: bool = False
+        self, room_id, now: datetime | None = None
     ) -> dict | None:
         """Return the scheduled Passive mode and strategy for a room."""
         if not self.coordinator.passive_mode_enabled:
@@ -1248,7 +1279,7 @@ class ExternalRoomControlController:
             return None
         value = (
             self._advanced_passive_control(room)
-            if now is None and not next_period
+            if now is None
             else None
         )
         if value is None:
@@ -1256,7 +1287,6 @@ class ExternalRoomControlController:
                 room,
                 self._passive_control_schedules,
                 now,
-                next_period=next_period,
             )
         return (
             value
@@ -1270,7 +1300,10 @@ class ExternalRoomControlController:
         if schedule is None:
             return None
         settings = self._settings(room.id)
-        override = settings.get("passive_lower_override")
+        expired = self._passive_override_expired(
+            settings, room, self._schedule_transition_marker(room)
+        )
+        override = None if expired else settings.get("passive_lower_override")
         lower = override if room.is_override else None
         if lower is None:
             control = self.scheduled_passive_control(room.id, now)
@@ -1284,7 +1317,8 @@ class ExternalRoomControlController:
             elif self.schedule_uses_native_range(schedule):
                 lower = self._scheduled_temperature(room, self._lower_schedules, now)
         if (
-            self.uses_temperature_limiter(room.id)
+            not expired
+            and self.uses_temperature_limiter(room.id)
             and room.is_passive_mode
             and room.mode == "Auto"
             and room.is_override
@@ -1444,18 +1478,11 @@ class ExternalRoomControlController:
             return
 
         transition = getattr(next_period, "datetime", None)
-        control = None
-        if isinstance(transition, datetime):
-            controls = self._passive_control_schedules.get(str(schedule.id), {})
-            control = controls.get(WEEKDAYS[transition.weekday()], {}).get(
-                transition.strftime("%H:%M")
-            )
-        if control is None and getattr(schedule, "ws_schedule_data", None):
-            # Sunrise/sunset metadata is keyed by its symbolic hub time.
-            control = self._scheduled_value(
-                room, self._passive_control_schedules, next_period=True
-            )
+        control = self._schedule_value_at_transition(
+            schedule, self._passive_control_schedules, transition
+        )
 
+        had_override = self.has_passive_override(room.id)
         settings = self._settings(room.id)
         settings.pop("passive_control_override", None)
         if isinstance(control, dict):
@@ -1480,7 +1507,9 @@ class ExternalRoomControlController:
         else:
             lower = None
             upper = (
-                self._scheduled_temperature(room, self._upper_schedules, next_period=True)
+                self._schedule_value_at_transition(
+                    schedule, self._upper_schedules, transition
+                )
                 if limiter
                 else None
             )
@@ -1490,11 +1519,11 @@ class ExternalRoomControlController:
                 except (AttributeError, TypeError, ValueError):
                     pass
             elif self.schedule_uses_native_range(schedule):
-                lower = self._scheduled_temperature(
-                    room, self._lower_schedules, next_period=True
+                lower = self._schedule_value_at_transition(
+                    schedule, self._lower_schedules, transition
                 )
 
-        if lower is None and upper is None and not isinstance(control, dict):
+        if lower is None and upper is None and not isinstance(control, dict) and not had_override:
             return
         settings["passive_lower_override"] = lower
         settings["passive_upper_override"] = upper
@@ -1504,7 +1533,10 @@ class ExternalRoomControlController:
             self._pending_passive_lower_rooms[str(room.id)] = room
         else:
             self._pending_passive_lower_rooms.pop(str(room.id), None)
-        self._set_schedule_override_marker(settings, room)
+        if self.has_passive_override(room.id):
+            self._set_schedule_override_marker(settings, room)
+        else:
+            self._clear_unused_schedule_override_marker(settings)
         await self._async_save()
         if isinstance(control, dict):
             enabled = (
@@ -1556,68 +1588,11 @@ class ExternalRoomControlController:
         await self._async_release_unassigned_climates(deleted_room_ids=deleted_room_ids)
         for room_id in deleted_room_ids:
             await self._async_set_limiter_closed(room_id, False)
-        storage_changed = False
-        for room in self.coordinator.wiserhub.rooms.all:
-            room_id = str(room.id)
-            control = self.scheduled_passive_control(room.id)
-            settings = self._rooms.get(room_id)
-            original = (
-                settings.get("passive_schedule_original_enabled")
-                if isinstance(settings, dict)
-                else None
-            )
-            if control is not None:
-                settings = self._settings(room_id)
-                if original is None:
-                    settings["passive_schedule_original_enabled"] = bool(
-                        room.passive_mode_enabled
-                    )
-                    storage_changed = True
-                await self._async_set_scheduled_passive_mode(
-                    room, bool(control["enabled"]),
-                    preserve_override=self._advanced_passive_control(room) is not None,
-                )
-            elif original is not None:
-                if not await self._async_set_scheduled_passive_mode(
-                    room, bool(original),
-                    preserve_override=self._advanced_passive_control(room) is not None,
-                ):
-                    continue
-                settings["passive_schedule_original_enabled"] = None
-                storage_changed = True
-        for room in self.coordinator.wiserhub.rooms.all:
-            settings = self._rooms.get(str(room.id))
-            if not isinstance(settings, dict):
-                continue
-            has_override = (
-                settings.get("passive_lower_override") is not None
-                or settings.get("passive_upper_override") is not None
-                or settings.get("passive_control_override") is not None
-            )
-            if not has_override:
-                continue
-            marker = self._schedule_transition_marker(room)
-            stored_marker = settings.get("passive_override_schedule_transition")
-            if stored_marker is None:
-                if marker is not None:
-                    settings["passive_override_schedule_transition"] = marker
-                    storage_changed = True
-            elif (
-                marker is not None and marker != stored_marker
-            ) or (
-                settings.get("passive_control_override") is not None
-                and self._advanced_passive_control(room) is None
-            ):
-                settings["passive_lower_override"] = None
-                settings.pop("passive_control_override", None)
-                settings.pop("passive_lower_override_target", None)
-                self._pending_passive_lower_rooms.pop(str(room.id), None)
-                settings["passive_upper_override"] = None
-                settings["passive_override_schedule_transition"] = None
-                storage_changed = True
-        if storage_changed or self._passive_lower_changed:
-            await self._async_save()
-            self._passive_lower_changed = False
+        # The schedule can write a room target while changing Passive Mode.
+        # Serialize that work with cancellation, leaving external climate
+        # service calls outside the lock.
+        async with self.coordinator.hub_update_lock:
+            await self._async_reconcile_passive_schedule()
         for room in self.coordinator.wiserhub.rooms.all:
             room_id = str(room.id)
             if room_id not in self._sensor_boosts:
@@ -1669,6 +1644,67 @@ class ExternalRoomControlController:
             if target_temperature is None:
                 continue
             await self._async_set_external_climates(room.id, target_temperature)
+
+    async def _async_reconcile_passive_schedule(self) -> None:
+        """Apply scheduled Passive Mode and expire local schedule overrides."""
+        storage_changed = False
+        for room in self.coordinator.wiserhub.rooms.all:
+            room_id = str(room.id)
+            control = self.scheduled_passive_control(room.id)
+            settings = self._rooms.get(room_id)
+            original = (
+                settings.get("passive_schedule_original_enabled")
+                if isinstance(settings, dict)
+                else None
+            )
+            if control is not None:
+                settings = self._settings(room_id)
+                if original is None:
+                    settings["passive_schedule_original_enabled"] = bool(
+                        room.passive_mode_enabled
+                    )
+                    storage_changed = True
+                await self._async_set_scheduled_passive_mode(
+                    room, bool(control["enabled"]),
+                    preserve_override=self._advanced_passive_control(room) is not None,
+                )
+            elif original is not None:
+                if not await self._async_set_scheduled_passive_mode(
+                    room, bool(original),
+                    preserve_override=self._advanced_passive_control(room) is not None,
+                ):
+                    continue
+                settings["passive_schedule_original_enabled"] = None
+                storage_changed = True
+        for room in self.coordinator.wiserhub.rooms.all:
+            settings = self._rooms.get(str(room.id))
+            if not isinstance(settings, dict):
+                continue
+            has_override = (
+                settings.get("passive_lower_override") is not None
+                or settings.get("passive_upper_override") is not None
+                or settings.get("passive_control_override") is not None
+            )
+            if not has_override:
+                continue
+            marker = self._schedule_transition_marker(room)
+            if self._passive_override_expired(settings, room, marker):
+                settings["passive_lower_override"] = None
+                settings.pop("passive_control_override", None)
+                settings.pop("passive_lower_override_target", None)
+                self._pending_passive_lower_rooms.pop(str(room.id), None)
+                settings["passive_upper_override"] = None
+                settings["passive_override_schedule_transition"] = None
+                storage_changed = True
+            elif (
+                marker is not None
+                and settings.get("passive_override_schedule_transition") is None
+            ):
+                settings["passive_override_schedule_transition"] = marker
+                storage_changed = True
+        if storage_changed or self._passive_lower_changed:
+            await self._async_save()
+            self._passive_lower_changed = False
 
     def external_temperature(self, room_id) -> float | None:
         """Return the usable feedback measurement in Celsius, never a setpoint."""

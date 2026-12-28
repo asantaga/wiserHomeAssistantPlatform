@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import ast
-from asyncio import CancelledError, Lock
+from asyncio import CancelledError, Event, Lock, create_task
 from copy import deepcopy
 from datetime import datetime, timedelta, timezone
 import logging
@@ -84,9 +84,9 @@ class ExternalRoomControlClimateContractTest(unittest.TestCase):
 
 
 class AdvanceScheduleClimateTest(unittest.IsolatedAsyncioTestCase):
-    """Route advanced controls even when the current slot disables Passive Mode."""
+    """Exercise the climate preset entry point for Passive schedule controls."""
 
-    async def test_advance_and_cancel_route_while_passive_is_disabled(self):
+    def setUp(self):
         values = SimpleNamespace(
             advance_schedule=SimpleNamespace(value="Advance Schedule"),
             cancel_overrides=SimpleNamespace(value="Cancel Overrides"),
@@ -95,6 +95,7 @@ class AdvanceScheduleClimateTest(unittest.IsolatedAsyncioTestCase):
             "WISER_PRESET_TO_API": {},
             "WiserPresetOptionsEnum": values,
             "_LOGGER": logging.getLogger(__name__),
+            "HomeAssistantError": RuntimeError,
         }
         room_class = next(
             node for node in ast.parse((COMPONENT / "climate.py").read_text()).body
@@ -106,28 +107,82 @@ class AdvanceScheduleClimateTest(unittest.IsolatedAsyncioTestCase):
         )
         method.decorator_list = []
         exec(compile(ast.Module(body=[method], type_ignores=[]), "climate.py", "exec"), namespace)
-        controller = SimpleNamespace(
+        self.controller = SimpleNamespace(
             async_advance_passive_schedule=AsyncMock(),
             async_cancel_passive_lower_override=AsyncMock(),
             async_cancel_upper_override=AsyncMock(),
         )
-        room = SimpleNamespace(
-            name="Office", passive_mode_enabled=False,
+        self.room = SimpleNamespace(
+            id=1, name="Office", passive_mode_enabled=False,
             available_presets=["Advance Schedule", "Cancel Overrides"],
             set_preset=AsyncMock(),
+            cancel_overrides=AsyncMock(return_value=True),
+            is_override=True,
         )
-        entity = SimpleNamespace(
-            _room=room, _room_id=1,
-            _data=SimpleNamespace(passive_mode_enabled=True, external_room_control=controller),
+        self.hub = SimpleNamespace(get_hub_data=AsyncMock())
+        self.coordinator = SimpleNamespace(
+            passive_mode_enabled=True, external_room_control=self.controller,
+            wiserhub=self.hub, hub_update_lock=Lock(),
+        )
+        confirmation = load_functions("coordinator.py", {"async_cancel_passive_overrides"}, {
+            "HomeAssistantError": RuntimeError,
+            "WiserHubConnectionError": OSError,
+            "WiserHubAuthenticationError": OSError,
+            "WiserHubRESTError": OSError,
+        })
+        self.coordinator.async_cancel_passive_overrides = (
+            lambda room: confirmation.async_cancel_passive_overrides(self.coordinator, room)
+        )
+        self.entity = SimpleNamespace(
+            _room=self.room, _room_id=1, _data=self.coordinator,
             async_force_update=AsyncMock(),
         )
-        await namespace["async_set_preset_mode"](entity, "Advance Schedule")
-        controller.async_advance_passive_schedule.assert_awaited_once_with(room)
-        room.set_preset.assert_not_awaited()
-        await namespace["async_set_preset_mode"](entity, "Cancel Overrides")
-        room.set_preset.assert_awaited_once_with("Cancel Overrides")
-        controller.async_cancel_passive_lower_override.assert_awaited_once_with(1)
-        controller.async_cancel_upper_override.assert_awaited_once_with(1)
+        self.set_preset = namespace["async_set_preset_mode"]
+
+    async def test_advance_and_cancel_route_while_passive_is_disabled(self):
+        await self.set_preset(self.entity, "Advance Schedule")
+        self.controller.async_advance_passive_schedule.assert_awaited_once_with(self.room)
+        await self.set_preset(self.entity, "Cancel Overrides")
+        self.room.set_preset.assert_not_awaited()
+        self.room.cancel_overrides.assert_awaited_once()
+        self.hub.get_hub_data.assert_not_awaited()
+        self.controller.async_cancel_passive_lower_override.assert_awaited_once_with(1)
+        self.controller.async_cancel_upper_override.assert_awaited_once_with(1)
+
+    async def test_unconfirmed_cancel_requires_a_fresh_read_without_an_override(self):
+        for rooms, confirmed in (
+            ([{"id": 1, "OverrideType": "Manual"}], False),
+            ([{"id": 1}], False),
+            ([{"id": 2, "OverrideType": "None"}], False),
+            (None, False),
+            ([{"id": 1, "OverrideType": "None"}], True),
+        ):
+            with self.subTest(rooms=rooms):
+                self.setUp()
+                self.room.cancel_overrides.return_value = False
+
+                async def read_hub_data():
+                    self.assertTrue(self.coordinator.hub_update_lock.locked())
+                    self.entity.async_force_update.assert_not_awaited()
+                    self.controller.async_cancel_upper_override.assert_not_awaited()
+                    return {"Domain": {"Room": rooms}}
+
+                self.hub.get_hub_data.side_effect = read_hub_data
+                if confirmed:
+                    async def refresh():
+                        self.controller.async_cancel_passive_lower_override.assert_awaited_once_with(1)
+                        self.controller.async_cancel_upper_override.assert_awaited_once_with(1)
+
+                    self.entity.async_force_update.side_effect = refresh
+                    await self.set_preset(self.entity, "Cancel Overrides")
+                    self.entity.async_force_update.assert_awaited_once()
+                else:
+                    with self.assertRaisesRegex(RuntimeError, "Could not confirm"):
+                        await self.set_preset(self.entity, "Cancel Overrides")
+                    self.controller.async_cancel_passive_lower_override.assert_not_awaited()
+                    self.controller.async_cancel_upper_override.assert_not_awaited()
+                    self.entity.async_force_update.assert_not_awaited()
+                self.hub.get_hub_data.assert_awaited_once()
 
 
 class FakeStore:
@@ -351,6 +406,7 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
         )
         coordinator = SimpleNamespace(
             wiserhub=wiserhub,
+            hub_update_lock=Lock(),
             passive_mode_enabled=True,
             passive_room_strategies={},
             passive_temperature_increment=0.5,
@@ -1717,6 +1773,14 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(self.controller.uses_temperature_limiter(1))
             self.assertEqual(self.controller.upper_temperature(1), 25.0)
 
+    async def test_limiter_upper_edit_takes_precedence_over_advanced_slot(self):
+        self._configure_advance_controls()
+        await self.controller.async_advance_passive_schedule(self.room)
+        await self.controller.async_set_upper_temperature(1, 27.0)
+
+        self.assertEqual(self.controller.upper_temperature(1), 27.0)
+        self.assertEqual(self.controller.passive_upper_temperature(self.room), 27.0)
+
     async def test_advance_switches_to_modulating_with_next_upper_bound(self):
         self._configure_advance_controls("temperature_limiter", "modulating")
         with patch.object(FakeDateTimeUtil, "now", return_value=datetime(2026, 10, 19, 12)):
@@ -1762,6 +1826,63 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
             await self.controller.async_update()
             self.assertTrue(self.room.passive_mode_enabled)
 
+    async def test_poll_cannot_reapply_pending_passive_mode_during_cancel(self):
+        self._configure_advance_controls(
+            "modulating", "modulating", current_enabled=False
+        )
+        room = self.room
+        controller = self.controller
+        coordinator = controller.coordinator
+        # Keep the advanced mode change pending, as after a failed first write.
+        room.set_passive_mode.side_effect = None
+        await controller.async_advance_passive_schedule(room)
+        self.assertFalse(room.passive_mode_enabled)
+        room.set_passive_mode.reset_mock()
+
+        def enable_passive(enabled):
+            room.passive_mode_enabled = enabled
+            room.is_override = enabled
+
+        def cancel_hub_override():
+            room.is_override = False
+            return False  # The hub accepted the cancel but sent an empty response.
+
+        room.set_passive_mode.side_effect = enable_passive
+        room.cancel_overrides.side_effect = cancel_hub_override
+        poll_started = Event()
+        continue_poll = Event()
+        poll_resumed = Event()
+
+        async def finish_poll_reads(**_kwargs):
+            poll_started.set()
+            await continue_poll.wait()
+            poll_resumed.set()
+
+        controller._async_release_unassigned_climates = finish_poll_reads
+
+        async def readback():
+            continue_poll.set()
+            await poll_resumed.wait()
+            return {"Domain": {"Room": [{
+                "id": room.id, "OverrideType": "Manual" if room.is_override else "None",
+            }]}}
+
+        coordinator.wiserhub.get_hub_data = readback
+        cancel = load_functions("coordinator.py", {"async_cancel_passive_overrides"}, {
+            "HomeAssistantError": RuntimeError,
+        }).async_cancel_passive_overrides
+        poll = create_task(controller.async_update())
+        try:
+            await poll_started.wait()
+            await cancel(coordinator, room)
+        finally:
+            continue_poll.set()
+            await poll
+
+        room.set_passive_mode.assert_not_awaited()
+        self.assertFalse(room.is_override)
+        self.assertFalse(controller.has_passive_override(room.id))
+
     async def test_advanced_controls_do_not_follow_schedule_reassignment(self):
         self._configure_advance_controls()
         await self.controller.async_advance_passive_schedule(self.room)
@@ -1781,6 +1902,45 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
             await self.controller.async_advance_passive_schedule(self.room)
             self.assertTrue(self.controller.uses_temperature_limiter(1))
             self.assertEqual(self.controller.upper_temperature(1), 25.0)
+
+    async def test_advance_does_not_skip_to_later_passive_metadata(self):
+        self._configure_advance_controls()
+        schedule = self.room.schedule
+        schedule.next.datetime = datetime(2026, 10, 19, 12)
+        schedule.next.setting = 19.0
+        schedule.ws_schedule_data["ScheduleData"][0]["slots"].insert(
+            1, {"Time": "12:00", "Setpoint": 19.0}
+        )
+
+        await self.controller.async_advance_passive_schedule(self.room)
+
+        self.assertEqual(self.room.current_target_temperature, 19.0)
+        self.assertFalse(self.controller.uses_temperature_limiter(1))
+
+    async def test_advance_does_not_borrow_a_later_paired_bound(self):
+        for strategy, store, key in (
+            ("temperature_limiter", "_upper_schedules", "passive_upper_override"),
+            ("modulating", "_lower_schedules", "passive_lower_override"),
+        ):
+            with self.subTest(strategy=strategy):
+                self.setUp()
+                self._configure_advance_controls(strategy, strategy)
+                controller = self.controller
+                controller._passive_control_schedules.clear()
+                controller.coordinator.passive_room_strategies["1"] = strategy
+                schedule = self.room.schedule
+                schedule.next.datetime = datetime(2026, 10, 19, 12)
+                schedule.next.setting = 19.0
+                schedule.ws_schedule_data["ScheduleData"][0]["slots"].insert(
+                    1, {"Time": "12:00", "Setpoint": 19.0}
+                )
+                getattr(controller, store)["7"] = {"Monday": {"18:00": 25.0}}
+                controller._settings(1)[key] = 22.0
+
+                await controller.async_advance_passive_schedule(self.room)
+
+                self.assertEqual(self.room.current_target_temperature, 19.0)
+                self.assertIsNone(controller._settings(1)[key])
 
     def test_validated_passive_controls_select_the_hub_setpoint(self):
         schedule = {
@@ -2496,6 +2656,29 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
                 self.room.set_passive_mode.assert_not_awaited()
                 self.room.cancel_overrides.assert_not_awaited()
                 self.assertFalse(self.controller.has_passive_override(1))
+
+    async def test_expired_limiter_overrides_are_ignored_before_update_cleanup(self):
+        self._configure_advance_controls("temperature_limiter", "temperature_limiter")
+        controls = self.controller._passive_control_schedules["7"]["Monday"]
+        controls["18:00"].update(lower=23.0, upper=27.0)
+        self.room.set_target_temperature.return_value = True
+        await self.controller.async_set_passive_lower_temperature(1, 16.0)
+        await self.controller.async_set_upper_temperature(1, 20.0)
+        self.room.is_override = True
+        self.room.current_target_temperature = 16.0
+        self.assertEqual(self.controller.passive_lower_temperature(self.room), 16.0)
+        self.assertEqual(self.controller.passive_upper_temperature(self.room), 20.0)
+
+        # The API sees the new slot before async_update clears stored overrides.
+        # The snapshot can still show the previous slot's manual target.
+        self.room.schedule.current_setting = 23.0
+        self.room.schedule.next.datetime = datetime(2026, 10, 20, 6)
+        self.assertEqual(self.controller.passive_lower_temperature(self.room), 23.0)
+        self.assertEqual(self.controller.passive_upper_temperature(self.room), 27.0)
+        self.assertEqual(self.controller.upper_temperature(1), 27.0)
+
+        await self.controller.async_update()
+        self.assertFalse(self.controller.has_passive_override(1))
 
     def test_passive_bounds_stay_paired_when_the_range_drops(self):
         self._configure_advance_controls("temperature_limiter", "temperature_limiter")

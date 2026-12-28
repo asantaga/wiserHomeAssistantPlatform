@@ -84,8 +84,8 @@ async def async_prepare_tariff_timezones(data):
     data._tariff_timezone_names = names
 
 
-def _timestamp(value, timezone):
-    """Normalize hub-local or offset-aware interval boundaries to UTC."""
+def parse_hub_timestamp(value, timezone, *, to_utc=False):
+    """Parse a hub timestamp, rejecting nonexistent local wall times."""
     if not isinstance(value, str):
         return None
     try:
@@ -95,7 +95,7 @@ def _timestamp(value, timezone):
             # Do not silently turn a nonexistent DST wall time into another time.
             if parsed.astimezone(UTC).astimezone(timezone).replace(tzinfo=None) != parsed.replace(tzinfo=None):
                 return None
-        return parsed.astimezone(UTC)
+        return parsed.astimezone(UTC) if to_utc else parsed
     except (ValueError, OverflowError):
         return None
 
@@ -104,8 +104,8 @@ def _intervals(collection, timezone):
     """Serialize valid intervals without mutating the API's data structures."""
     output = []
     for interval in getattr(collection, "all", collection) or ():
-        start = _timestamp(getattr(interval, "begin", None), timezone)
-        end = _timestamp(getattr(interval, "end", None), timezone)
+        start = parse_hub_timestamp(getattr(interval, "begin", None), timezone, to_utc=True)
+        end = parse_hub_timestamp(getattr(interval, "end", None), timezone, to_utc=True)
         price = _price(getattr(interval, "price", None))
         if start is None or end is None or end <= start or price is None:
             continue

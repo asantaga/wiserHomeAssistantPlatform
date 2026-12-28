@@ -533,18 +533,14 @@ class WiserRoom(WiserEntityMixin, CoordinatorEntity, ClimateEntity, WiserSchedul
                 await self._data.external_room_control.async_advance_passive_schedule(
                     self._room
                 )
-            else:
-                await self._room.set_preset(api_preset_mode)
-            if (
+            elif (
                 self._data.passive_mode_enabled
                 and api_preset_mode == WiserPresetOptionsEnum.cancel_overrides.value
+                and api_preset_mode in self._room.available_presets
             ):
-                await self._data.external_room_control.async_cancel_passive_lower_override(
-                    self._room_id
-                )
-                await self._data.external_room_control.async_cancel_upper_override(
-                    self._room_id
-                )
+                await self._data.async_cancel_passive_overrides(self._room)
+            else:
+                await self._room.set_preset(api_preset_mode)
         except ValueError as ex:
             _LOGGER.error(ex)
 

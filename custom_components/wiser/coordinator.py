@@ -22,7 +22,8 @@ from homeassistant.const import (
     CONF_PORT,
     CONF_SCAN_INTERVAL,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -120,6 +121,7 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
         self.hub_version = 0
         self.last_update_time = datetime.now()
         self.last_update_status = ""
+        self.hub_update_lock = asyncio.Lock()
         self.minimum_temp = TEMP_MINIMUM
         self.maximum_temp = TEMP_MAXIMUM
 
@@ -238,11 +240,50 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
             str(room_id), DEFAULT_PASSIVE_CONTROL_STRATEGY
         )
 
+    @callback
+    def async_publish_hub_update(self) -> None:
+        """Refresh subscribed panels after the coordinator sets availability."""
+        async_dispatcher_send(
+            self.hass, "wiser_update_received", self.wiserhub.system.name
+        )
+
+    async def async_cancel_passive_overrides(self, room) -> None:
+        """Confirm cancellation without running heating control during readback."""
+        # Both API heating control and the integration's scheduled Passive
+        # writes share this lock so neither can reapply the override mid-cancel.
+        async with self.hub_update_lock:
+            if not await room.cancel_overrides():
+                message = "Could not confirm that Wiser cancelled the room override."
+                try:
+                    snapshot = await self.wiserhub.get_hub_data()
+                except (
+                    WiserHubConnectionError,
+                    WiserHubAuthenticationError,
+                    WiserHubRESTError,
+                ) as err:
+                    raise HomeAssistantError(message) from err
+                domain = snapshot.get("Domain") if isinstance(snapshot, dict) else None
+                rooms = domain.get("Room") if isinstance(domain, dict) else None
+                if not isinstance(rooms, list):
+                    rooms = []
+                reported = next(
+                    (
+                        entry for entry in rooms
+                        if isinstance(entry, dict) and entry.get("id") == room.id
+                    ),
+                    None,
+                )
+                if reported is None or reported.get("OverrideType") != "None":
+                    raise HomeAssistantError(message)
+            await self.external_room_control.async_cancel_passive_lower_override(room.id)
+            await self.external_room_control.async_cancel_upper_override(room.id)
+
     async def async_update_data(self) -> WiserData:
         """Update data from hub."""
         try:
             self.last_update_status = "Failed"
-            await self.wiserhub.read_hub_data()
+            async with self.hub_update_lock:
+                await self.wiserhub.read_hub_data()
             await async_prepare_tariff_timezones(self)
             self.hub_version = self.wiserhub.system.hardware_generation
             self.last_update_time = datetime.now()
@@ -257,10 +298,6 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
             except Exception as ex:  # pylint: disable=broad-except  # noqa: BLE001
                 _LOGGER.error("External Room Control update failed: %s", ex)
 
-            # Send event to websockets to notify hub update
-            async_dispatcher_send(
-                self.hass, "wiser_update_received", self.wiserhub.system.name
-            )
         except (
             WiserHubConnectionError,
             WiserHubAuthenticationError,

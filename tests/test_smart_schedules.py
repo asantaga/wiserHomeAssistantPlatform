@@ -4,16 +4,19 @@ import ast
 import asyncio
 from datetime import datetime, timezone
 from functools import wraps
-import importlib.util
+import importlib
 from pathlib import Path
-from types import SimpleNamespace as NS
+import sys
+from types import ModuleType, SimpleNamespace as NS
 import unittest
-from unittest.mock import Mock, AsyncMock
+from unittest.mock import Mock, AsyncMock, patch
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("smart_schedules", ROOT / "custom_components/wiser/smart_schedules.py")
-smart = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(smart)
+package = ModuleType("_wiser_smart_schedule_test")
+package.__path__ = [str(ROOT / "custom_components/wiser")]
+with patch.dict(sys.modules, {package.__name__: package}):
+    smart = importlib.import_module(f"{package.__name__}.smart_schedules")
 
 
 def hub(smart_data):
@@ -31,6 +34,7 @@ class SmartScheduleTests(unittest.TestCase):
             for payload in ({"Overview": [overview]}, [{"Overview": None}, {"Overview": [overview]}]):
                 wiserhub = hub(payload)
                 data = smart.smart_schedule_panel_data(wiserhub,
+                    zone=ZoneInfo("Europe/Paris"),
                     now=datetime(2026, 12, 13, 0, 0, tzinfo=timezone.utc))
                 plan = data["schedules"][0]
                 self.assertEqual(plan["current_state"], "consumptionForceOff")
@@ -68,13 +72,31 @@ class SmartScheduleTests(unittest.TestCase):
         self.assertEqual(smart.smart_overviews(wiserhub)[0]["extra"], [])
         self.assertIsNone(smart.overview_schedule_attributes(wiserhub, NS())["overview_schedule"])
 
-    def test_expired_offset_and_invalid_hub_timezone(self):
+    def test_expired_offset_uses_absolute_time(self):
         wiserhub = hub({"Overview": [{"id": 1, "Rolling24hView": {"expirationDate": "2026-12-12T01:30Z"}}]})
-        wiserhub.system.timezone_identifier = "Unknown"
-        data = smart.smart_schedule_panel_data(wiserhub, time_zone="Europe/London",
+        data = smart.smart_schedule_panel_data(wiserhub, zone=ZoneInfo("Europe/London"),
                     now=datetime(2026, 12, 13, tzinfo=timezone.utc))
         self.assertEqual(data["time_zone"], "Europe/London")
         self.assertTrue(data["schedules"][0]["expired"])
+
+    def test_expiry_in_dst_gap_is_unknown_but_explicit_offsets_are_valid(self):
+        zone = ZoneInfo("Europe/London")
+        now = datetime(2027, 3, 28, 1, 0, tzinfo=timezone.utc)
+        for value, expected, expired in (
+            ("2027-03-28T01:30:00", None, None),
+            ("2027-03-28T01:30:00+00:00", "2027-03-28T01:30:00+00:00", False),
+            ("2027-03-28T02:30:00", "2027-03-28T02:30:00+01:00", False),
+        ):
+            with self.subTest(value=value):
+                wiserhub = hub({"Overview": [{"id": 1, "Rolling24hView": {
+                    "expirationDate": value,
+                }}]})
+                plan = smart.smart_schedule_panel_data(
+                    wiserhub, zone=zone, now=now,
+                )["schedules"][0]
+                self.assertEqual(plan["expiration_date"], value)
+                self.assertEqual(plan["expires_at"], expected)
+                self.assertIs(plan["expired"], expired)
 
 
 class SmartWebsocketTests(unittest.TestCase):
@@ -116,8 +138,12 @@ class SmartWebsocketTests(unittest.TestCase):
         wiserhub.devices.evse = NS(all=[NS(id=-21, equipment_id=21)])
         registry = NS(async_get_entity_id=lambda _domain, _platform, unique: "switch." + unique)
         now = datetime(2026, 12, 27, 19, 30, tzinfo=timezone.utc)
-        namespace = dict(ActiveConnection=object, DOMAIN="wiser",
-            get_api_for_hub=lambda _: NS(wiserhub=wiserhub),
+        paris = ZoneInfo("Europe/Paris")
+        namespace = dict(ActiveConnection=object, DOMAIN="wiser", UTC=timezone.utc,
+            get_api_for_hub=lambda _: NS(
+                wiserhub=wiserhub, last_update_success=True,
+                _tariff_timezones=(paris, paris),
+            ),
             smart_schedule_panel_data=lambda *args, **kwargs: smart.smart_schedule_panel_data(
                 *args, **kwargs, now=now
             ),
@@ -127,7 +153,7 @@ class SmartWebsocketTests(unittest.TestCase):
         list_plans = self.load("websocket_get_smart_schedules", namespace)
         get_plan = self.load("websocket_get_schedule_by_id", namespace)
         connection = Mock()
-        hass = NS(config=NS(time_zone="Europe/Paris"), states=NS(get=lambda _: object()))
+        hass = NS(states=NS(get=lambda _: object()))
         asyncio.run(list_plans(hass, connection, {"id": 42}))
         result = connection.send_result.call_args.args[1]
         plan = result["schedules"][0]
@@ -138,6 +164,30 @@ class SmartWebsocketTests(unittest.TestCase):
                          ["switch.outlet_42", "switch.ev_charger_-21", None])
         asyncio.run(get_plan(hass, connection, {"id": 43, "schedule_type": "Smart", "schedule_id": 1}))
         connection.send_result.assert_called_with(43, plan)
+
+    def test_smart_reads_reject_cached_plans_when_the_hub_is_unavailable(self):
+        coordinator = NS(
+            wiserhub=hub({"Overview": [{"id": 7}]}), last_update_success=False
+        )
+        namespace = dict(
+            ActiveConnection=object,
+            get_api_for_hub=lambda _: coordinator,
+            send_wiser_error=Mock(),
+        )
+        self.load("_smart_schedule_data", namespace)
+        for handler_name, msg in (
+            ("websocket_get_smart_schedules", {"id": 42}),
+            ("websocket_get_schedule_by_id", {
+                "id": 42, "schedule_type": "Smart", "schedule_id": 7,
+            }),
+        ):
+            with self.subTest(handler=handler_name):
+                connection = Mock()
+                handler = self.load(handler_name, namespace)
+                asyncio.run(handler(None, connection, msg))
+                connection.send_result.assert_not_called()
+                self.assertEqual(namespace["send_wiser_error"].call_args.args[:3],
+                                 (connection, 42, "hub_unavailable"))
 
     def test_panel_missing_hub_returns_structured_error(self):
         namespace = dict(ActiveConnection=object, get_api_for_hub=lambda _: None,
