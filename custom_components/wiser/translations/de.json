@@ -504,6 +504,9 @@
           "is_override": {
             "name": "Übersteuerung aktiv"
           },
+          "schedule_advanced": {
+            "name": "Zeitplan vorgezogen"
+          },
           "is_external_room_control": {
             "name": "Externe Raumsteuerung"
           },

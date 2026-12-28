@@ -21,6 +21,10 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 - Show Smart plan expiry as unknown when the hub reports a local time that does not exist during the spring clock change.
 - Point the Smart schedule testing guide to the API version pinned in the integration manifest.
 
+### Added
+
+- Add a `schedule_advanced` attribute to heating climate entities so automations can distinguish an active schedule advance from a manual temperature override.
+
 ## v4.2.0b7
 
 ### Added

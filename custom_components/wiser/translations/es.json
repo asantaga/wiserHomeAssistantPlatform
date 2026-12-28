@@ -504,6 +504,9 @@
           "is_override": {
             "name": "Anulación activa"
           },
+          "schedule_advanced": {
+            "name": "Horario adelantado"
+          },
           "is_external_room_control": {
             "name": "Control externo de la habitación"
           },

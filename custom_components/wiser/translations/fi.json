@@ -504,6 +504,9 @@
           "is_override": {
             "name": "Ohitus käytössä"
           },
+          "schedule_advanced": {
+            "name": "Ajastusjaksoa aikaistettu"
+          },
           "is_external_room_control": {
             "name": "Ulkoinen huoneohjaus"
           },

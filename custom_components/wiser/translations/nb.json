@@ -504,6 +504,9 @@
           "is_override": {
             "name": "Overstyring aktiv"
           },
+          "schedule_advanced": {
+            "name": "Tidsplan fremskyndet"
+          },
           "is_external_room_control": {
             "name": "Ekstern romstyring"
           },

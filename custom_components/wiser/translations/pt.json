@@ -504,6 +504,9 @@
           "is_override": {
             "name": "Substituição ativa"
           },
+          "schedule_advanced": {
+            "name": "Horário avançado"
+          },
           "is_external_room_control": {
             "name": "Controlo externo da divisão"
           },
