@@ -1717,6 +1717,14 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
             self.assertTrue(self.controller.uses_temperature_limiter(1))
             self.assertEqual(self.controller.upper_temperature(1), 25.0)
 
+    async def test_limiter_upper_edit_takes_precedence_over_advanced_slot(self):
+        self._configure_advance_controls()
+        await self.controller.async_advance_passive_schedule(self.room)
+        await self.controller.async_set_upper_temperature(1, 27.0)
+
+        self.assertEqual(self.controller.upper_temperature(1), 27.0)
+        self.assertEqual(self.controller.passive_upper_temperature(self.room), 27.0)
+
     async def test_advance_switches_to_modulating_with_next_upper_bound(self):
         self._configure_advance_controls("temperature_limiter", "modulating")
         with patch.object(FakeDateTimeUtil, "now", return_value=datetime(2026, 10, 19, 12)):

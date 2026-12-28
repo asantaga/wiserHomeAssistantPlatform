@@ -14,6 +14,10 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 - Update `aioWiserHeatAPI` to 1.7.18 for Smart plan lookup and support for the hub's `Rolling24hView` spelling.
 
+### Fixed
+
+- Keep the Wiser limiter upper bound in sync with the external valve cutoff when a user edits it after Advance Schedule.
+
 ## v4.2.0b6
 
 ### Fixed

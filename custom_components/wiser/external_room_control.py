@@ -505,16 +505,18 @@ class ExternalRoomControlController:
 
     def passive_upper_temperature(self, room):
         """Return an advanced upper bound or an external limiter's cutoff."""
+        limiter = self.uses_temperature_limiter(room.id)
+        if limiter:
+            override = self._settings(room.id).get("passive_upper_override")
+            if override is not None:
+                return float(override)
         advanced = self._advanced_passive_control(room)
         if advanced is not None and advanced.get("enabled"):
             # A modulating room also needs the advanced slot's upper bound,
             # rather than the hub schedule's still-current upper setpoint.
             return float(advanced["upper"])
-        if not self.uses_temperature_limiter(room.id):
+        if not limiter:
             return None
-        override = self._settings(room.id).get("passive_upper_override")
-        if override is not None:
-            return float(override)
         control = self.scheduled_passive_control(room.id)
         if control is not None and control["enabled"]:
             return float(control["upper"])
