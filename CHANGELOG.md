@@ -4,6 +4,15 @@ All notable changes to the Wiser Home Assistant integration, newest release firs
 
 For releases before v3.3.5, see the [Full Change Log](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki/Full-Change-Log) on our wiki.
 
+## v4.2.0b8
+
+### Fixed
+
+- Keep the Wiser limiter upper bound in sync with the external valve cutoff when a user edits it after Advance Schedule.
+- Match Passive Mode settings to the exact slot when advancing a schedule, including sunrise and sunset slots.
+- Report hub unavailability in the Smart schedules panel after a failed refresh.
+- Reuse time zones resolved off the Home Assistant event loop when reading Smart schedules.
+
 ## v4.2.0b7
 
 ### Added
@@ -13,12 +22,6 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 ### Changed
 
 - Update `aioWiserHeatAPI` to 1.7.18 for Smart plan lookup and support for the hub's `Rolling24hView` spelling.
-
-### Fixed
-
-- Keep the Wiser limiter upper bound in sync with the external valve cutoff when a user edits it after Advance Schedule.
-- Match Passive Mode settings to the exact slot when advancing a schedule, including sunrise and sunset slots.
-- Report hub unavailability in the Smart schedules panel after a failed refresh.
 
 ## v4.2.0b6
 

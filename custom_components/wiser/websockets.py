@@ -1,5 +1,6 @@
 from asyncio import Lock
 from copy import deepcopy
+from datetime import UTC
 from functools import wraps
 import logging
 from time import monotonic
@@ -95,9 +96,10 @@ def _smart_schedule_data(hass, coordinator):
         entity_id = registry.async_get_entity_id("switch", DOMAIN, unique_id)
         return entity_id if entity_id and hass.states.get(entity_id) is not None else None
 
-    return smart_schedule_panel_data(
-        wiserhub, resolve_entity, time_zone=hass.config.time_zone
-    )
+    # The coordinator resolves the hub and display zones in its executor
+    # before publishing data. Smart schedules use the same hub-first fallback.
+    _, hub_zone = getattr(coordinator, "_tariff_timezones", (UTC, UTC))
+    return smart_schedule_panel_data(wiserhub, resolve_entity, zone=hub_zone)
 
 
 POWER_NOTIFICATION_TYPES = {

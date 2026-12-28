@@ -9,6 +9,7 @@ from pathlib import Path
 from types import SimpleNamespace as NS
 import unittest
 from unittest.mock import Mock, AsyncMock
+from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
 spec = importlib.util.spec_from_file_location("smart_schedules", ROOT / "custom_components/wiser/smart_schedules.py")
@@ -31,6 +32,7 @@ class SmartScheduleTests(unittest.TestCase):
             for payload in ({"Overview": [overview]}, [{"Overview": None}, {"Overview": [overview]}]):
                 wiserhub = hub(payload)
                 data = smart.smart_schedule_panel_data(wiserhub,
+                    zone=ZoneInfo("Europe/Paris"),
                     now=datetime(2026, 12, 13, 0, 0, tzinfo=timezone.utc))
                 plan = data["schedules"][0]
                 self.assertEqual(plan["current_state"], "consumptionForceOff")
@@ -68,10 +70,9 @@ class SmartScheduleTests(unittest.TestCase):
         self.assertEqual(smart.smart_overviews(wiserhub)[0]["extra"], [])
         self.assertIsNone(smart.overview_schedule_attributes(wiserhub, NS())["overview_schedule"])
 
-    def test_expired_offset_and_invalid_hub_timezone(self):
+    def test_expired_offset_uses_absolute_time(self):
         wiserhub = hub({"Overview": [{"id": 1, "Rolling24hView": {"expirationDate": "2026-12-12T01:30Z"}}]})
-        wiserhub.system.timezone_identifier = "Unknown"
-        data = smart.smart_schedule_panel_data(wiserhub, time_zone="Europe/London",
+        data = smart.smart_schedule_panel_data(wiserhub, zone=ZoneInfo("Europe/London"),
                     now=datetime(2026, 12, 13, tzinfo=timezone.utc))
         self.assertEqual(data["time_zone"], "Europe/London")
         self.assertTrue(data["schedules"][0]["expired"])
@@ -116,8 +117,12 @@ class SmartWebsocketTests(unittest.TestCase):
         wiserhub.devices.evse = NS(all=[NS(id=-21, equipment_id=21)])
         registry = NS(async_get_entity_id=lambda _domain, _platform, unique: "switch." + unique)
         now = datetime(2026, 12, 27, 19, 30, tzinfo=timezone.utc)
-        namespace = dict(ActiveConnection=object, DOMAIN="wiser",
-            get_api_for_hub=lambda _: NS(wiserhub=wiserhub, last_update_success=True),
+        paris = ZoneInfo("Europe/Paris")
+        namespace = dict(ActiveConnection=object, DOMAIN="wiser", UTC=timezone.utc,
+            get_api_for_hub=lambda _: NS(
+                wiserhub=wiserhub, last_update_success=True,
+                _tariff_timezones=(paris, paris),
+            ),
             smart_schedule_panel_data=lambda *args, **kwargs: smart.smart_schedule_panel_data(
                 *args, **kwargs, now=now
             ),
@@ -127,7 +132,7 @@ class SmartWebsocketTests(unittest.TestCase):
         list_plans = self.load("websocket_get_smart_schedules", namespace)
         get_plan = self.load("websocket_get_schedule_by_id", namespace)
         connection = Mock()
-        hass = NS(config=NS(time_zone="Europe/Paris"), states=NS(get=lambda _: object()))
+        hass = NS(states=NS(get=lambda _: object()))
         asyncio.run(list_plans(hass, connection, {"id": 42}))
         result = connection.send_result.call_args.args[1]
         plan = result["schedules"][0]
