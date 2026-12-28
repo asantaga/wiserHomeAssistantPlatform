@@ -22,7 +22,7 @@ from homeassistant.const import (
     CONF_PORT,
     CONF_SCAN_INTERVAL,
 )
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
@@ -238,6 +238,13 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
             str(room_id), DEFAULT_PASSIVE_CONTROL_STRATEGY
         )
 
+    @callback
+    def async_publish_hub_update(self) -> None:
+        """Refresh subscribed panels after the coordinator sets availability."""
+        async_dispatcher_send(
+            self.hass, "wiser_update_received", self.wiserhub.system.name
+        )
+
     async def async_update_data(self) -> WiserData:
         """Update data from hub."""
         try:
@@ -257,10 +264,6 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
             except Exception as ex:  # pylint: disable=broad-except  # noqa: BLE001
                 _LOGGER.error("External Room Control update failed: %s", ex)
 
-            # Send event to websockets to notify hub update
-            async_dispatcher_send(
-                self.hass, "wiser_update_received", self.wiserhub.system.name
-            )
         except (
             WiserHubConnectionError,
             WiserHubAuthenticationError,

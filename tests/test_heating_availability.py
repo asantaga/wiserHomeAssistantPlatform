@@ -25,7 +25,9 @@ class HeatingRefreshAvailabilityTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.dispatch = Mock()
         self.prepare_tariff_timezones = AsyncMock()
-        self.update = load_functions("coordinator.py", {"async_update_data"}, {
+        functions = load_functions("coordinator.py", {
+            "async_update_data", "async_publish_hub_update",
+        }, {
             "asyncio": asyncio,
             "datetime": datetime,
             "_LOGGER": logging.getLogger(__name__),
@@ -37,7 +39,9 @@ class HeatingRefreshAvailabilityTest(unittest.IsolatedAsyncioTestCase):
             "CONF_NAME": "name",
             "async_dispatcher_send": self.dispatch,
             "async_prepare_tariff_timezones": self.prepare_tariff_timezones,
-        }).async_update_data
+        })
+        self.update = functions.async_update_data
+        self.publish = functions.async_publish_hub_update
         self.coordinator = SimpleNamespace(
             wiserhub=SimpleNamespace(
                 read_hub_data=AsyncMock(),
@@ -61,7 +65,7 @@ class HeatingRefreshAvailabilityTest(unittest.IsolatedAsyncioTestCase):
         self.coordinator.wiserhub.read_hub_data.side_effect = None
         self.assertTrue(await self.update(self.coordinator))
         self.assertEqual(self.coordinator.last_update_status, "Success")
-        self.dispatch.assert_called_once()
+        self.dispatch.assert_not_called()
         self.prepare_tariff_timezones.assert_awaited_once_with(self.coordinator)
 
     async def test_tariff_timezones_are_ready_before_hub_update_is_published(self):
@@ -79,7 +83,18 @@ class HeatingRefreshAvailabilityTest(unittest.IsolatedAsyncioTestCase):
         self.prepare_tariff_timezones.side_effect = prepare
         self.dispatch.side_effect = publish
         self.assertTrue(await self.update(self.coordinator))
+        self.publish(self.coordinator)
         self.dispatch.assert_called_once()
+
+    def test_publish_hub_update_notifies_panels_on_disconnect_and_recovery(self):
+        for available in (False, True):
+            with self.subTest(available=available):
+                self.coordinator.last_update_success = available
+                self.dispatch.reset_mock()
+                self.publish(self.coordinator)
+                self.dispatch.assert_called_once_with(
+                    self.coordinator.hass, "wiser_update_received", "hub"
+                )
 
     async def test_cancellation_propagates(self):
         for target in (

@@ -12,6 +12,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 - Match Passive Mode settings to the exact slot when advancing a schedule, including sunrise and sunset slots.
 - Keep Advance Schedule from applying a later slot's lower or upper temperature limit when the next slot has no saved limit.
 - Report hub unavailability in the Smart schedules panel after a failed refresh.
+- Refresh an open Smart Schedules view when the hub goes offline or reconnects.
 - Reuse time zones resolved off the Home Assistant event loop when reading Smart schedules.
 - Point the Smart schedule testing guide to the API version pinned in the integration manifest.
 

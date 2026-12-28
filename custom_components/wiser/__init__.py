@@ -603,6 +603,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry):
 
     # Setup websocket services for frontend cards
     await async_register_websockets(hass, coordinator)
+    config_entry.async_on_unload(
+        coordinator.async_add_listener(coordinator.async_publish_hub_update)
+    )
 
     # Register custom cards
     moodule_register = JSModuleRegistration(hass)
