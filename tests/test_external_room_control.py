@@ -2544,6 +2544,29 @@ class ExternalRoomControlControllerTest(unittest.IsolatedAsyncioTestCase):
                 self.room.cancel_overrides.assert_not_awaited()
                 self.assertFalse(self.controller.has_passive_override(1))
 
+    async def test_expired_limiter_overrides_are_ignored_before_update_cleanup(self):
+        self._configure_advance_controls("temperature_limiter", "temperature_limiter")
+        controls = self.controller._passive_control_schedules["7"]["Monday"]
+        controls["18:00"].update(lower=23.0, upper=27.0)
+        self.room.set_target_temperature.return_value = True
+        await self.controller.async_set_passive_lower_temperature(1, 16.0)
+        await self.controller.async_set_upper_temperature(1, 20.0)
+        self.room.is_override = True
+        self.room.current_target_temperature = 16.0
+        self.assertEqual(self.controller.passive_lower_temperature(self.room), 16.0)
+        self.assertEqual(self.controller.passive_upper_temperature(self.room), 20.0)
+
+        # The API sees the new slot before async_update clears stored overrides.
+        # The snapshot can still show the previous slot's manual target.
+        self.room.schedule.current_setting = 23.0
+        self.room.schedule.next.datetime = datetime(2026, 10, 20, 6)
+        self.assertEqual(self.controller.passive_lower_temperature(self.room), 23.0)
+        self.assertEqual(self.controller.passive_upper_temperature(self.room), 27.0)
+        self.assertEqual(self.controller.upper_temperature(1), 27.0)
+
+        await self.controller.async_update()
+        self.assertFalse(self.controller.has_passive_override(1))
+
     def test_passive_bounds_stay_paired_when_the_range_drops(self):
         self._configure_advance_controls("temperature_limiter", "temperature_limiter")
         controls = self.controller._passive_control_schedules["7"]["Monday"]

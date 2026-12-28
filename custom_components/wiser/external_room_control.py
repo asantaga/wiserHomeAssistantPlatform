@@ -402,6 +402,26 @@ class ExternalRoomControlController:
         if marker is not None:
             settings["passive_override_schedule_transition"] = marker
 
+    def _passive_override_expired(self, settings, room, marker) -> bool:
+        """Check expiry against the hub snapshot before applying local limits."""
+        stored_marker = settings.get("passive_override_schedule_transition")
+        return (
+            stored_marker is not None and marker is not None and marker != stored_marker
+        ) or (
+            settings.get("passive_control_override") is not None
+            and self._advanced_passive_control(room) is None
+        )
+
+    def _passive_upper_override(self, room) -> float | None:
+        """Return the upper override only while its schedule slot is active."""
+        settings = self._settings(room.id)
+        override = settings.get("passive_upper_override")
+        if override is None or self._passive_override_expired(
+            settings, room, self._schedule_transition_marker(room)
+        ):
+            return None
+        return float(override)
+
     @staticmethod
     def _clear_unused_schedule_override_marker(settings) -> None:
         """Discard the marker after both local overrides have ended."""
@@ -481,10 +501,10 @@ class ExternalRoomControlController:
 
     def _home_upper_temperature(self, room_id) -> float:
         """Return the configured cutoff without applying Away Mode."""
-        settings = self._settings(room_id)
-        if settings.get("passive_upper_override") is not None:
-            return float(settings["passive_upper_override"])
         room = self._room(room_id)
+        override = self._passive_upper_override(room)
+        if override is not None:
+            return override
         control = self.scheduled_passive_control(room_id)
         if control is not None and control["enabled"]:
             return float(control["upper"])
@@ -507,9 +527,9 @@ class ExternalRoomControlController:
         """Return an advanced upper bound or an external limiter's cutoff."""
         limiter = self.uses_temperature_limiter(room.id)
         if limiter:
-            override = self._settings(room.id).get("passive_upper_override")
+            override = self._passive_upper_override(room)
             if override is not None:
-                return float(override)
+                return override
         advanced = self._advanced_passive_control(room)
         if advanced is not None and advanced.get("enabled"):
             # A modulating room also needs the advanced slot's upper bound,
@@ -1280,7 +1300,10 @@ class ExternalRoomControlController:
         if schedule is None:
             return None
         settings = self._settings(room.id)
-        override = settings.get("passive_lower_override")
+        expired = self._passive_override_expired(
+            settings, room, self._schedule_transition_marker(room)
+        )
+        override = None if expired else settings.get("passive_lower_override")
         lower = override if room.is_override else None
         if lower is None:
             control = self.scheduled_passive_control(room.id, now)
@@ -1294,7 +1317,8 @@ class ExternalRoomControlController:
             elif self.schedule_uses_native_range(schedule):
                 lower = self._scheduled_temperature(room, self._lower_schedules, now)
         if (
-            self.uses_temperature_limiter(room.id)
+            not expired
+            and self.uses_temperature_limiter(room.id)
             and room.is_passive_mode
             and room.mode == "Auto"
             and room.is_override
@@ -1605,23 +1629,19 @@ class ExternalRoomControlController:
             if not has_override:
                 continue
             marker = self._schedule_transition_marker(room)
-            stored_marker = settings.get("passive_override_schedule_transition")
-            if stored_marker is None:
-                if marker is not None:
-                    settings["passive_override_schedule_transition"] = marker
-                    storage_changed = True
-            elif (
-                marker is not None and marker != stored_marker
-            ) or (
-                settings.get("passive_control_override") is not None
-                and self._advanced_passive_control(room) is None
-            ):
+            if self._passive_override_expired(settings, room, marker):
                 settings["passive_lower_override"] = None
                 settings.pop("passive_control_override", None)
                 settings.pop("passive_lower_override_target", None)
                 self._pending_passive_lower_rooms.pop(str(room.id), None)
                 settings["passive_upper_override"] = None
                 settings["passive_override_schedule_transition"] = None
+                storage_changed = True
+            elif (
+                marker is not None
+                and settings.get("passive_override_schedule_transition") is None
+            ):
+                settings["passive_override_schedule_transition"] = marker
                 storage_changed = True
         if storage_changed or self._passive_lower_changed:
             await self._async_save()
