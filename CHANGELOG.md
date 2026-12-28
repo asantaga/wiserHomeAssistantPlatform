@@ -12,6 +12,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 - Match Passive Mode settings to the exact slot when advancing a schedule, including sunrise and sunset slots.
 - Report hub unavailability in the Smart schedules panel after a failed refresh.
 - Reuse time zones resolved off the Home Assistant event loop when reading Smart schedules.
+- Point the Smart schedule testing guide to the API version pinned in the integration manifest.
 
 ## v4.2.0b7
 
@@ -21,7 +22,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ### Changed
 
-- Update `aioWiserHeatAPI` to 1.7.18 for Smart plan lookup and support for the hub's `Rolling24hView` spelling.
+- Update `aioWiserHeatAPI` to 1.8.0, which includes Smart plan lookup and support for the hub's `Rolling24hView` spelling.
 
 ## v4.2.0b6
 
