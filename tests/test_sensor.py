@@ -2230,6 +2230,52 @@ class WiserHubDiagnosticSensorTest(unittest.TestCase):
             self.data.hub_version = generation
             self.assertEqual(self.module._hub_diagnostic_sensors(self.data), [])
 
+    def test_registry_toggle_matches_uuid_unique_ids(self) -> None:
+        """Enable/disable existing diagnostics identified by UUID unique ID."""
+        module = self.module
+        def unique_id(_data, device_type, entity_type, device_id):
+            return f"uuid-{device_type}-{entity_type}-{device_id}"
+
+        diagnostic_id = unique_id(
+            self.data, "sensor", "hub_diagnostic_uptime", 0
+        )
+        other_id = unique_id(self.data, "sensor", "hub_wifi_channel", 0)
+        for enabled, disabled_by, expected in (
+            (True, "integration", None),
+            (False, None, "integration"),
+            # A user-disabled entity stays disabled when the option turns on.
+            (True, "user", "user"),
+        ):
+            entries = [
+                SimpleNamespace(
+                    domain="sensor", unique_id=diagnostic_id,
+                    entity_id="sensor.diagnostic", disabled_by=disabled_by,
+                ),
+                SimpleNamespace(
+                    domain="sensor", unique_id=other_id,
+                    entity_id="sensor.other", disabled_by=disabled_by,
+                ),
+            ]
+            registry = Mock()
+            with (
+                patch.object(module, "get_unique_id", unique_id),
+                patch.object(module.er, "async_get", return_value=registry),
+                patch.object(
+                    module.er,
+                    "async_entries_for_config_entry",
+                    return_value=entries,
+                ),
+            ):
+                module._sync_diagnostic_entity_registry(
+                    Mock(), SimpleNamespace(entry_id="entry"), self.data, enabled
+                )
+            if expected == disabled_by:
+                registry.async_update_entity.assert_not_called()
+            else:
+                registry.async_update_entity.assert_called_once_with(
+                    "sensor.diagnostic", disabled_by=expected
+                )
+
     def test_independent_check_counters(self) -> None:
         """A failed check must never reduce the successful count."""
         for stem in ("InternalPing", "ExternalPing", "DnsResolutionTest"):

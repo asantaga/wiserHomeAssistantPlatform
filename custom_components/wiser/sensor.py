@@ -240,7 +240,9 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     diagnostic_sensors_enabled = config_entry.options.get(
         CONF_DIAGNOSTIC_SENSORS, False
     )
-    _sync_diagnostic_entity_registry(hass, config_entry, diagnostic_sensors_enabled)
+    _sync_diagnostic_entity_registry(
+        hass, config_entry, data, diagnostic_sensors_enabled
+    )
     wiser_sensors.extend(
         _hub_diagnostic_sensors(data, diagnostic_sensors_enabled)
     )
@@ -1217,11 +1219,15 @@ _HUB_DIAGNOSTICS = {
 }
 
 
-def _sync_diagnostic_entity_registry(hass, config_entry, enabled):
+def _sync_diagnostic_entity_registry(hass, config_entry, data, enabled):
     """Bulk enable/disable hub diagnostic entities to match the option."""
+    diagnostic_unique_ids = {
+        get_unique_id(data, "sensor", f"hub_diagnostic_{key}", 0)
+        for key in _HUB_DIAGNOSTICS
+    }
     registry = er.async_get(hass)
     for entry in er.async_entries_for_config_entry(registry, config_entry.entry_id):
-        if entry.domain != "sensor" or "hub_diagnostic_" not in entry.unique_id:
+        if entry.domain != "sensor" or entry.unique_id not in diagnostic_unique_ids:
             continue
         if enabled and entry.disabled_by == er.RegistryEntryDisabler.INTEGRATION:
             registry.async_update_entity(entry.entity_id, disabled_by=None)
