@@ -3,6 +3,8 @@
 from copy import deepcopy
 from datetime import datetime, timezone
 
+from .tariffs import parse_hub_timestamp
+
 
 def overview_schedule_id(device):
     """Return the equipment link, tolerating older API attribute spellings."""
@@ -78,14 +80,8 @@ def smart_schedule_panel_data(wiserhub, resolve_entity=None, *, zone=timezone.ut
             })
         commands = view.get("commands")
         expiration = view.get("expirationDate")
-        try:
-            end = datetime.fromisoformat(expiration)
-            if end.tzinfo is None:
-                end = end.replace(tzinfo=zone)
-            expired = end <= now
-        except (TypeError, ValueError):
-            end = None
-            expired = None
+        end = parse_hub_timestamp(expiration, zone)
+        expired = end <= now if end is not None else None
         plans.append({
             "id": overview["id"],
             "read_only": True,

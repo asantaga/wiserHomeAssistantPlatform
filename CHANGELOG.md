@@ -16,6 +16,7 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 - Report hub unavailability in the Smart schedules panel after a failed refresh.
 - Refresh an open Smart Schedules view when the hub goes offline or reconnects.
 - Reuse time zones resolved off the Home Assistant event loop when reading Smart schedules.
+- Show Smart plan expiry as unknown when the hub reports a local time that does not exist during the spring clock change.
 - Point the Smart schedule testing guide to the API version pinned in the integration manifest.
 
 ## v4.2.0b7

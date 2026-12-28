@@ -4,17 +4,19 @@ import ast
 import asyncio
 from datetime import datetime, timezone
 from functools import wraps
-import importlib.util
+import importlib
 from pathlib import Path
-from types import SimpleNamespace as NS
+import sys
+from types import ModuleType, SimpleNamespace as NS
 import unittest
-from unittest.mock import Mock, AsyncMock
+from unittest.mock import Mock, AsyncMock, patch
 from zoneinfo import ZoneInfo
 
 ROOT = Path(__file__).resolve().parents[1]
-spec = importlib.util.spec_from_file_location("smart_schedules", ROOT / "custom_components/wiser/smart_schedules.py")
-smart = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(smart)
+package = ModuleType("_wiser_smart_schedule_test")
+package.__path__ = [str(ROOT / "custom_components/wiser")]
+with patch.dict(sys.modules, {package.__name__: package}):
+    smart = importlib.import_module(f"{package.__name__}.smart_schedules")
 
 
 def hub(smart_data):
@@ -76,6 +78,25 @@ class SmartScheduleTests(unittest.TestCase):
                     now=datetime(2026, 12, 13, tzinfo=timezone.utc))
         self.assertEqual(data["time_zone"], "Europe/London")
         self.assertTrue(data["schedules"][0]["expired"])
+
+    def test_expiry_in_dst_gap_is_unknown_but_explicit_offsets_are_valid(self):
+        zone = ZoneInfo("Europe/London")
+        now = datetime(2027, 3, 28, 1, 0, tzinfo=timezone.utc)
+        for value, expected, expired in (
+            ("2027-03-28T01:30:00", None, None),
+            ("2027-03-28T01:30:00+00:00", "2027-03-28T01:30:00+00:00", False),
+            ("2027-03-28T02:30:00", "2027-03-28T02:30:00+01:00", False),
+        ):
+            with self.subTest(value=value):
+                wiserhub = hub({"Overview": [{"id": 1, "Rolling24hView": {
+                    "expirationDate": value,
+                }}]})
+                plan = smart.smart_schedule_panel_data(
+                    wiserhub, zone=zone, now=now,
+                )["schedules"][0]
+                self.assertEqual(plan["expiration_date"], value)
+                self.assertEqual(plan["expires_at"], expected)
+                self.assertIs(plan["expired"], expired)
 
 
 class SmartWebsocketTests(unittest.TestCase):
