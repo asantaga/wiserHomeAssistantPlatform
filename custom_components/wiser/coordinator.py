@@ -28,6 +28,8 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
 from .connection import https_api_options
+from .demo_data import DEMO_ENTRY_FLAG
+from .demo_hub import DEMO_LISTEN_HOST, DemoHub
 from .const import (
     CONF_AUTOMATIONS_HW_AUTO_MODE,
     CONF_AUTOMATIONS_HW_BOOST_MODE,
@@ -100,7 +102,9 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
 
     config_entry: ConfigEntry
 
-    def __init__(self, hass: HomeAssistant, config_entry: ConfigEntry) -> None:
+    def __init__(
+        self, hass: HomeAssistant, config_entry: ConfigEntry, *, demo: DemoHub | None = None
+    ) -> None:
         """Initialize data update coordinator."""
         self.scan_interval = config_entry.options.get(
             CONF_SCAN_INTERVAL, DEFAULT_SCAN_INTERVAL
@@ -194,14 +198,26 @@ class WiserUpdateCoordinator(DataUpdateCoordinator):
             CONF_AUTOMATIONS_HW_CLIMATE, {}
         ).get(CONF_AUTOMATIONS_HW_CLIMATE_EXPERIMENTAL, False)
 
-        self.wiserhub = WiserAPI(
-            host=config_entry.data[CONF_HOST],
-            port=config_entry.data.get(CONF_PORT, 80),
-            secret=str(config_entry.data[CONF_PASSWORD]).strip(),
-            extra_config_file=hass.config.config_dir + CUSTOM_DATA_STORE,
-            enable_automations=self.passive_mode_enabled,
-            **https_api_options(config_entry.data),
-        )
+        self.is_demo = config_entry.data.get(DEMO_ENTRY_FLAG) is True
+        if self.is_demo:
+            if demo is None or demo.port is None:
+                raise ValueError("Demo entry requires a running loopback simulator")
+            self.wiserhub = WiserAPI(
+                host=DEMO_LISTEN_HOST,
+                port=demo.port,
+                secret=demo.secret,
+                extra_config_file=demo.extra_config_file,
+                enable_automations=self.passive_mode_enabled,
+            )
+        else:
+            self.wiserhub = WiserAPI(
+                host=config_entry.data[CONF_HOST],
+                port=config_entry.data.get(CONF_PORT, 80),
+                secret=str(config_entry.data[CONF_PASSWORD]).strip(),
+                extra_config_file=hass.config.config_dir + CUSTOM_DATA_STORE,
+                enable_automations=self.passive_mode_enabled,
+                **https_api_options(config_entry.data),
+            )
 
         # Initialise api parameters
         self.wiserhub.api_parameters.opentherm_ever_connected = config_entry.data.get(

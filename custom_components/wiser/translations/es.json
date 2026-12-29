@@ -17,6 +17,13 @@
           "https_fingerprint": "Si el certificado del hub es autofirmado, introduce su huella SHA-256 de confianza. Con HTTPS verificado activado, si dejas el campo vacío se usa el almacén de confianza del sistema."
         }
       },
+      "developer_setup": {
+        "title": "Configuración del Heat Hub Wiser",
+        "menu_options": {
+          "manual_hub": "Connect a Wiser hub",
+          "demo_hub": "Advanced developer setup"
+        }
+      },
       "zeroconf_confirm": {
         "title": "Configuración del Heat Hub Wiser ({name})",
         "description": "Introduzca la clave secreta obtenida del hub.",
@@ -31,12 +38,36 @@
           "require_https": "Inicia la conexión con HTTPS y verifica el certificado del hub.",
           "https_fingerprint": "Si el certificado del hub es autofirmado, introduce su huella SHA-256 de confianza. Con HTTPS verificado activado, si dejas el campo vacío se usa el almacén de confianza del sistema."
         }
+      },
+      "manual_hub": {
+        "title": "Configuración del Heat Hub Wiser",
+        "description": "Introduzca la dirección IP y la clave secreta obtenida del hub.",
+        "data": {
+          "host": "Dirección IP o nombre de host",
+          "port": "Número de puerto",
+          "password": "Clave secreta",
+          "require_https": "Requerir HTTPS verificado",
+          "https_fingerprint": "Huella digital SHA-256 del certificado"
+        },
+        "data_description": {
+          "require_https": "Inicia la conexión con HTTPS y verifica el certificado del hub.",
+          "https_fingerprint": "Si el certificado del hub es autofirmado, introduce su huella SHA-256 de confianza. Con HTTPS verificado activado, si dejas el campo vacío se usa el almacén de confianza del sistema."
+        }
+      },
+      "demo_hub": {
+        "title": "Create a Wiser demo hub",
+        "description": "Developer testing only. The demo creates simulated devices and accepts commands locally.",
+        "data": {
+          "demo_profile": "Hardware profile",
+          "confirm_demo": "Enable the simulated hub"
+        }
       }
     },
     "abort": {
       "already_in_progress": "La configuración del Heat Hub Wiser ya está en curso.",
       "already_configured": "Este dispositivo ya está configurado.",
-      "not_wiser_hub": "El dispositivo descubierto no es un Heat Hub Wiser."
+      "not_wiser_hub": "El dispositivo descubierto no es un Heat Hub Wiser.",
+      "demo_unavailable": "Demo setup is available only when enabled in local configuration."
     },
     "error": {
       "invalid_hot_water_presets": "Uno o más preajustes de agua caliente no son válidos.",
@@ -45,7 +76,9 @@
       "timeout_error_discovery": "Se agotó el tiempo de espera al conectarse al hub Wiser. Compruebe que el hub siga en línea y vuelva a intentarlo.",
       "unknown": "Se produjo un error desconocido al conectarse al hub Wiser. Consulte los registros.",
       "invalid_https_fingerprint": "Introduce 64 dígitos hexadecimales, con o sin dos puntos como separadores.",
-      "verified_https_failed": "No se pudo conectar con HTTPS verificado. Comprueba la dirección, el puerto y el certificado o la huella del hub."
+      "verified_https_failed": "No se pudo conectar con HTTPS verificado. Comprueba la dirección, el puerto y el certificado o la huella del hub.",
+      "confirm_demo": "Confirm that you want to create the simulated hub.",
+      "invalid_demo_profile": "Select a supported demo profile."
     }
   },
   "options": {
@@ -61,7 +94,9 @@
           "equipment_sensors": "Sensores de equipo",
           "ui_options": "Opciones de la interfaz de usuario",
           "tariffs": "Tarifas",
-          "connection_security": "Seguridad de la conexión"
+          "connection_security": "Seguridad de la conexión",
+          "demo_profile": "Change demo hardware profile",
+          "demo_remove": "Remove demo hub"
         }
       },
       "external_room_control": {
@@ -331,12 +366,29 @@
           "require_https": "Inicia la conexión con HTTPS y verifica el certificado del hub.",
           "https_fingerprint": "Si el certificado del hub es autofirmado, introduce su huella SHA-256 de confianza. Con HTTPS verificado activado, si dejas el campo vacío se usa el almacén de confianza del sistema."
         }
+      },
+      "demo_profile": {
+        "title": "Demo hardware profile",
+        "description": "Changing profiles reloads the demo and resets simulated device states and hub schedules.",
+        "data": {
+          "demo_profile": "Hardware profile"
+        }
+      },
+      "demo_remove": {
+        "title": "Remove the Wiser demo hub",
+        "description": "Removes the simulated hub, stops the simulator and clears the demo devices and entities.",
+        "data": {
+          "confirm": "Remove the demo hub"
+        }
       }
     },
     "abort": {
       "opentherm_not_available": "Los datos de OpenTherm no están disponibles para este concentrador Wiser.",
       "equipment_not_available": "Los datos del equipo no están disponibles para este concentrador Wiser.",
-      "no_external_temperature_rooms": "No se encontraron habitaciones compatibles. La realimentación del sensor de temperatura solo está disponible en habitaciones controladas por una válvula termostática Wiser que aún no tengan un termostato Wiser o un sensor de temperatura y humedad."
+      "no_external_temperature_rooms": "No se encontraron habitaciones compatibles. La realimentación del sensor de temperatura solo está disponible en habitaciones controladas por una válvula termostática Wiser que aún no tengan un termostato Wiser o un sensor de temperatura y humedad.",
+      "demo_unavailable": "This action applies only to the Wiser demo hub.",
+      "demo_removed": "Removed the Wiser demo hub.",
+      "demo_removed_restart": "Removed the Wiser demo hub. Restart Home Assistant to finish unloading it."
     },
     "error": {
       "invalid_hot_water_presets": "Uno o más preajustes de agua caliente no son válidos.",
@@ -349,7 +401,8 @@
       "invalid_tariff_currency": "Introduce un código de moneda de tres letras, por ejemplo EUR o GBP.",
       "auth_failure": "No se pudo autenticar con el hub Wiser. Compruebe la clave secreta y vuelva a intentarlo.",
       "invalid_https_fingerprint": "Introduce 64 dígitos hexadecimales, con o sin dos puntos como separadores.",
-      "verified_https_failed": "No se pudo conectar con HTTPS verificado. Comprueba la dirección, el puerto y el certificado o la huella del hub."
+      "verified_https_failed": "No se pudo conectar con HTTPS verificado. Comprueba la dirección, el puerto y el certificado o la huella del hub.",
+      "invalid_demo_profile": "Select a supported demo profile."
     }
   },
   "services": {

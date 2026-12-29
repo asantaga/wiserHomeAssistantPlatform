@@ -6,7 +6,7 @@ import asyncio
 import logging
 
 from .const import DATA, DOMAIN
-from .entity import WiserEntityMixin
+from .entity import WiserEntityMixin, add_wiser_entities
 from .helpers import (
     get_device_name,
     get_hub_device_info,
@@ -83,7 +83,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     sync_shutter_comfort_entities(
         hass, config_entry, data, wiser_numbers, "number"
     )
-    async_add_entities(wiser_numbers)
+    add_wiser_entities(data, "number", async_add_entities, wiser_numbers)
 
 
 class WiserAwayModeTempNumber(WiserEntityMixin, CoordinatorEntity, NumberEntity):

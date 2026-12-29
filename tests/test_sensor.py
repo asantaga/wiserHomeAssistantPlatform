@@ -157,7 +157,8 @@ def _load_sensor_module() -> ModuleType:
     class WiserEntityMixin:
         pass
 
-    _module("wiser.entity", WiserEntityMixin=WiserEntityMixin)
+    _module("wiser.entity", WiserEntityMixin=WiserEntityMixin,
+            add_wiser_entities=lambda _data, _domain, add, entities, *args: add(entities, *args))
     _module(
         "wiser.opentherm_detection",
         opentherm_is_detected=lambda *_args: True,

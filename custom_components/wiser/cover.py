@@ -20,7 +20,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DATA, DOMAIN, MANUFACTURER_SCHNEIDER
-from .entity import WiserEntityMixin
+from .entity import WiserEntityMixin, add_wiser_entities
 from .helpers import (
     get_device_name,
     get_hub_via_device_info,
@@ -61,7 +61,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
         for shutter in data.wiserhub.devices.shutters.all:
             if shutter.product_type == "Shutter":
                 wiser_shutters.append(WiserShutter(data, shutter.id))
-        async_add_entities(wiser_shutters, True)
+        add_wiser_entities(data, "cover", async_add_entities, wiser_shutters, True)
 
 
 class WiserShutter(

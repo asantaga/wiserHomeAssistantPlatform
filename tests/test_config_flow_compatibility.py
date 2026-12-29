@@ -208,6 +208,7 @@ class ConnectionSecurityTest(unittest.IsolatedAsyncioTestCase):
             "DOMAIN": "wiser",
             "DATA": "data",
             "CONF_EQUIPMENT_SENSORS": "equipment_sensors",
+            "DEMO_ENTRY_FLAG": "demo_hub",
             "CONF_REQUIRE_HTTPS": "require_https",
             "CONF_HTTPS_FINGERPRINT": "https_fingerprint",
             "CONF_HOST": "host",

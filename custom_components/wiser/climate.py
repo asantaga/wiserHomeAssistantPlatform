@@ -56,7 +56,7 @@ from .const import (
     HWCycleModes,
 )
 from .events import fire_events
-from .entity import WiserEntityMixin
+from .entity import WiserEntityMixin, add_wiser_entities
 from .helpers import (
     active_wiser_rooms,
     get_device_name,
@@ -157,7 +157,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
             for room in active_wiser_rooms(coordinator)
             if room_has_climate(room)
         ]
-        async_add_entities(wiser_rooms, True)
+        add_wiser_entities(coordinator, "climate", async_add_entities, wiser_rooms, True)
 
         # Add climate entity for heating actuator with temp sensor
         wiser_temp_probes = []
@@ -172,7 +172,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
                     [WiserTempProbe(hass, coordinator, heating_actuator.id)]
                 )
         if wiser_temp_probes:
-            async_add_entities(wiser_temp_probes, True)
+            add_wiser_entities(coordinator, "climate", async_add_entities, wiser_temp_probes, True)
 
         # Setup services
         platform = entity_platform.async_get_current_platform()
@@ -198,7 +198,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
     ):
         _LOGGER.debug("Setting up Hot Water climate entity")
         wiser_hotwater = WiserHotWater(hass, coordinator)
-        async_add_entities([wiser_hotwater], True)
+        add_wiser_entities(coordinator, "climate", async_add_entities, [wiser_hotwater], True)
 
 
 class WiserTempProbe(WiserEntityMixin, CoordinatorEntity, ClimateEntity):

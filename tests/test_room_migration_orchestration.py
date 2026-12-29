@@ -27,7 +27,7 @@ def _load_wiser_init() -> ModuleType:
     """Load the integration module with lightweight dependency stubs."""
     _module("homeassistant")
     _module("homeassistant.config_entries", ConfigEntry=object)
-    _module("homeassistant.const", CONF_NAME="name")
+    _module("homeassistant.const", CONF_NAME="name", EVENT_HOMEASSISTANT_STOP="homeassistant_stop")
     _module(
         "homeassistant.core",
         HomeAssistant=object,
@@ -50,7 +50,7 @@ def _load_wiser_init() -> ModuleType:
     _module("homeassistant.helpers.storage", Store=object)
 
     package = _module("wiser_init_test")
-    package.__path__ = []
+    package.__path__ = [str(COMPONENT_PATH)]
     constants = {
         name: name.lower()
         for name in (
@@ -398,7 +398,7 @@ class RoomMigrationOrchestrationTest(unittest.TestCase):
                 and isinstance(node.func, ast.Name)
             }
 
-        setup = functions["async_setup_entry"]
+        setup = functions["_async_setup_hub"]
         positions = {
             call_name: index
             for index, statement in enumerate(setup.body)

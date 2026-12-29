@@ -71,7 +71,8 @@ def _load_number_module() -> ModuleType:
         get_unique_id=lambda *_args: repr(_args),
         hub_error_handler=hub_error_handler,
     )
-    _module("wiser.entity", WiserEntityMixin=type("WiserEntityMixin", (), {}))
+    _module("wiser.entity", WiserEntityMixin=type("WiserEntityMixin", (), {}),
+            add_wiser_entities=lambda _data, _domain, add, entities, *args: add(entities, *args))
 
     wiser_api = _module("aioWiserHeatAPI")
     wiser_api.__path__ = []

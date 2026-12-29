@@ -86,7 +86,8 @@ def _load_light_module() -> ModuleType:
     class WiserEntityMixin:
         pass
 
-    _module("wiser.entity", WiserEntityMixin=WiserEntityMixin)
+    _module("wiser.entity", WiserEntityMixin=WiserEntityMixin,
+            add_wiser_entities=lambda _data, _domain, add, entities, *args: add(entities, *args))
 
     class WiserScheduleEntity:
         pass

@@ -17,6 +17,13 @@
           "https_fingerprint": "Ange hubbens betrodda SHA-256-fingeravtryck för ett självsignerat certifikat. När verifierad HTTPS är aktiverad används systemets lista över betrodda certifikat om fältet lämnas tomt."
         }
       },
+      "developer_setup": {
+        "title": "Konfiguration av Wiser Heat Hub",
+        "menu_options": {
+          "manual_hub": "Connect a Wiser hub",
+          "demo_hub": "Advanced developer setup"
+        }
+      },
       "zeroconf_confirm": {
         "title": "Konfiguration av Wiser Heat Hub ({name})",
         "description": "Ange den hemliga nyckeln som hämtats från hubben.",
@@ -31,12 +38,36 @@
           "require_https": "Anslut med HTTPS och verifiera hubbens certifikat.",
           "https_fingerprint": "Ange hubbens betrodda SHA-256-fingeravtryck för ett självsignerat certifikat. När verifierad HTTPS är aktiverad används systemets lista över betrodda certifikat om fältet lämnas tomt."
         }
+      },
+      "manual_hub": {
+        "title": "Konfiguration av Wiser Heat Hub",
+        "description": "Ange IP-adressen och den hemliga nyckeln som hämtats från hubben.",
+        "data": {
+          "host": "IP-adress eller värdnamn",
+          "port": "Portnummer",
+          "password": "Hemlig nyckel",
+          "require_https": "Kräv verifierad HTTPS",
+          "https_fingerprint": "Certifikatets SHA-256-fingeravtryck"
+        },
+        "data_description": {
+          "require_https": "Anslut med HTTPS och verifiera hubbens certifikat.",
+          "https_fingerprint": "Ange hubbens betrodda SHA-256-fingeravtryck för ett självsignerat certifikat. När verifierad HTTPS är aktiverad används systemets lista över betrodda certifikat om fältet lämnas tomt."
+        }
+      },
+      "demo_hub": {
+        "title": "Create a Wiser demo hub",
+        "description": "Developer testing only. The demo creates simulated devices and accepts commands locally.",
+        "data": {
+          "demo_profile": "Hardware profile",
+          "confirm_demo": "Enable the simulated hub"
+        }
       }
     },
     "abort": {
       "already_in_progress": "Konfiguration av Wiser Heat Hub pågår redan.",
       "already_configured": "Den här enheten är redan konfigurerad.",
-      "not_wiser_hub": "Den identifierade enheten är inte en Wiser Heat Hub."
+      "not_wiser_hub": "Den identifierade enheten är inte en Wiser Heat Hub.",
+      "demo_unavailable": "Demo setup is available only when enabled in local configuration."
     },
     "error": {
       "invalid_hot_water_presets": "En eller flera förinställningar för varmvatten är ogiltiga.",
@@ -45,7 +76,9 @@
       "timeout_error_discovery": "Tidsgränsen överskreds vid anslutning till Wiser-hubben. Kontrollera att hubben fortfarande är online och försök igen.",
       "unknown": "Okänt fel vid anslutning till Wiser-hubben. Kontrollera loggarna.",
       "invalid_https_fingerprint": "Ange 64 hexadecimala tecken, med eller utan kolon som avgränsare.",
-      "verified_https_failed": "Det gick inte att ansluta med verifierad HTTPS. Kontrollera hubbens adress, port och certifikat eller fingeravtryck."
+      "verified_https_failed": "Det gick inte att ansluta med verifierad HTTPS. Kontrollera hubbens adress, port och certifikat eller fingeravtryck.",
+      "confirm_demo": "Confirm that you want to create the simulated hub.",
+      "invalid_demo_profile": "Select a supported demo profile."
     }
   },
   "options": {
@@ -61,7 +94,9 @@
           "equipment_sensors": "Utrustningssensorer",
           "ui_options": "Gränssnittsalternativ",
           "tariffs": "Tariffer",
-          "connection_security": "Anslutningssäkerhet"
+          "connection_security": "Anslutningssäkerhet",
+          "demo_profile": "Change demo hardware profile",
+          "demo_remove": "Remove demo hub"
         }
       },
       "external_room_control": {
@@ -331,12 +366,29 @@
           "require_https": "Anslut med HTTPS och verifiera hubbens certifikat.",
           "https_fingerprint": "Ange hubbens betrodda SHA-256-fingeravtryck för ett självsignerat certifikat. När verifierad HTTPS är aktiverad används systemets lista över betrodda certifikat om fältet lämnas tomt."
         }
+      },
+      "demo_profile": {
+        "title": "Demo hardware profile",
+        "description": "Changing profiles reloads the demo and resets simulated device states and hub schedules.",
+        "data": {
+          "demo_profile": "Hardware profile"
+        }
+      },
+      "demo_remove": {
+        "title": "Remove the Wiser demo hub",
+        "description": "Removes the simulated hub, stops the simulator and clears the demo devices and entities.",
+        "data": {
+          "confirm": "Remove the demo hub"
+        }
       }
     },
     "abort": {
       "opentherm_not_available": "OpenTherm-data är inte tillgängliga för denna Wiser-hubb.",
       "equipment_not_available": "Utrustningsdata är inte tillgängliga för denna Wiser-hubb.",
-      "no_external_temperature_rooms": "Inga kompatibla rum hittades. Återkoppling från temperaturgivare är endast tillgänglig för rum som styrs av en Wiser-radiatortermostat och som inte redan har en Wiser-termostat eller temperatur- och fuktgivare."
+      "no_external_temperature_rooms": "Inga kompatibla rum hittades. Återkoppling från temperaturgivare är endast tillgänglig för rum som styrs av en Wiser-radiatortermostat och som inte redan har en Wiser-termostat eller temperatur- och fuktgivare.",
+      "demo_unavailable": "This action applies only to the Wiser demo hub.",
+      "demo_removed": "Removed the Wiser demo hub.",
+      "demo_removed_restart": "Removed the Wiser demo hub. Restart Home Assistant to finish unloading it."
     },
     "error": {
       "invalid_hot_water_presets": "En eller flera förinställningar för varmvatten är ogiltiga.",
@@ -349,7 +401,8 @@
       "invalid_tariff_currency": "Ange en valutakod med tre bokstäver, till exempel EUR eller GBP.",
       "auth_failure": "Det gick inte att autentisera mot Wiser-hubben. Kontrollera den hemliga nyckeln och försök igen.",
       "invalid_https_fingerprint": "Ange 64 hexadecimala tecken, med eller utan kolon som avgränsare.",
-      "verified_https_failed": "Det gick inte att ansluta med verifierad HTTPS. Kontrollera hubbens adress, port och certifikat eller fingeravtryck."
+      "verified_https_failed": "Det gick inte att ansluta med verifierad HTTPS. Kontrollera hubbens adress, port och certifikat eller fingeravtryck.",
+      "invalid_demo_profile": "Select a supported demo profile."
     }
   },
   "services": {

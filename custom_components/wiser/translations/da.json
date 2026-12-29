@@ -17,6 +17,13 @@
           "https_fingerprint": "For et selvsigneret hubcertifikat skal du indtaste dets betroede SHA-256-fingeraftryk. Hvis verificeret HTTPS er aktiveret, bruges systemets certifikatlager, når feltet er tomt."
         }
       },
+      "developer_setup": {
+        "title": "Opsætning af Wiser Heat Hub",
+        "menu_options": {
+          "manual_hub": "Connect a Wiser hub",
+          "demo_hub": "Advanced developer setup"
+        }
+      },
       "zeroconf_confirm": {
         "title": "Opsætning af Wiser Heat Hub ({name})",
         "description": "Indtast den hemmelige nøgle, der er hentet fra hubben.",
@@ -31,12 +38,36 @@
           "require_https": "Start med HTTPS, og verificér hubbens certifikat.",
           "https_fingerprint": "For et selvsigneret hubcertifikat skal du indtaste dets betroede SHA-256-fingeraftryk. Hvis verificeret HTTPS er aktiveret, bruges systemets certifikatlager, når feltet er tomt."
         }
+      },
+      "manual_hub": {
+        "title": "Opsætning af Wiser Heat Hub",
+        "description": "Indtast IP-adressen og den hemmelige nøgle, der er hentet fra hubben.",
+        "data": {
+          "host": "IP-adresse eller værtsnavn",
+          "port": "Portnummer",
+          "password": "Hemmelig nøgle",
+          "require_https": "Kræv verificeret HTTPS",
+          "https_fingerprint": "SHA-256-certifikatfingeraftryk"
+        },
+        "data_description": {
+          "require_https": "Start med HTTPS, og verificér hubbens certifikat.",
+          "https_fingerprint": "For et selvsigneret hubcertifikat skal du indtaste dets betroede SHA-256-fingeraftryk. Hvis verificeret HTTPS er aktiveret, bruges systemets certifikatlager, når feltet er tomt."
+        }
+      },
+      "demo_hub": {
+        "title": "Create a Wiser demo hub",
+        "description": "Developer testing only. The demo creates simulated devices and accepts commands locally.",
+        "data": {
+          "demo_profile": "Hardware profile",
+          "confirm_demo": "Enable the simulated hub"
+        }
       }
     },
     "abort": {
       "already_in_progress": "Konfigurationen af Wiser Heat Hub er allerede i gang.",
       "already_configured": "Denne enhed er allerede konfigureret.",
-      "not_wiser_hub": "Den fundne enhed er ikke en Wiser Heat Hub."
+      "not_wiser_hub": "Den fundne enhed er ikke en Wiser Heat Hub.",
+      "demo_unavailable": "Demo setup is available only when enabled in local configuration."
     },
     "error": {
       "invalid_hot_water_presets": "En eller flere varmtvandsforudindstillinger er ugyldige.",
@@ -45,7 +76,9 @@
       "timeout_error_discovery": "Forbindelsen til Wiser-hubben fik timeout. Kontrollér, at hubben stadig er online, og prøv igen.",
       "unknown": "Ukendt fejl ved forbindelse til Wiser-hubben. Kontrollér logfilerne.",
       "invalid_https_fingerprint": "Indtast 64 hexadecimale cifre med eller uden kolon som skilletegn.",
-      "verified_https_failed": "Kunne ikke oprette forbindelse med verificeret HTTPS. Kontrollér hubbens adresse, port og certifikat eller fingeraftryk."
+      "verified_https_failed": "Kunne ikke oprette forbindelse med verificeret HTTPS. Kontrollér hubbens adresse, port og certifikat eller fingeraftryk.",
+      "confirm_demo": "Confirm that you want to create the simulated hub.",
+      "invalid_demo_profile": "Select a supported demo profile."
     }
   },
   "options": {
@@ -61,7 +94,9 @@
           "equipment_sensors": "Udstyrssensorer",
           "ui_options": "Brugerfladeindstillinger",
           "tariffs": "Tariffer",
-          "connection_security": "Forbindelsessikkerhed"
+          "connection_security": "Forbindelsessikkerhed",
+          "demo_profile": "Change demo hardware profile",
+          "demo_remove": "Remove demo hub"
         }
       },
       "external_room_control": {
@@ -331,12 +366,29 @@
           "require_https": "Start med HTTPS, og verificér hubbens certifikat.",
           "https_fingerprint": "For et selvsigneret hubcertifikat skal du indtaste dets betroede SHA-256-fingeraftryk. Hvis verificeret HTTPS er aktiveret, bruges systemets certifikatlager, når feltet er tomt."
         }
+      },
+      "demo_profile": {
+        "title": "Demo hardware profile",
+        "description": "Changing profiles reloads the demo and resets simulated device states and hub schedules.",
+        "data": {
+          "demo_profile": "Hardware profile"
+        }
+      },
+      "demo_remove": {
+        "title": "Remove the Wiser demo hub",
+        "description": "Removes the simulated hub, stops the simulator and clears the demo devices and entities.",
+        "data": {
+          "confirm": "Remove the demo hub"
+        }
       }
     },
     "abort": {
       "opentherm_not_available": "OpenTherm-data er ikke tilgængelige for denne Wiser-hub.",
       "equipment_not_available": "Udstyrsdata er ikke tilgængelige for denne Wiser-hub.",
-      "no_external_temperature_rooms": "Ingen kompatible rum fundet. Tilbagemelding fra en temperatursensor er kun tilgængelig for rum styret af en Wiser-radiatortermostat, som ikke allerede har en Wiser-termostat eller temperatur-/fugtighedssensor."
+      "no_external_temperature_rooms": "Ingen kompatible rum fundet. Tilbagemelding fra en temperatursensor er kun tilgængelig for rum styret af en Wiser-radiatortermostat, som ikke allerede har en Wiser-termostat eller temperatur-/fugtighedssensor.",
+      "demo_unavailable": "This action applies only to the Wiser demo hub.",
+      "demo_removed": "Removed the Wiser demo hub.",
+      "demo_removed_restart": "Removed the Wiser demo hub. Restart Home Assistant to finish unloading it."
     },
     "error": {
       "invalid_hot_water_presets": "En eller flere varmtvandsforudindstillinger er ugyldige.",
@@ -349,7 +401,8 @@
       "invalid_tariff_currency": "Angiv en valutakode på tre bogstaver, f.eks. EUR eller GBP.",
       "auth_failure": "Godkendelse med Wiser-hubben mislykkedes. Kontrollér den hemmelige nøgle, og prøv igen.",
       "invalid_https_fingerprint": "Indtast 64 hexadecimale cifre med eller uden kolon som skilletegn.",
-      "verified_https_failed": "Kunne ikke oprette forbindelse med verificeret HTTPS. Kontrollér hubbens adresse, port og certifikat eller fingeraftryk."
+      "verified_https_failed": "Kunne ikke oprette forbindelse med verificeret HTTPS. Kontrollér hubbens adresse, port og certifikat eller fingeraftryk.",
+      "invalid_demo_profile": "Select a supported demo profile."
     }
   },
   "services": {

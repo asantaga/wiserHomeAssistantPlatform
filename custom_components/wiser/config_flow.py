@@ -6,6 +6,7 @@ https://github.com/asantaga/wiserHomeAssistantPlatform
 """
 
 import logging
+from pathlib import Path
 from typing import Any
 
 from aioWiserHeatAPI.exceptions import (
@@ -46,8 +47,18 @@ from homeassistant.helpers.selector import (
     selector,
 )
 from homeassistant.helpers.service_info.zeroconf import ZeroconfServiceInfo
+from homeassistant.helpers.translation import async_get_translations
 
 from .connection import https_api_options, hub_supports_https
+from .demo_data import (
+    DEMO_DEFAULT_PROFILE,
+    DEMO_ENABLE_FILE,
+    DEMO_ENTRY_FLAG,
+    DEMO_HOSTNAME,
+    DEMO_NAME,
+    DEMO_PROFILE_OPTION,
+    DEMO_PROFILES,
+)
 from .const import (
     CONF_ADDITIONAL_SENSORS,
     CONF_AUTOMATIONS_HW_AUTO_MODE,
@@ -343,6 +354,32 @@ def get_unique_id(wiser_id: str):
     return str(f"{DOMAIN}-{wiser_id}")
 
 
+async def _async_demo_menu_labels(hass, category, step_id, defaults):
+    """Return localized menu labels, falling back to the supplied English text."""
+    translations = await async_get_translations(
+        hass, hass.config.language, category, integrations={DOMAIN}
+    )
+    prefix = f"component.{DOMAIN}.{category}.step.{step_id}.menu_options."
+    return {
+        step: translations.get(f"{prefix}{step}") or label
+        for step, label in defaults.items()
+    }
+
+
+def _demo_profile_schema(current=DEMO_DEFAULT_PROFILE, *, confirm_creation=False):
+    fields = {
+        vol.Required(DEMO_PROFILE_OPTION, default=current): SelectSelector(
+            SelectSelectorConfig(
+                options=[{"value": key, "label": label} for key, label in DEMO_PROFILES.items()],
+                mode=SelectSelectorMode.DROPDOWN,
+            )
+        ),
+    }
+    if confirm_creation:
+        fields[vol.Required("confirm_demo", default=False)] = BooleanSelector()
+    return vol.Schema(fields)
+
+
 def _configured_hub_entry(
     hass: HomeAssistant,
     discovered_name: str,
@@ -426,10 +463,10 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         return WiserOptionsFlowHandler()
 
     async def async_step_user(self, user_input=None):
-        """Handle a Wiser Heat Hub config flow start.
-
-        Manage device specific parameters.
-        """
+        """Offer advanced demo setup only on installations opted in locally."""
+        manual = getattr(self, "_manual_hub_selected", False)
+        if user_input is None and not manual and await self._demo_available():
+            return await self.async_step_developer_setup()
         errors = {}
         if user_input is not None:
             try:
@@ -444,20 +481,14 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                     if user_input.get(CONF_REQUIRE_HTTPS)
                     else "timeout_error"
                 )
-            except (
-                WiserHubRESTError,
-                RuntimeError,
-            ) as ex:
+            except (WiserHubRESTError, RuntimeError) as ex:
                 errors["base"] = "unknown"
                 _LOGGER.debug(ex)
 
             if not errors:
                 await self.async_set_unique_id(validated["unique_id"])
                 self._abort_if_unique_id_configured()
-
-                # Add hub name to config
                 user_input[CONF_NAME] = validated["title"]
-
                 return self.async_create_entry(
                     title=validated["title"],
                     data=user_input,
@@ -467,10 +498,66 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
                 )
 
         return self.async_show_form(
-            step_id="user",
+            step_id="manual_hub" if manual else "user",
             data_schema=DATA_SCHEMA.extend(_https_schema(user_input or {})),
             errors=errors,
         )
+
+    async def async_step_developer_setup(self, user_input=None):
+        """Return localized labels with the menu so its choices always show."""
+        menu_options = await _async_demo_menu_labels(
+            self.hass, "config", "developer_setup", {
+                "manual_hub": "Connect a Wiser hub",
+                "demo_hub": "Advanced developer setup",
+            },
+        )
+        return self.async_show_menu(step_id="developer_setup", menu_options=menu_options)
+
+    async def _demo_available(self):
+        # Home Assistant restricts user config flows to admins. Its profile-level
+        # Advanced Mode was retired, so the demo form has its own confirmation.
+        if self.context.get("source") != config_entries.SOURCE_USER:
+            return False
+        marker = Path(self.hass.config.path(DEMO_ENABLE_FILE))
+        return await self.hass.async_add_executor_job(marker.is_file)
+
+    async def async_step_demo_hub(self, user_input=None):
+        """Create the singleton developer demo entry."""
+        if not await self._demo_available():
+            return self.async_abort(reason="demo_unavailable")
+        await self.async_set_unique_id(get_unique_id(DEMO_HOSTNAME))
+        self._abort_if_unique_id_configured()
+        schema = _demo_profile_schema(confirm_creation=True)
+        if user_input is None:
+            return self.async_show_form(step_id="demo_hub", data_schema=schema)
+        if user_input.get("confirm_demo") is not True:
+            return self.async_show_form(
+                step_id="demo_hub", data_schema=schema,
+                errors={"confirm_demo": "confirm_demo"},
+            )
+        profile = user_input.get(DEMO_PROFILE_OPTION)
+        if not isinstance(profile, str) or profile not in DEMO_PROFILES:
+            return self.async_show_form(
+                step_id="demo_hub", data_schema=schema,
+                errors={DEMO_PROFILE_OPTION: "invalid_demo_profile"},
+            )
+        return self.async_create_entry(
+            title=DEMO_NAME,
+            data={CONF_NAME: DEMO_HOSTNAME, DEMO_ENTRY_FLAG: True},
+            options={
+                CONF_LEGACY_NAMING: False,
+                CONF_SHOW_WISER_SIDEBAR: True,
+                CONF_EQUIPMENT_SENSORS: True,
+                CONF_OPENTHERM_HOT_WATER_CONTROL: True,
+                CONF_AUTOMATIONS_PASSIVE: {CONF_AUTOMATIONS_PASSIVE: True},
+                DEMO_PROFILE_OPTION: profile,
+            },
+        )
+
+    async def async_step_manual_hub(self, user_input=None):
+        """Load the usual hub form from the developer setup menu."""
+        self._manual_hub_selected = True
+        return await self.async_step_user(user_input)
 
     async def async_step_zeroconf(
         self, discovery_info: ZeroconfServiceInfo
@@ -651,6 +738,19 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
 
     async def async_step_init(self, user_input=None):
         """Handle options flow."""
+        if getattr(self.config_entry, "data", {}).get(DEMO_ENTRY_FLAG) is True:
+            defaults = {
+                "demo_profile": "Change demo hardware profile",
+                "demo_remove": "Remove demo hub",
+                "automation_params": "Automation settings",
+                "ui_options": "UI options",
+                "tariffs": "Tariffs",
+                "equipment_sensors": "Equipment sensors",
+            }
+            if self._opentherm() is not None:
+                defaults["opentherm"] = "OpenTherm"
+            menu_options = await _async_demo_menu_labels(self.hass, "options", "init", defaults)
+            return self.async_show_menu(step_id="init", menu_options=menu_options)
         menu_options = ["main_params"]
         if self._connection_security_available():
             menu_options.append("connection_security")
@@ -666,6 +766,36 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
         return self.async_show_menu(
             step_id="init",
             menu_options=menu_options,
+        )
+
+    async def async_step_demo_profile(self, user_input=None):
+        """Change the simulation profile without replacing its entry."""
+        if self.config_entry.data.get(DEMO_ENTRY_FLAG) is not True:
+            return self.async_abort(reason="demo_unavailable")
+        current = self.config_entry.options.get(DEMO_PROFILE_OPTION, DEMO_DEFAULT_PROFILE)
+        if user_input is not None:
+            profile = user_input.get(DEMO_PROFILE_OPTION)
+            if isinstance(profile, str) and profile in DEMO_PROFILES:
+                return self.async_create_entry(
+                    data=self.config_entry.options | {DEMO_PROFILE_OPTION: profile}
+                )
+        return self.async_show_form(
+            step_id="demo_profile", data_schema=_demo_profile_schema(current),
+            errors={DEMO_PROFILE_OPTION: "invalid_demo_profile"} if user_input is not None else {},
+        )
+
+    async def async_step_demo_remove(self, user_input=None):
+        """Remove only the demo entry through Home Assistant's normal cleanup."""
+        entry = self.config_entry
+        if entry.data.get(DEMO_ENTRY_FLAG) is not True:
+            return self.async_abort(reason="demo_unavailable")
+        if user_input is not None and user_input.get("confirm"):
+            result = await self.hass.config_entries.async_remove(entry.entry_id)
+            return self.async_abort(
+                reason="demo_removed_restart" if result.get("require_restart") else "demo_removed"
+            )
+        return self.async_show_form(
+            step_id="demo_remove", data_schema=vol.Schema({vol.Required("confirm"): BooleanSelector()}),
         )
 
     async def async_step_connection_security(self, user_input=None):

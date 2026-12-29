@@ -9,7 +9,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from homeassistant.util import dt as dt_util
 
 from .const import DATA, DOMAIN, HOT_WATER, MANUFACTURER
-from .entity import WiserEntityMixin
+from .entity import WiserEntityMixin, add_wiser_entities
 from .helpers import (
     get_device_name,
     get_hub_device_info,
@@ -52,7 +52,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry, async_add_entitie
             ]
         )
 
-    async_add_entities(wiser_buttons, True)
+    add_wiser_entities(data, "button", async_add_entities, wiser_buttons, True)
 
 
 class WiserButton(WiserEntityMixin, CoordinatorEntity, ButtonEntity):
