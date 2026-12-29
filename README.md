@@ -20,9 +20,24 @@ Detailed information about this integration has now been moved to our [Wiki page
 For more information checkout the AMAZING community thread available on
 [https://community.home-assistant.io/t/drayton-wiser-home-assistant-integration/80965](https://community.home-assistant.io/t/drayton-wiser-home-assistant-integration/80965)
 
-## Upcoming beta
+## What's New in 2027.01.0?
 
-`2027.01.0b0` introduces the **Wiser Home** display name and starts calendar versioning. See the [beta changelog](CHANGELOG.md#v2027010b0) for details.
+These changes are included in `2027.01.0b0`, the first beta of the next release after `4.1.2`. This release introduces the **Wiser Home** name and starts calendar versioning.
+
+- **Tariffs and energy monitoring.** See current and daily average electricity prices, today's tariff intervals, and forecast prices where available. Supported three-phase PowerTags expose more per-phase readings, and voltage and current support long-term statistics. [Tariff setup](docs/tariffs.md)
+- **Smart schedules for plugs and EV chargers.** View the charging and plug schedules your Wiser hub generates. The panel shows when the hub is unavailable and refreshes when it reconnects. Charging switches are available on chargers that report both supported control states. [Smart schedules](docs/smart-schedules.md)
+- **Seasonal comfort for shutters.** Supported second-generation and newer hubs offer a hub-wide Seasonal comfort mode and per-shutter controls. The integration also exposes the target lift, reference room, covering type, facade, and current and forecast outdoor temperatures where supported.
+- **Heating and Passive Mode.** Advance Schedule uses the selected slot's Passive Mode limits, including sunrise and sunset slots. Cancel Overrides handles pending updates more reliably, and automations can use the new `schedule_advanced` climate attribute to detect an active schedule advance.
+- **Thermostat controls and translations.** Native Thermostat cards can show room humidity and let you adjust the heating glow. Wiser uses Home Assistant translations across entity states, presets, diagnostics, and panels.
+- **Hub connections.** Configure verified HTTPS per hub. If a configured hub changes IP address, the integration can reconnect when it rediscovers the hub. [Verified HTTPS setup](docs/verified-https.md)
+
+### Upgrading from 4.1.2
+
+- **Home Assistant 2026.7 or newer is required.**
+- **Review automations, templates, and dashboards that use raw Wiser values.** Several states, preset IDs, and attributes now use lowercase keys, some on/off attributes are booleans, and some date and diagnostic attributes changed format. Update references to the migrated Summer comfort and Seasonal comfort shutter switch IDs if you used the old IDs. [State and attribute changes](CHANGELOG.md#v420b0) · [Climate preset changes](CHANGELOG.md#v420b4)
+- **Move schedule files to `<config>/wiser/schedules`** and update automations that specify filenames. Schedule file imports and exports, shared schedule edits, and OpenTherm parameter changes require administrator access when called by a user. [Schedule and permission changes](CHANGELOG.md#v420b4)
+
+See the [changelog](CHANGELOG.md#v2027010b0) for the full list of changes since `4.1.2`.
 
 ## What's New in 4.1.2?
 
