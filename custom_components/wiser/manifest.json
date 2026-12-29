@@ -29,7 +29,7 @@
   "requirements": [
     "aioWiserHeatAPI==1.8.0"
   ],
-  "version": "2027.01.0b0",
+  "version": "2027.01.0",
   "zeroconf": [
     {
       "type": "_http._tcp.local.",

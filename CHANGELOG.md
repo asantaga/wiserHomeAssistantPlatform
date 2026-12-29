@@ -4,7 +4,11 @@ All notable changes to the Wiser Home Assistant integration, newest release firs
 
 For releases before v3.3.5, see the [Full Change Log](https://github.com/asantaga/wiserHomeAssistantPlatform/wiki/Full-Change-Log) on our wiki.
 
-## v2027.01.0b0
+## v2027.01.0
+
+### Changed
+
+- Rename the integration to Wiser Home and start calendar versioning.
 
 ### Fixed
 
