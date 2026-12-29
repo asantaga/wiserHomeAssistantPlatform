@@ -1,15 +1,15 @@
-# Wiser Home Assistant Integration v4.1.2
+# Wiser Home for Home Assistant
 
 [![hacs_badge](https://img.shields.io/badge/HACS-Default-orange.svg?style=for-the-badge)](https://github.com/hacs/integration)
 [![downloads](https://shields.io/github/downloads/asantaga/wiserHomeAssistantPlatform/latest/total?style=for-the-badge)](https://github.com/asantaga/wiserHomeAssistantPlatform)
 [![version](https://shields.io/github/v/release/asantaga/wiserHomeAssistantPlatform?style=for-the-badge)](https://github.com/asantaga/wiserHomeAssistantPlatform)
 [![Latest Release](https://img.shields.io/badge/dynamic/json?style=for-the-badge&color=41BDF5&logo=home-assistant&label=integration%20usage&suffix=%20installs&cacheSeconds=15600&url=https://analytics.home-assistant.io/custom_integrations.json&query=$.wiser.total)](https://analytics.home-assistant.io/custom_integrations.json)
 
-This repository contains a Home Assistant integration for the awesome Drayton Wiser Heating solution. This integration works locally with your wiser hub and does not rely on the cloud.
+Wiser Home connects Drayton Wiser heating systems to Home Assistant through your local Wiser Hub.
 
 It also supports some European versions of the Wiser Hub under the Schneider Electric brand, including support for lights and blinds.
 
-For the latest version of the Wiser Home Assistant Platform please install via HACS. If you want bleeding edge then checkout the dev branch, or look out for beta releases via HACS. Depending on what you choose you may need to use the Manual Code Installation as described in the Wiki.
+Install **Wiser Home** through Home Assistant Marketplace or HACS. To try beta releases, enable prereleases in the repository's store listing. For a manual installation from the `dev` branch, follow the instructions in the wiki.
 
 **This integration requires Home Assistant 2026.7 or newer.**
 
@@ -19,6 +19,10 @@ Detailed information about this integration has now been moved to our [Wiki page
 
 For more information checkout the AMAZING community thread available on
 [https://community.home-assistant.io/t/drayton-wiser-home-assistant-integration/80965](https://community.home-assistant.io/t/drayton-wiser-home-assistant-integration/80965)
+
+## Upcoming beta
+
+`2027.01.0b0` introduces the **Wiser Home** display name and starts calendar versioning. See the [beta changelog](CHANGELOG.md#v2027010b0) for details.
 
 ## What's New in 4.1.2?
 
@@ -74,4 +78,4 @@ We welcome and greatly appreciate all issues, pull requests, and bug fixes. Plea
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) for how to report a bug, set up a development environment, run the tests, and get a pull request merged.
 
-Wiser Home Assistant Integration Team
+Wiser Home Integration Team
