@@ -1,5 +1,5 @@
 {
-  "name": "Drayton Wiser Integration for Home Assistant",
+  "name": "Wiser Home",
   "homeassistant": "2026.7",
   "render_readme": true,
   "zip_release": true,

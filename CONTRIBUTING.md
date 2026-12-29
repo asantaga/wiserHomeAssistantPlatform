@@ -116,18 +116,16 @@ surrounding code, which follows Home Assistant core conventions:
 
 ## Versioning
 
-The version is set in two places, and both must be changed together:
+Set `version` in `custom_components/wiser/manifest.json`. The integration reads
+the same value for the hub sensor's `integration_version` attribute.
 
-- `version` in `custom_components/wiser/manifest.json`, which HACS and Home
-  Assistant read.
-- `VERSION` in `custom_components/wiser/const.py`, which the integration reports
-  itself, for example in the hub sensor's `integration_version` attribute.
+Use `YYYY.MM.X` for stable releases, `YYYY.MM.XbN` for betas, and
+`YYYY.MM.XrcN` for release candidates. Use a two-digit month and start each
+month's release numbering at `0`. Beta numbering starts at `b0` for each
+release. For example, `2027.01.0b0` is the first beta for `2027.01.0`.
 
-The version must stay parseable by HACS and Home Assistant. Use `X.Y.Z` for
-releases, `X.Y.Z-rcN` for release candidates, and `X.Y.ZbN` for beta builds on
-`dev`. Do not invent suffixes such as `Dev` — HACS and Home Assistant reject
-them, and the integration will fail to load with `does not have a valid version
-key`.
+Use the same version with a `v` prefix for the GitHub release tag and changelog
+heading. Mark beta and release-candidate releases as prereleases on GitHub.
 
 ## Building a package
 
