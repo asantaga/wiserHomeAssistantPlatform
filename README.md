@@ -5,9 +5,9 @@
 [![version](https://shields.io/github/v/release/asantaga/wiserHomeAssistantPlatform?style=for-the-badge)](https://github.com/asantaga/wiserHomeAssistantPlatform)
 [![Latest Release](https://img.shields.io/badge/dynamic/json?style=for-the-badge&color=41BDF5&logo=home-assistant&label=integration%20usage&suffix=%20installs&cacheSeconds=15600&url=https://analytics.home-assistant.io/custom_integrations.json&query=$.wiser.total)](https://analytics.home-assistant.io/custom_integrations.json)
 
-Wiser Home connects Drayton Wiser heating systems to Home Assistant through your local Wiser Hub.
+Wiser Home brings devices connected to compatible Drayton and Schneider Electric Wiser hubs into Home Assistant. The integration communicates with your hub over your local network.
 
-It also supports some European versions of the Wiser Hub under the Schneider Electric brand, including support for lights and blinds.
+Depending on your hub and connected devices, you can manage heating and hot water, lights and dimmers, blinds and shutters, smart plugs, and EV charging. Home Assistant can also track energy use from supported devices such as PowerTag meters.
 
 Install **Wiser Home** through Home Assistant Marketplace or HACS. To try beta releases, enable prereleases in the repository's store listing. For a manual installation from the `dev` branch, follow the instructions in the wiki.
 
