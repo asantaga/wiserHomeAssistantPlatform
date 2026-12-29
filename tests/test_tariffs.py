@@ -7,7 +7,7 @@ import importlib.util
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
-from unittest.mock import AsyncMock, Mock, patch
+from unittest.mock import AsyncMock, Mock, call, patch
 
 import voluptuous as vol
 
@@ -33,7 +33,9 @@ def data(energy=None, currency="GBP", timezone="Europe/London"):
         _tariff_timezones=helpers._resolve_timezones(timezone, timezone),
         hass=SimpleNamespace(config=SimpleNamespace(currency=currency, time_zone=timezone)),
         wiserhub=SimpleNamespace(
-            system=SimpleNamespace(name="WiserHeat123456", timezone_identifier=timezone),
+            system=SimpleNamespace(
+                name="WiserHeat123456", timezone_identifier=timezone, hardware_generation=2
+            ),
             rooms=SimpleNamespace(get_by_device_id=lambda _: None),
             tariffs=SimpleNamespace(energy_tariff=energy),
         ),
@@ -78,6 +80,14 @@ class TariffDataTest(unittest.TestCase):
         result = helpers.tariff_schedule_data(data(SimpleNamespace(forecast=values)))
         self.assertEqual(result["forecast"], [])
         self.assertFalse(result["available"])
+
+    def test_gen1_does_not_publish_tariff_readings(self):
+        hub = data(SimpleNamespace(current_price=0, forecast=[interval()]))
+        hub.wiserhub.system.hardware_generation = 1
+        result = helpers.tariff_schedule_data(hub)
+        self.assertFalse(result["available"])
+        self.assertIsNone(result["current_price"])
+        self.assertEqual(result["forecast"], [])
 
     def test_daylight_saving_days_have_their_real_elapsed_duration(self):
         for start, end, hours in (
@@ -342,6 +352,31 @@ class _TariffDiscoveryFixture:
 
 
 class TariffDiscoveryTest(_TariffDiscoveryFixture, unittest.TestCase):
+    def test_gen1_does_not_register_new_tariff_sensors(self):
+        self.hub.wiserhub.system.hardware_generation = 1
+        self.assertEqual(self.setup_sensors(), [])
+        self.registry.async_update_entity.assert_not_called()
+        self.hub.async_add_listener.assert_not_called()
+
+    def test_gen1_disables_existing_sensors_even_with_remembered_support(self):
+        self.hub.wiserhub.system.hardware_generation = 1
+        self.entry.data["known_capabilities"] = [
+            f"tariff.{key}" for key in helpers.TARIFF_SENSOR_KEYS
+        ]
+        self.register("forecast", disabled_by="user")
+        self.register("current_day", owner="other")
+        self.assertEqual(self.setup_sensors(), [])
+        self.registry.async_update_entity.assert_not_called()
+
+        enabled_entries = [
+            self.register(key) for key in helpers.TARIFF_SENSOR_KEYS
+        ]
+        self.assertEqual(self.setup_sensors(), [])
+        self.assertEqual(self.registry.async_update_entity.call_args_list, [
+            call(entry.entity_id, disabled_by="integration") for entry in enabled_entries
+        ])
+        self.registry.async_remove.assert_not_called()
+
     def test_empty_api_placeholders_register_all_metrics_disabled(self):
         for energy in (None, SimpleNamespace(), SimpleNamespace(current_price=None),
                        SimpleNamespace(current_price=False, current_day=[], forecast=[])):

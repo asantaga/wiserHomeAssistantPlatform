@@ -16,6 +16,11 @@ TARIFF_PRICE_KEYS = {
 TARIFF_SENSOR_KEYS = (*TARIFF_PRICE_KEYS, "forecast", "current_day")
 
 
+def tariff_hardware_supported(system):
+    """Rule out Gen 1 and let reported data establish support on other hubs."""
+    return getattr(system, "hardware_generation", None) != 1
+
+
 def normalize_tariff_currency(value):
     """Normalize an optional three-letter currency code without converting prices."""
     if not isinstance(value, str):
@@ -121,8 +126,10 @@ def tariff_schedule_data(data, hass=None):
     hass = hass or getattr(data, "hass", None)
     display_zone, hub_zone = getattr(data, "_tariff_timezones", (UTC, UTC))
     system = data.wiserhub.system
-    tariffs = getattr(data.wiserhub, "tariffs", None)
-    energy = getattr(tariffs, "energy_tariff", None)
+    energy = None
+    if tariff_hardware_supported(system):
+        tariffs = getattr(data.wiserhub, "tariffs", None)
+        energy = getattr(tariffs, "energy_tariff", None)
     currency = tariff_currency(data, hass)
     output = {
         "hub": system.name,

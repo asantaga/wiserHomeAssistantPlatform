@@ -89,11 +89,12 @@ from .opentherm import (
     relative_modulation_level as _relative_modulation_level,
 )
 from .opentherm_detection import opentherm_is_detected
-from .optional_entities import track_optional_entities
+from .optional_entities import sync_optional_entities, track_optional_entities
 from .tariffs import (
     TARIFF_SENSOR_KEYS,
     reported_tariff_sensor_keys,
     tariff_currency,
+    tariff_hardware_supported,
     tariff_price_unit,
     tariff_schedule_data,
 )
@@ -210,8 +211,12 @@ def _external_temperature_delta_sensors(hass, config_entry, data):
 
 
 def _tariff_sensors(hass, config_entry, data):
-    """Register every metric, enabling it only once valid tariff data arrives."""
+    """Discover tariffs on supported hardware and disable old Gen 1 entries."""
     sensors = [WiserTariffSensor(data, key) for key in TARIFF_SENSOR_KEYS]
+    if not tariff_hardware_supported(data.wiserhub.system):
+        sync_optional_entities(hass, config_entry, sensors, "sensor", lambda _: False)
+        return []
+
     track_optional_entities(
         hass, config_entry, data, sensors, "sensor",
         group="tariff",
