@@ -1,6 +1,6 @@
 {
   "domain": "wiser",
-  "name": "Drayton Wiser Integration for Home Assistant",
+  "name": "Wiser Home",
   "after_dependencies": [
     "history_stats"
   ],
@@ -29,7 +29,7 @@
   "requirements": [
     "aioWiserHeatAPI==1.8.0"
   ],
-  "version": "4.2.0b8",
+  "version": "2027.01.0b0",
   "zeroconf": [
     {
       "type": "_http._tcp.local.",
