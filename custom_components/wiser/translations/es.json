@@ -41,9 +41,10 @@
     "error": {
       "invalid_hot_water_presets": "Uno o más preajustes de agua caliente no son válidos.",
       "auth_failure": "No se pudo autenticar con el hub Wiser. Compruebe la clave secreta y vuelva a intentarlo.",
-      "timeout_error": "Se agotó el tiempo de espera al conectarse al hub Wiser. Compruebe la dirección IP y vuelva a intentarlo.",
-      "timeout_error_discovery": "Se agotó el tiempo de espera al conectarse al hub Wiser. Compruebe que el hub siga en línea y vuelva a intentarlo.",
-      "unknown": "Se produjo un error desconocido al conectarse al hub Wiser. Consulte los registros.",
+      "cannot_connect": "No se pudo conectar con el hub Wiser. Comprueba la dirección y el puerto e inténtalo de nuevo.",
+      "cannot_connect_discovery": "No se pudo conectar con el hub Wiser. Comprueba que esté en línea e inténtalo de nuevo.",
+      "unexpected_response": "El hub Wiser devolvió una respuesta inesperada.",
+      "unknown": "Se produjo un error inesperado al comprobar el hub Wiser. Consulta los registros.",
       "invalid_https_fingerprint": "Introduce 64 dígitos hexadecimales, con o sin dos puntos como separadores.",
       "verified_https_failed": "No se pudo conectar con HTTPS verificado. Comprueba la dirección, el puerto y el certificado o la huella del hub."
     }
@@ -348,6 +349,8 @@
       "external_room_control_conflicting_assignment": "Elige dispositivos de climatización externos o un sensor de temperatura externo para cada habitación Wiser, pero no ambos.",
       "invalid_tariff_currency": "Introduce un código de moneda de tres letras, por ejemplo EUR o GBP.",
       "auth_failure": "No se pudo autenticar con el hub Wiser. Compruebe la clave secreta y vuelva a intentarlo.",
+      "unexpected_response": "El hub Wiser devolvió una respuesta inesperada.",
+      "unknown": "Se produjo un error inesperado al comprobar el hub Wiser. Consulta los registros.",
       "invalid_https_fingerprint": "Introduce 64 dígitos hexadecimales, con o sin dos puntos como separadores.",
       "verified_https_failed": "No se pudo conectar con HTTPS verificado. Comprueba la dirección, el puerto y el certificado o la huella del hub."
     }

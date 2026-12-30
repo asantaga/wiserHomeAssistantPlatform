@@ -8,10 +8,12 @@ https://github.com/asantaga/wiserHomeAssistantPlatform
 import logging
 from typing import Any
 
+from aiohttp import ClientConnectionError, ClientPayloadError, InvalidURL
 from aioWiserHeatAPI.exceptions import (
     WiserHubAuthenticationError,
     WiserHubConnectionError,
     WiserHubRESTError,
+    WiserHubResponseError,
 )
 from aioWiserHeatAPI.wiserhub import WiserAPI
 import voluptuous as vol
@@ -335,7 +337,55 @@ async def validate_input(hass: HomeAssistant, data):
 
     await wiserhub.read_hub_data()
     wiser_id = wiserhub.system.name
+    if not isinstance(wiser_id, str) or not wiser_id.strip():
+        raise WiserHubResponseError("Missing or invalid hub name")
     return {"title": wiser_id, "unique_id": get_unique_id(wiser_id)}
+
+
+def _hub_validation_errors(
+    error: Exception, data, *, connection_error: str = "cannot_connect"
+) -> dict[str, str]:
+    """Translate a failed hub validation into form errors."""
+    if isinstance(error, vol.Invalid):
+        return {CONF_HTTPS_FINGERPRINT: "invalid_https_fingerprint"}
+
+    # The API wraps the last exception in WiserHubConnectionError after retries.
+    if (
+        isinstance(error, WiserHubConnectionError)
+        and error.args
+        and isinstance(error.args[0], Exception)
+    ):
+        error = error.args[0]
+
+    if isinstance(error, WiserHubAuthenticationError):
+        return {"base": "auth_failure"}
+    if isinstance(error.__cause__, ClientPayloadError):
+        error = error.__cause__
+    if isinstance(
+        error, (WiserHubConnectionError, ClientConnectionError, InvalidURL, TimeoutError)
+    ):
+        return {
+            "base": "verified_https_failed"
+            if data.get(CONF_REQUIRE_HTTPS)
+            else connection_error
+        }
+    if isinstance(
+        error,
+        (
+            WiserHubRESTError,
+            WiserHubResponseError,
+            ClientPayloadError,
+            AttributeError,
+            LookupError,
+            TypeError,
+            ValueError,
+        ),
+    ):
+        _LOGGER.warning("Unexpected Wiser hub response (%s)", type(error).__name__)
+        return {"base": "unexpected_response"}
+
+    _LOGGER.error("Unexpected error validating the Wiser hub", exc_info=error)
+    return {"base": "unknown"}
 
 
 def get_unique_id(wiser_id: str):
@@ -434,24 +484,9 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             try:
                 validated = await validate_input(self.hass, user_input)
-            except vol.Invalid:
-                errors[CONF_HTTPS_FINGERPRINT] = "invalid_https_fingerprint"
-            except WiserHubAuthenticationError:
-                errors["base"] = "auth_failure"
-            except WiserHubConnectionError:
-                errors["base"] = (
-                    "verified_https_failed"
-                    if user_input.get(CONF_REQUIRE_HTTPS)
-                    else "timeout_error"
-                )
-            except (
-                WiserHubRESTError,
-                RuntimeError,
-            ) as ex:
-                errors["base"] = "unknown"
-                _LOGGER.debug(ex)
-
-            if not errors:
+            except Exception as err:
+                errors = _hub_validation_errors(err, user_input)
+            else:
                 await self.async_set_unique_id(validated["unique_id"])
                 self._abort_if_unique_id_configured()
 
@@ -532,27 +567,11 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             try:
                 validated = await validate_input(self.hass, user_input)
-            except vol.Invalid:
-                errors[CONF_HTTPS_FINGERPRINT] = "invalid_https_fingerprint"
-            except WiserHubAuthenticationError:
-                _LOGGER.warning("Authentication failure connecting to Wiser Hub")
-                errors["base"] = "auth_failure"
-            except WiserHubConnectionError:
-                _LOGGER.warning("Connection timout error connecting to Wiser Hub")
-                errors["base"] = (
-                    "verified_https_failed"
-                    if user_input.get(CONF_REQUIRE_HTTPS)
-                    else "timeout_error_discovery"
+            except Exception as err:
+                errors = _hub_validation_errors(
+                    err, user_input, connection_error="cannot_connect_discovery"
                 )
-            except (
-                WiserHubRESTError,
-                RuntimeError,
-            ) as ex:
-                _LOGGER.error("Unknown error connecting to Wiser Hub")
-                _LOGGER.debug(ex)
-                errors["base"] = "unknown"
-
-            if not errors:
+            else:
                 # Add hub name to config
                 user_input[CONF_NAME] = validated["title"]
                 return self.async_create_entry(
@@ -683,14 +702,9 @@ class WiserOptionsFlowHandler(config_entries.OptionsFlow):
                     await validate_input(self.hass, data)
                 else:
                     _validated_https_options(data)
-            except vol.Invalid:
-                errors[CONF_HTTPS_FINGERPRINT] = "invalid_https_fingerprint"
-            except WiserHubAuthenticationError:
-                errors["base"] = "auth_failure"
-            except (WiserHubConnectionError, WiserHubRESTError, RuntimeError):
-                errors["base"] = "verified_https_failed"
-
-            if not errors:
+            except Exception as err:
+                errors = _hub_validation_errors(err, data)
+            else:
                 self.hass.config_entries.async_update_entry(entry, data=data)
                 return self.async_create_entry(data=dict(entry.options))
 

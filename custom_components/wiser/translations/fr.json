@@ -41,9 +41,10 @@
     "error": {
       "invalid_hot_water_presets": "Un ou plusieurs préréglages d’eau chaude sont invalides.",
       "auth_failure": "Impossible de s’authentifier auprès de la box Wiser. Vérifiez la clé secrète et réessayez.",
-      "timeout_error": "Le délai de connexion à la box Wiser a expiré. Vérifiez l’adresse IP et réessayez.",
-      "timeout_error_discovery": "Le délai de connexion à la box Wiser a expiré. Vérifiez que votre box Wiser est toujours en ligne et réessayez.",
-      "unknown": "Erreur inconnue lors de la connexion à la box Wiser. Veuillez consulter les journaux.",
+      "cannot_connect": "Impossible de se connecter à la passerelle Wiser. Vérifiez son adresse et son port, puis réessayez.",
+      "cannot_connect_discovery": "Impossible de se connecter à la passerelle Wiser. Vérifiez qu’elle est en ligne, puis réessayez.",
+      "unexpected_response": "La passerelle Wiser a renvoyé une réponse inattendue.",
+      "unknown": "Une erreur inattendue est survenue lors de la vérification de la passerelle Wiser. Consultez les journaux.",
       "invalid_https_fingerprint": "Saisissez 64 chiffres hexadécimaux, avec ou sans deux-points comme séparateurs.",
       "verified_https_failed": "Impossible de se connecter en HTTPS vérifié. Vérifiez l’adresse, le port et le certificat ou l’empreinte de la passerelle."
     }
@@ -343,6 +344,8 @@
       "external_room_control_conflicting_assignment": "Choisissez pour chaque pièce Wiser soit des appareils de chauffage et de climatisation externes, soit une sonde de température externe, mais pas les deux.",
       "invalid_tariff_currency": "Saisissez un code de devise à trois lettres, par exemple EUR ou GBP.",
       "auth_failure": "Impossible de s’authentifier auprès de la box Wiser. Vérifiez la clé secrète et réessayez.",
+      "unexpected_response": "La passerelle Wiser a renvoyé une réponse inattendue.",
+      "unknown": "Une erreur inattendue est survenue lors de la vérification de la passerelle Wiser. Consultez les journaux.",
       "invalid_https_fingerprint": "Saisissez 64 chiffres hexadécimaux, avec ou sans deux-points comme séparateurs.",
       "verified_https_failed": "Impossible de se connecter en HTTPS vérifié. Vérifiez l’adresse, le port et le certificat ou l’empreinte de la passerelle."
     },

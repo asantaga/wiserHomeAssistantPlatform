@@ -41,9 +41,10 @@
     "error": {
       "invalid_hot_water_presets": "Eine oder mehrere Warmwasservoreinstellungen sind ungültig.",
       "auth_failure": "Authentifizierung beim Wiser Heat Hub fehlgeschlagen. Überprüfen Sie den geheimen Schlüssel und versuchen Sie es erneut.",
-      "timeout_error": "Zeitüberschreitung bei der Verbindung zum Wiser Heat Hub. Überprüfen Sie die IP-Adresse und versuchen Sie es erneut.",
-      "timeout_error_discovery": "Zeitüberschreitung bei der Verbindung zum Wiser Heat Hub. Überprüfen Sie, ob Ihr Hub noch online ist, und versuchen Sie es erneut.",
-      "unknown": "Unbekannter Fehler beim Verbinden mit dem Wiser Heat Hub. Bitte überprüfen Sie die Protokolle.",
+      "cannot_connect": "Die Verbindung zum Wiser Hub konnte nicht hergestellt werden. Überprüfe die Adresse und den Port und versuche es erneut.",
+      "cannot_connect_discovery": "Die Verbindung zum Wiser Hub konnte nicht hergestellt werden. Prüfe, ob der Hub online ist, und versuche es erneut.",
+      "unexpected_response": "Der Wiser Hub hat eine unerwartete Antwort zurückgegeben.",
+      "unknown": "Beim Überprüfen des Wiser Hubs ist ein unerwarteter Fehler aufgetreten. Sieh im Protokoll nach.",
       "invalid_https_fingerprint": "Gib 64 Hexadezimalzeichen mit oder ohne Doppelpunkte ein.",
       "verified_https_failed": "Verbindung mit verifiziertem HTTPS fehlgeschlagen. Überprüfe Adresse, Port und Zertifikat oder Fingerabdruck des Hubs."
     }
@@ -343,6 +344,8 @@
       "external_room_control_conflicting_assignment": "Wählen Sie für jeden Wiser-Raum entweder externe Klimageräte oder einen externen Temperatursensor, nicht beides.",
       "invalid_tariff_currency": "Geben Sie einen dreistelligen Währungscode ein, zum Beispiel EUR oder GBP.",
       "auth_failure": "Authentifizierung beim Wiser Heat Hub fehlgeschlagen. Überprüfen Sie den geheimen Schlüssel und versuchen Sie es erneut.",
+      "unexpected_response": "Der Wiser Hub hat eine unerwartete Antwort zurückgegeben.",
+      "unknown": "Beim Überprüfen des Wiser Hubs ist ein unerwarteter Fehler aufgetreten. Sieh im Protokoll nach.",
       "invalid_https_fingerprint": "Gib 64 Hexadezimalzeichen mit oder ohne Doppelpunkte ein.",
       "verified_https_failed": "Verbindung mit verifiziertem HTTPS fehlgeschlagen. Überprüfe Adresse, Port und Zertifikat oder Fingerabdruck des Hubs."
     },

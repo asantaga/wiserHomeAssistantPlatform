@@ -41,9 +41,10 @@
     "error": {
       "invalid_hot_water_presets": "En eller flera förinställningar för varmvatten är ogiltiga.",
       "auth_failure": "Det gick inte att autentisera mot Wiser-hubben. Kontrollera den hemliga nyckeln och försök igen.",
-      "timeout_error": "Tidsgränsen överskreds vid anslutning till Wiser-hubben. Kontrollera IP-adressen och försök igen.",
-      "timeout_error_discovery": "Tidsgränsen överskreds vid anslutning till Wiser-hubben. Kontrollera att hubben fortfarande är online och försök igen.",
-      "unknown": "Okänt fel vid anslutning till Wiser-hubben. Kontrollera loggarna.",
+      "cannot_connect": "Det gick inte att ansluta till Wiser-hubben. Kontrollera adressen och porten och försök igen.",
+      "cannot_connect_discovery": "Det gick inte att ansluta till Wiser-hubben. Kontrollera att hubben är online och försök igen.",
+      "unexpected_response": "Wiser-hubben gav ett oväntat svar.",
+      "unknown": "Ett oväntat fel uppstod vid kontrollen av Wiser-hubben. Läs loggarna.",
       "invalid_https_fingerprint": "Ange 64 hexadecimala tecken, med eller utan kolon som avgränsare.",
       "verified_https_failed": "Det gick inte att ansluta med verifierad HTTPS. Kontrollera hubbens adress, port och certifikat eller fingeravtryck."
     }
@@ -348,6 +349,8 @@
       "external_room_control_conflicting_assignment": "Välj antingen externa klimatenheter eller en extern temperaturgivare för varje Wiser-rum, inte båda.",
       "invalid_tariff_currency": "Ange en valutakod med tre bokstäver, till exempel EUR eller GBP.",
       "auth_failure": "Det gick inte att autentisera mot Wiser-hubben. Kontrollera den hemliga nyckeln och försök igen.",
+      "unexpected_response": "Wiser-hubben gav ett oväntat svar.",
+      "unknown": "Ett oväntat fel uppstod vid kontrollen av Wiser-hubben. Läs loggarna.",
       "invalid_https_fingerprint": "Ange 64 hexadecimala tecken, med eller utan kolon som avgränsare.",
       "verified_https_failed": "Det gick inte att ansluta med verifierad HTTPS. Kontrollera hubbens adress, port och certifikat eller fingeravtryck."
     }
