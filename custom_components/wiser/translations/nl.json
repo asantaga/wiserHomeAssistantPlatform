@@ -41,9 +41,10 @@
     "error": {
       "invalid_hot_water_presets": "Een of meer warmwatervoorinstellingen zijn ongeldig.",
       "auth_failure": "Kan niet verifiëren met de Wiser-hub. Controleer de geheime sleutel en probeer het opnieuw.",
-      "timeout_error": "Er is een time-out opgetreden bij het verbinden met de Wiser-hub. Controleer het IP-adres en probeer het opnieuw.",
-      "timeout_error_discovery": "Er is een time-out opgetreden bij het verbinden met de Wiser-hub. Controleer of uw hub nog steeds online is en probeer het opnieuw.",
-      "unknown": "Onbekende fout bij het verbinden met de Wiser-hub. Controleer de logboeken.",
+      "cannot_connect": "Kan geen verbinding maken met de Wiser Hub. Controleer het adres en de poort en probeer het opnieuw.",
+      "cannot_connect_discovery": "Kan geen verbinding maken met de Wiser Hub. Controleer of de hub online is en probeer het opnieuw.",
+      "unexpected_response": "De Wiser Hub heeft een onverwacht antwoord teruggestuurd.",
+      "unknown": "Er is een onverwachte fout opgetreden bij het controleren van de Wiser Hub. Bekijk de logboeken.",
       "invalid_https_fingerprint": "Voer 64 hexadecimale tekens in, met of zonder dubbele punten als scheidingstekens.",
       "verified_https_failed": "Verbinding via geverifieerde HTTPS mislukt. Controleer het adres, de poort en het certificaat of de vingerafdruk van de hub."
     }
@@ -348,6 +349,8 @@
       "external_room_control_conflicting_assignment": "Kies voor elke Wiser-ruimte externe klimaatapparaten of een externe temperatuursensor, niet beide.",
       "invalid_tariff_currency": "Voer een drieletterige valutacode in, bijvoorbeeld EUR of GBP.",
       "auth_failure": "Kan niet verifiëren met de Wiser-hub. Controleer de geheime sleutel en probeer het opnieuw.",
+      "unexpected_response": "De Wiser Hub heeft een onverwacht antwoord teruggestuurd.",
+      "unknown": "Er is een onverwachte fout opgetreden bij het controleren van de Wiser Hub. Bekijk de logboeken.",
       "invalid_https_fingerprint": "Voer 64 hexadecimale tekens in, met of zonder dubbele punten als scheidingstekens.",
       "verified_https_failed": "Verbinding via geverifieerde HTTPS mislukt. Controleer het adres, de poort en het certificaat of de vingerafdruk van de hub."
     }

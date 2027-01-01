@@ -9,6 +9,7 @@ from types import ModuleType, SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, Mock, patch
 
+from aiohttp import ClientConnectionError, ClientPayloadError, InvalidURL
 import voluptuous as vol
 from awesomeversion import AwesomeVersion
 from awesomeversion.exceptions import AwesomeVersionException
@@ -199,7 +200,11 @@ class ConfigFlowCompatibilityTest(unittest.TestCase):
 class ConnectionSecurityTest(unittest.IsolatedAsyncioTestCase):
     def setUp(self):
         self.connection_error = type("WiserHubConnectionError", (Exception,), {})
+        self.auth_error = type("WiserHubAuthenticationError", (Exception,), {})
+        self.rest_error = type("WiserHubRESTError", (Exception,), {})
+        self.response_error = type("WiserHubResponseError", (Exception,), {})
         self.namespace = {
+            "_LOGGER": Mock(),
             "re": re,
             "vol": vol,
             "AwesomeVersion": AwesomeVersion,
@@ -213,11 +218,18 @@ class ConnectionSecurityTest(unittest.IsolatedAsyncioTestCase):
             "CONF_HOST": "host",
             "CONF_PORT": "port",
             "CONF_PASSWORD": "password",
+            "CONF_NAME": "name",
+            "CONF_HOSTNAME": "hostname",
             "CUSTOM_DATA_STORE": "/wiser",
+            "DATA_SCHEMA": vol.Schema({}),
             "BooleanSelector": lambda: bool,
+            "ClientConnectionError": ClientConnectionError,
+            "ClientPayloadError": ClientPayloadError,
+            "InvalidURL": InvalidURL,
             "WiserHubConnectionError": self.connection_error,
-            "WiserHubAuthenticationError": type("AuthError", (Exception,), {}),
-            "WiserHubRESTError": type("RESTError", (Exception,), {}),
+            "WiserHubAuthenticationError": self.auth_error,
+            "WiserHubRESTError": self.rest_error,
+            "WiserHubResponseError": self.response_error,
             "get_unique_id": lambda name: f"wiser-{name}",
         }
         self.client = Mock(
@@ -231,6 +243,7 @@ class ConnectionSecurityTest(unittest.IsolatedAsyncioTestCase):
             "config_flow.py",
             {
                 "_https_schema", "_validated_https_options", "validate_input",
+                "_hub_validation_errors", "async_step_user", "async_step_zeroconf_confirm",
                 "_connection_security_available", "async_step_init",
                 "async_step_connection_security",
             },
@@ -244,12 +257,13 @@ class ConnectionSecurityTest(unittest.IsolatedAsyncioTestCase):
         self.update_entry = Mock()
         self.flow = SimpleNamespace(
             config_entry=self.entry,
+            discovery_info={**self.entry.data, "name": "Wiser", "hostname": "wiser.local"},
             hass=SimpleNamespace(
                 data={},
                 config=SimpleNamespace(config_dir="/config"),
                 config_entries=SimpleNamespace(async_update_entry=self.update_entry),
             ),
-            async_create_entry=lambda **kwargs: kwargs,
+            async_create_entry=Mock(side_effect=lambda **kwargs: kwargs),
             async_show_form=lambda **kwargs: kwargs,
             async_show_menu=lambda **kwargs: kwargs,
             _opentherm=lambda: None,
@@ -318,6 +332,41 @@ class ConnectionSecurityTest(unittest.IsolatedAsyncioTestCase):
         result = await self.functions.async_step_connection_security(self.flow, wrong_pin)
         self.assertEqual(result["errors"], {"base": "verified_https_failed"})
         self.update_entry.assert_not_called()
+
+    async def test_setup_reports_why_hub_validation_failed(self):
+        read_hub_data = self.client.return_value.read_hub_data
+        incomplete_payload = self.connection_error("Incomplete response")
+        incomplete_payload.__cause__ = ClientPayloadError()
+        for step, connectivity_error in (
+            (self.functions.async_step_user, "cannot_connect"),
+            (self.functions.async_step_zeroconf_confirm, "cannot_connect_discovery"),
+            (self.functions.async_step_connection_security, "verified_https_failed"),
+        ):
+            for error, expected in (
+                (self.auth_error(), "auth_failure"),
+                (self.connection_error(self.auth_error()), "auth_failure"),
+                (self.connection_error(self.connection_error()), connectivity_error),
+                (self.connection_error(self.rest_error()), "unexpected_response"),
+                (self.connection_error(self.response_error()), "unexpected_response"),
+                (self.connection_error(incomplete_payload), "unexpected_response"),
+                (TypeError("'NoneType' object is not iterable"), "unexpected_response"),
+                (RuntimeError("Unexpected library failure"), "unknown"),
+            ):
+                with self.subTest(step=step.__name__, error=error, expected=expected):
+                    read_hub_data.side_effect = error
+                    data = dict(self.entry.data)
+                    if step == self.functions.async_step_connection_security:
+                        data["require_https"] = True
+                    result = await step(self.flow, data)
+                    self.assertEqual(result["errors"], {"base": expected})
+        self.flow.async_create_entry.assert_not_called()
+        self.update_entry.assert_not_called()
+
+    async def test_setup_rejects_an_invalid_hub_name(self):
+        self.client.return_value.system.name = None
+        result = await self.functions.async_step_user(self.flow, self.entry.data)
+        self.assertEqual(result["errors"], {"base": "unexpected_response"})
+        self.flow.async_create_entry.assert_not_called()
 
     def test_default_and_disabled_modes_use_legacy_transport(self):
         options = self.functions.https_api_options

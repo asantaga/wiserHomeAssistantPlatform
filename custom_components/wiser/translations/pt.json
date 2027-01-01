@@ -41,9 +41,10 @@
     "error": {
       "invalid_hot_water_presets": "Uma ou mais predefinições de água quente são inválidas.",
       "auth_failure": "Não foi possível autenticar no hub Wiser. Verifique a chave secreta e tente novamente.",
-      "timeout_error": "O tempo limite foi excedido ao estabelecer ligação ao hub Wiser. Verifique o endereço IP e tente novamente.",
-      "timeout_error_discovery": "O tempo limite foi excedido ao estabelecer ligação ao hub Wiser. Verifique se o hub continua online e tente novamente.",
-      "unknown": "Ocorreu um erro desconhecido ao estabelecer ligação ao hub Wiser. Consulte os registos.",
+      "cannot_connect": "Não foi possível ligar ao hub Wiser. Verifique o endereço e a porta e tente novamente.",
+      "cannot_connect_discovery": "Não foi possível ligar ao hub Wiser. Verifique se o hub está online e tente novamente.",
+      "unexpected_response": "O hub Wiser devolveu uma resposta inesperada.",
+      "unknown": "Ocorreu um erro inesperado ao verificar o hub Wiser. Consulte os registos.",
       "invalid_https_fingerprint": "Introduza 64 algarismos hexadecimais, com ou sem dois-pontos como separadores.",
       "verified_https_failed": "Não foi possível estabelecer ligação por HTTPS verificado. Verifique o endereço, a porta e o certificado ou a impressão digital do hub."
     }
@@ -348,6 +349,8 @@
       "external_room_control_conflicting_assignment": "Escolha dispositivos de climatização externos ou um sensor de temperatura externo para cada divisão Wiser, não ambos.",
       "invalid_tariff_currency": "Introduza um código de moeda de três letras, por exemplo EUR ou GBP.",
       "auth_failure": "Não foi possível autenticar no hub Wiser. Verifique a chave secreta e tente novamente.",
+      "unexpected_response": "O hub Wiser devolveu uma resposta inesperada.",
+      "unknown": "Ocorreu um erro inesperado ao verificar o hub Wiser. Consulte os registos.",
       "invalid_https_fingerprint": "Introduza 64 algarismos hexadecimais, com ou sem dois-pontos como separadores.",
       "verified_https_failed": "Não foi possível estabelecer ligação por HTTPS verificado. Verifique o endereço, a porta e o certificado ou a impressão digital do hub."
     }

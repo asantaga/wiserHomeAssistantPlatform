@@ -41,9 +41,10 @@
     "error": {
       "invalid_hot_water_presets": "En eller flere varmtvannsforhåndsinnstillinger er ugyldige.",
       "auth_failure": "Kan ikke autentisere mot Wiser-huben. Kontroller den hemmelige nøkkelen og prøv igjen.",
-      "timeout_error": "Tidsavbrudd ved tilkobling til Wiser-huben. Kontroller IP-adressen og prøv igjen.",
-      "timeout_error_discovery": "Tidsavbrudd ved tilkobling til Wiser-huben. Kontroller at huben fortsatt er tilkoblet, og prøv igjen.",
-      "unknown": "Ukjent feil ved tilkobling til Wiser-huben. Kontroller loggene.",
+      "cannot_connect": "Kunne ikke koble til Wiser-huben. Kontroller adressen og porten og prøv igjen.",
+      "cannot_connect_discovery": "Kunne ikke koble til Wiser-huben. Kontroller at huben er på nett og prøv igjen.",
+      "unexpected_response": "Wiser-huben ga et uventet svar.",
+      "unknown": "Det oppsto en uventet feil under kontroll av Wiser-huben. Sjekk loggene.",
       "invalid_https_fingerprint": "Skriv inn 64 heksadesimale sifre, med eller uten kolon som skilletegn.",
       "verified_https_failed": "Kunne ikke koble til med verifisert HTTPS. Kontroller hubens adresse, port og sertifikat eller fingeravtrykk."
     }
@@ -348,6 +349,8 @@
       "external_room_control_conflicting_assignment": "Velg enten eksterne klimaenheter eller en ekstern temperatursensor for hvert Wiser-rom, ikke begge deler.",
       "invalid_tariff_currency": "Angi en valutakode på tre bokstaver, for eksempel EUR eller GBP.",
       "auth_failure": "Kan ikke autentisere mot Wiser-huben. Kontroller den hemmelige nøkkelen og prøv igjen.",
+      "unexpected_response": "Wiser-huben ga et uventet svar.",
+      "unknown": "Det oppsto en uventet feil under kontroll av Wiser-huben. Sjekk loggene.",
       "invalid_https_fingerprint": "Skriv inn 64 heksadesimale sifre, med eller uten kolon som skilletegn.",
       "verified_https_failed": "Kunne ikke koble til med verifisert HTTPS. Kontroller hubens adresse, port og sertifikat eller fingeravtrykk."
     }

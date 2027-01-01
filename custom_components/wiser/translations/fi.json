@@ -41,9 +41,10 @@
     "error": {
       "invalid_hot_water_presets": "Yksi tai useampi käyttöveden esiasetus on virheellinen.",
       "auth_failure": "Todennus Wiser-keskittimeen epäonnistui. Tarkista salainen avain ja yritä uudelleen.",
-      "timeout_error": "Yhteys Wiser-keskittimeen aikakatkaistiin. Tarkista IP-osoite ja yritä uudelleen.",
-      "timeout_error_discovery": "Yhteys Wiser-keskittimeen aikakatkaistiin. Tarkista, että keskitin on yhä verkossa, ja yritä uudelleen.",
-      "unknown": "Tuntematon virhe yhdistettäessä Wiser-keskittimeen. Tarkista lokit.",
+      "cannot_connect": "Yhteyden muodostaminen Wiser-keskittimeen epäonnistui. Tarkista osoite ja portti ja yritä uudelleen.",
+      "cannot_connect_discovery": "Yhteyden muodostaminen Wiser-keskittimeen epäonnistui. Tarkista, että keskitin on verkossa, ja yritä uudelleen.",
+      "unexpected_response": "Wiser-keskitin palautti odottamattoman vastauksen.",
+      "unknown": "Wiser-keskittimen tarkistuksessa tapahtui odottamaton virhe. Tarkista lokit.",
       "invalid_https_fingerprint": "Anna 64 heksadesimaalimerkkiä kaksoispisteillä eroteltuina tai ilman erottimia.",
       "verified_https_failed": "Yhteyden muodostaminen varmennetulla HTTPS:llä epäonnistui. Tarkista keskittimen osoite, portti ja varmenne tai sormenjälki."
     }
@@ -348,6 +349,8 @@
       "external_room_control_conflicting_assignment": "Valitse kullekin Wiser-huoneelle joko ulkoiset ilmastointilaitteet tai ulkoinen lämpötila-anturi, ei molempia.",
       "invalid_tariff_currency": "Anna kolmikirjaiminen valuuttakoodi, esimerkiksi EUR tai GBP.",
       "auth_failure": "Todennus Wiser-keskittimeen epäonnistui. Tarkista salainen avain ja yritä uudelleen.",
+      "unexpected_response": "Wiser-keskitin palautti odottamattoman vastauksen.",
+      "unknown": "Wiser-keskittimen tarkistuksessa tapahtui odottamaton virhe. Tarkista lokit.",
       "invalid_https_fingerprint": "Anna 64 heksadesimaalimerkkiä kaksoispisteillä eroteltuina tai ilman erottimia.",
       "verified_https_failed": "Yhteyden muodostaminen varmennetulla HTTPS:llä epäonnistui. Tarkista keskittimen osoite, portti ja varmenne tai sormenjälki."
     }

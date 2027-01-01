@@ -41,9 +41,10 @@
     "error": {
       "invalid_hot_water_presets": "Egy vagy több melegvíz-előbeállítás érvénytelen.",
       "auth_failure": "Nem sikerült hitelesíteni a Wiser központnál. Ellenőrizze a titkos kulcsot, majd próbálja újra.",
-      "timeout_error": "Időtúllépés történt a Wiser központhoz való csatlakozáskor. Ellenőrizze az IP-címet, majd próbálja újra.",
-      "timeout_error_discovery": "Időtúllépés történt a Wiser központhoz való csatlakozáskor. Ellenőrizze, hogy a központ továbbra is elérhető-e, majd próbálja újra.",
-      "unknown": "Ismeretlen hiba történt a Wiser központhoz való csatlakozáskor. Ellenőrizze a naplókat.",
+      "cannot_connect": "Nem sikerült csatlakozni a Wiser központhoz. Ellenőrizd a címet és a portot, majd próbáld újra.",
+      "cannot_connect_discovery": "Nem sikerült csatlakozni a Wiser központhoz. Ellenőrizd, hogy a központ elérhető-e, majd próbáld újra.",
+      "unexpected_response": "A Wiser központ váratlan választ adott.",
+      "unknown": "Váratlan hiba történt a Wiser központ ellenőrzésekor. Nézd meg a naplókat.",
       "invalid_https_fingerprint": "Adjon meg 64 hexadecimális számjegyet kettőspontokkal vagy azok nélkül.",
       "verified_https_failed": "Nem sikerült ellenőrzött HTTPS-kapcsolatot létesíteni. Ellenőrizze a központ címét, portját és tanúsítványát vagy ujjlenyomatát."
     }
@@ -348,6 +349,8 @@
       "external_room_control_conflicting_assignment": "Minden Wiser-helyiséghez külső klímaszabályozó eszközöket vagy külső hőmérséklet-érzékelőt válasszon, ne mindkettőt.",
       "invalid_tariff_currency": "Adjon meg egy hárombetűs pénznemkódot, például EUR vagy GBP.",
       "auth_failure": "Nem sikerült hitelesíteni a Wiser központnál. Ellenőrizze a titkos kulcsot, majd próbálja újra.",
+      "unexpected_response": "A Wiser központ váratlan választ adott.",
+      "unknown": "Váratlan hiba történt a Wiser központ ellenőrzésekor. Nézd meg a naplókat.",
       "invalid_https_fingerprint": "Adjon meg 64 hexadecimális számjegyet kettőspontokkal vagy azok nélkül.",
       "verified_https_failed": "Nem sikerült ellenőrzött HTTPS-kapcsolatot létesíteni. Ellenőrizze a központ címét, portját és tanúsítványát vagy ujjlenyomatát."
     }

@@ -43,9 +43,10 @@
       "auth_failure": "Unable to authenticate with the Wiser hub. Check the secret key and try again.",
       "invalid_https_fingerprint": "Enter 64 hexadecimal digits, with or without colon separators.",
       "verified_https_failed": "Could not connect with verified HTTPS. Check the hub address, port, and certificate or fingerprint.",
-      "timeout_error": "Timed out trying to connect to the Wiser hub. Check the IP address and try again.",
-      "timeout_error_discovery": "Timed out trying to connect to the Wiser hub. Check that your hub is still online and try again.",
-      "unknown": "Unknown error connecting to the Wiser hub. Please check the logs."
+      "cannot_connect": "Could not connect to the Wiser hub. Check the address and port and try again.",
+      "cannot_connect_discovery": "Could not connect to the Wiser hub. Check that the hub is online and try again.",
+      "unexpected_response": "The Wiser hub returned an unexpected response.",
+      "unknown": "Unexpected error while checking the Wiser hub. Please check the logs."
     }
   },
   "options": {
@@ -336,6 +337,8 @@
     "error": {
       "invalid_hot_water_presets": "One or more hot-water presets are invalid.",
       "auth_failure": "Unable to authenticate with the Wiser hub. Check the configured secret key.",
+      "unexpected_response": "The Wiser hub returned an unexpected response.",
+      "unknown": "Unexpected error while checking the Wiser hub. Please check the logs.",
       "invalid_https_fingerprint": "Enter 64 hexadecimal digits, with or without colon separators.",
       "verified_https_failed": "Could not connect with verified HTTPS. Check the hub address, port, and certificate or fingerprint.",
       "external_climate_must_not_be_wiser": "Select an external climate entity. A Wiser climate entity cannot be controlled as an external device.",

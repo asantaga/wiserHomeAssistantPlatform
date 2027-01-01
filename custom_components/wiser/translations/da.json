@@ -41,9 +41,10 @@
     "error": {
       "invalid_hot_water_presets": "En eller flere varmtvandsforudindstillinger er ugyldige.",
       "auth_failure": "Godkendelse med Wiser-hubben mislykkedes. Kontrollér den hemmelige nøgle, og prøv igen.",
-      "timeout_error": "Forbindelsen til Wiser-hubben fik timeout. Kontrollér IP-adressen, og prøv igen.",
-      "timeout_error_discovery": "Forbindelsen til Wiser-hubben fik timeout. Kontrollér, at hubben stadig er online, og prøv igen.",
-      "unknown": "Ukendt fejl ved forbindelse til Wiser-hubben. Kontrollér logfilerne.",
+      "cannot_connect": "Kunne ikke oprette forbindelse til Wiser-hubben. Kontrollér adressen og porten, og prøv igen.",
+      "cannot_connect_discovery": "Kunne ikke oprette forbindelse til Wiser-hubben. Kontrollér, at hubben er online, og prøv igen.",
+      "unexpected_response": "Wiser-hubben returnerede et uventet svar.",
+      "unknown": "Der opstod en uventet fejl under kontrol af Wiser-hubben. Se loggen.",
       "invalid_https_fingerprint": "Indtast 64 hexadecimale cifre med eller uden kolon som skilletegn.",
       "verified_https_failed": "Kunne ikke oprette forbindelse med verificeret HTTPS. Kontrollér hubbens adresse, port og certifikat eller fingeraftryk."
     }
@@ -348,6 +349,8 @@
       "external_room_control_conflicting_assignment": "Vælg enten eksterne klimaenheder eller en ekstern temperatursensor til hvert Wiser-rum, ikke begge dele.",
       "invalid_tariff_currency": "Angiv en valutakode på tre bogstaver, f.eks. EUR eller GBP.",
       "auth_failure": "Godkendelse med Wiser-hubben mislykkedes. Kontrollér den hemmelige nøgle, og prøv igen.",
+      "unexpected_response": "Wiser-hubben returnerede et uventet svar.",
+      "unknown": "Der opstod en uventet fejl under kontrol af Wiser-hubben. Se loggen.",
       "invalid_https_fingerprint": "Indtast 64 hexadecimale cifre med eller uden kolon som skilletegn.",
       "verified_https_failed": "Kunne ikke oprette forbindelse med verificeret HTTPS. Kontrollér hubbens adresse, port og certifikat eller fingeraftryk."
     }
