@@ -36,6 +36,7 @@
     "abort": {
       "already_in_progress": "Der Konfigurationsablauf für Wiser Heat Hub wird bereits ausgeführt.",
       "already_configured": "Dieses Gerät ist bereits konfiguriert.",
+      "no_ipv4_address": "Für diesen Wiser-Hub wurde keine IPv4-Adresse gefunden. Stelle sicher, dass IPv4 in deinem Netzwerk aktiviert ist.",
       "not_wiser_hub": "Das erkannte Gerät ist kein Wiser Heat Hub."
     },
     "error": {

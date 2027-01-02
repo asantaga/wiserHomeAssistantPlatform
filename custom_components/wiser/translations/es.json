@@ -36,6 +36,7 @@
     "abort": {
       "already_in_progress": "La configuración del Heat Hub Wiser ya está en curso.",
       "already_configured": "Este dispositivo ya está configurado.",
+      "no_ipv4_address": "No se ha encontrado ninguna dirección IPv4 para este hub Wiser. Comprueba que IPv4 esté habilitado en tu red.",
       "not_wiser_hub": "El dispositivo descubierto no es un Heat Hub Wiser."
     },
     "error": {

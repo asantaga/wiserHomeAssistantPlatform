@@ -43,6 +43,8 @@ See the [changelog](CHANGELOG.md#v2027010) for the full list of changes since `4
 
 ## Installing
 
+Wiser hub discovery uses IPv4. Keep IPv4 enabled on the hub's network for full Wiser functionality, including software updates. [Wiser system requirements](https://productinfo.se.com/wiser_home/wiser-home-sug-uk/English/System%20User%20Guide_Wiser_Home_UK%20%28Bookmap%29_DD00620149.xml/%24/SUG_Home_Mounting-Requirements-FCAB22D4)
+
 [![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=asantaga&repository=wiserHomeAssistantPlatform&category=integration)
 
 ## Change log

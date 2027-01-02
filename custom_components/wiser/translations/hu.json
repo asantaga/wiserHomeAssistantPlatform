@@ -36,6 +36,7 @@
     "abort": {
       "already_in_progress": "A Wiser fűtési központ konfigurálása már folyamatban van.",
       "already_configured": "Ez az eszköz már konfigurálva van.",
+      "no_ipv4_address": "Nem található IPv4-cím ehhez a Wiser központhoz. Ellenőrizze, hogy az IPv4 engedélyezve van-e a hálózaton.",
       "not_wiser_hub": "A felismert eszköz nem Wiser fűtési központ."
     },
     "error": {
