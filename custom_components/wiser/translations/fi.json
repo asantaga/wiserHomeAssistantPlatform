@@ -36,6 +36,7 @@
     "abort": {
       "already_in_progress": "Wiser Heat Hubin määritys on jo käynnissä.",
       "already_configured": "Tämä laite on jo määritetty.",
+      "no_ipv4_address": "Tälle Wiser-keskittimelle ei löytynyt IPv4-osoitetta. Varmista, että IPv4 on käytössä verkossasi.",
       "not_wiser_hub": "Löydetty laite ei ole Wiser Heat Hub."
     },
     "error": {

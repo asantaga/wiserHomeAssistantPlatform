@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import ast
+from ipaddress import ip_address
 import logging
 from pathlib import Path
 from types import SimpleNamespace
@@ -755,6 +756,10 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             CONF_HOST="host",
             CONF_PORT="port",
             CONF_HOSTNAME="hostname",
+            config_entries=SimpleNamespace(
+                SOURCE_IGNORE="ignore",
+                ConfigEntryState=SimpleNamespace(SETUP_RETRY="setup_retry"),
+            ),
             ZeroconfServiceInfo=object,
         )
         functions = load_functions(
@@ -766,6 +771,8 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             data={"name": "WiserHeat05E6A6"},
             title="WiserHeat05E6A6",
             unique_id="wiser-WiserHeat05E6A6",
+            source="user",
+            state="loaded",
         )
         flow = SimpleNamespace(
             hass=SimpleNamespace(
@@ -785,6 +792,8 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             name="WiserHeat05E6A6-4._http._tcp.local.",
             type="_http._tcp.local.",
             host="192.0.2.1",
+            ip_addresses=[ip_address("192.0.2.1")],
+            addresses=["192.0.2.1"],
             port=80,
             hostname="WiserHeat05E6A6-4.local.",
         )
@@ -804,6 +813,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             CONF_HOST="host",
             CONF_PORT="port",
             CONF_HOSTNAME="hostname",
+            config_entries=SimpleNamespace(SOURCE_IGNORE="ignore"),
             ZeroconfServiceInfo=object,
         )
         functions = load_functions(
@@ -815,6 +825,7 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             data={"host": "192.168.0.17"},
             title="Drayton Wiser Integration for Home Assistant",
             unique_id="legacy-hub-id",
+            source="user",
         )
         flow = SimpleNamespace(
             hass=SimpleNamespace(
@@ -834,6 +845,8 @@ class UIOptionsTest(unittest.IsolatedAsyncioTestCase):
             name="WiserHeat05C3CC._http._tcp.local.",
             type="_http._tcp.local.",
             host="192.168.0.17",
+            ip_addresses=[ip_address("192.168.0.17")],
+            addresses=["192.168.0.17"],
             port=80,
             hostname="WiserHeat05C3CC.local.",
         )

@@ -6,6 +6,9 @@ For releases before v3.3.5, see the [Full Change Log](https://github.com/asantag
 
 ## v2027.01.1b0
 
+### Fixed
+
+- Use IPv4 for Wiser hub discovery, keep a saved IPv4 address while the hub advertises it, and recover entries that were switched to IPv6. [#891](https://github.com/asantaga/wiserHomeAssistantPlatform/issues/891)
 
 ## v2027.01.0b0
 

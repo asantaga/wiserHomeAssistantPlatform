@@ -36,6 +36,7 @@
     "abort": {
       "already_in_progress": "Konfigurationen af Wiser Heat Hub er allerede i gang.",
       "already_configured": "Denne enhed er allerede konfigureret.",
+      "no_ipv4_address": "Der blev ikke fundet en IPv4-adresse til denne Wiser-hub. Kontrollér, at IPv4 er aktiveret på dit netværk.",
       "not_wiser_hub": "Den fundne enhed er ikke en Wiser Heat Hub."
     },
     "error": {

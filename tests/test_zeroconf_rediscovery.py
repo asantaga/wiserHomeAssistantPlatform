@@ -1,5 +1,6 @@
 """Regression coverage for hub address changes advertised by Zeroconf."""
 
+from ipaddress import ip_address
 from types import SimpleNamespace
 import unittest
 from unittest.mock import AsyncMock, Mock
@@ -12,7 +13,14 @@ class ZeroconfRediscoveryTest(unittest.IsolatedAsyncioTestCase):
 
     def setUp(self):
         """Load production methods with lightweight Home Assistant doubles."""
-        namespace = {"DOMAIN": "wiser"}
+        self.setup_retry = object()
+        namespace = {
+            "DOMAIN": "wiser",
+            "config_entries": SimpleNamespace(
+                ConfigEntryState=SimpleNamespace(SETUP_RETRY=self.setup_retry),
+                SOURCE_IGNORE="ignore",
+            ),
+        }
         for key in (
             "HOST", "PORT", "HOSTNAME", "NAME", "OPTIONAL_ENTITY_SUPPORT",
             "KNOWN_CAPABILITIES", "OPENTHERM_COMMAND_RETRIES",
@@ -42,6 +50,7 @@ class ZeroconfRediscoveryTest(unittest.IsolatedAsyncioTestCase):
             async_entries=lambda _domain: self.entries,
             async_update_entry=Mock(side_effect=update_entry),
             async_reload=AsyncMock(),
+            async_schedule_reload=Mock(),
         )
         self.hass = SimpleNamespace(
             config_entries=self.manager,
@@ -49,7 +58,7 @@ class ZeroconfRediscoveryTest(unittest.IsolatedAsyncioTestCase):
         )
         self.flow = SimpleNamespace(
             hass=self.hass, context={}, discovery_info={},
-            async_set_unique_id=AsyncMock(),
+            async_set_unique_id=AsyncMock(return_value=None),
             async_abort=Mock(side_effect=lambda **kwargs: {"type": "abort", **kwargs}),
             _abort_if_unique_id_configured=Mock(),
             async_step_zeroconf_confirm=AsyncMock(return_value={"type": "form"}),
@@ -60,17 +69,22 @@ class ZeroconfRediscoveryTest(unittest.IsolatedAsyncioTestCase):
         return SimpleNamespace(
             entry_id=suffix, unique_id=f"wiser-WiserHeat{suffix}",
             title="My heating",
+            source="user", state="loaded",
             data={"name": f"WiserHeat{suffix}", "host": host, "port": 80,
                   "password": "saved-secret", "require_https": True,
                   "https_fingerprint": "saved-pin"},
             options={"scan_interval": 30, "legacy_naming": False},
         )
 
-    async def discover(self, name="WiserHeat123456", host="192.0.2.2", port=80):
+    async def discover(
+        self, name="WiserHeat123456", host="192.0.2.2", port=80, addresses=None
+    ):
         """Advertise a hub through the production discovery method."""
         return await self.functions.async_step_zeroconf(self.flow, SimpleNamespace(
             name=f"{name}._http._tcp.local.", type="_http._tcp.local.",
             hostname=f"{name}.local.", host=host, port=port,
+            ip_addresses=[ip_address(address) for address in addresses or [host]],
+            addresses=addresses or [host],
         ))
 
     async def test_changed_host_or_port_preserves_settings_and_reloads_once(self):
@@ -98,6 +112,102 @@ class ZeroconfRediscoveryTest(unittest.IsolatedAsyncioTestCase):
         self.manager.async_update_entry.assert_not_called()
         self.manager.async_reload.assert_not_awaited()
 
+    async def test_dual_stack_discovery_keeps_advertised_ipv4(self):
+        """A saved IPv4 address wins regardless of the order of the A and AAAA records."""
+        saved_host = self.entry.data["host"]
+        for addresses in (
+            ["fd00::1", "192.0.2.2", saved_host],
+            ["192.0.2.2", "fd00::1", saved_host],
+        ):
+            with self.subTest(addresses=addresses):
+                await self.discover(host=addresses[0], addresses=addresses)
+
+        self.assertEqual(self.entry.data["host"], saved_host)
+        self.manager.async_update_entry.assert_not_called()
+        self.manager.async_reload.assert_not_awaited()
+        self.manager.async_schedule_reload.assert_not_called()
+
+    async def test_discovery_without_usable_ipv4_preserves_existing_endpoint(self):
+        original = dict(self.entry.data)
+        for addresses in (["fd00::1"], ["fd00::1", "169.254.1.2", "0.0.0.0"]):
+            with self.subTest(addresses=addresses):
+                result = await self.discover(host="fd00::1", port=8080, addresses=addresses)
+                self.assertEqual(result, {"type": "abort", "reason": "already_configured"})
+
+        self.assertEqual(self.entry.data, original)
+        self.manager.async_update_entry.assert_not_called()
+        self.manager.async_schedule_reload.assert_not_called()
+
+    async def test_dual_stack_discovery_updates_changed_ipv4_address(self):
+        await self.discover(host="fd00::1", addresses=["fd00::1", "192.0.2.2"])
+
+        self.assertEqual(self.entry.data["host"], "192.0.2.2")
+        self.manager.async_update_entry.assert_called_once()
+        await self.listener.async_handle_entry_update(self.hass, self.entry)
+        self.manager.async_reload.assert_awaited_once_with(self.entry.entry_id)
+        self.manager.async_schedule_reload.assert_not_called()
+
+    async def test_missing_advertised_port_preserves_saved_port(self):
+        self.entry.data["port"] = 8080
+
+        await self.discover(host="192.0.2.2", port=None)
+
+        self.assertEqual(self.entry.data["host"], "192.0.2.2")
+        self.assertEqual(self.entry.data["port"], 8080)
+
+    async def test_ignored_hub_stays_ignored(self):
+        self.entries.clear()
+        self.entry.source = "ignore"
+        self.flow.async_set_unique_id.return_value = self.entry
+
+        result = await self.discover()
+
+        self.assertEqual(result, {"type": "abort", "reason": "already_configured"})
+        self.manager.async_update_entry.assert_not_called()
+        self.flow.async_step_zeroconf_confirm.assert_not_awaited()
+
+    async def test_retrying_entry_recovers_from_saved_ipv6_address(self):
+        self.entry.data["host"] = "fd00::1"
+        self.entry.state = self.setup_retry
+        self.hass.data["wiser"].clear()
+        original = dict(self.entry.data)
+
+        for _ in range(2):
+            await self.discover(host="fd00::1", addresses=["fd00::1", "192.0.2.2"])
+
+        self.assertEqual(self.entry.data, original | {"host": "192.0.2.2"})
+        self.manager.async_update_entry.assert_called_once()
+        self.manager.async_schedule_reload.assert_called_once_with(self.entry.entry_id)
+
+    async def test_unique_id_fallback_uses_same_address_selection(self):
+        self.entries.clear()
+        self.flow.async_set_unique_id.return_value = self.entry
+
+        result = await self.discover(host="fd00::1")
+        self.assertEqual(result, {"type": "abort", "reason": "already_configured"})
+        self.manager.async_update_entry.assert_not_called()
+
+        await self.discover(host="fd00::1", addresses=["fd00::1", "192.0.2.2"])
+        self.assertEqual(self.entry.data["host"], "192.0.2.2")
+        self.manager.async_update_entry.assert_called_once()
+        self.flow._abort_if_unique_id_configured.assert_not_called()
+
+    async def test_new_hub_discovery_prefills_advertised_ipv4(self):
+        result = await self.discover(
+            name="WiserHeatABCDEF", host="fd00::1", addresses=["fd00::1", "192.0.2.2"]
+        )
+
+        self.assertEqual(result, {"type": "form"})
+        self.assertEqual(self.flow.discovery_info["host"], "192.0.2.2")
+        self.manager.async_update_entry.assert_not_called()
+
+    async def test_new_hub_discovery_requires_ipv4(self):
+        result = await self.discover(name="WiserHeatABCDEF", host="fd00::1")
+
+        self.assertEqual(result, {"type": "abort", "reason": "no_ipv4_address"})
+        self.flow.async_step_zeroconf_confirm.assert_not_awaited()
+        self.manager.async_update_entry.assert_not_called()
+
     async def test_stable_identity_wins_over_another_hubs_old_address(self):
         """DHCP reassignment must not overwrite a different hub's entry."""
         other = self.make_entry("ABCDEF", "192.0.2.2")
@@ -123,7 +233,10 @@ class ZeroconfRediscoveryTest(unittest.IsolatedAsyncioTestCase):
         """Older entries still match by address and retain their credentials."""
         self.entry.unique_id = None
         self.entry.data.pop("name")
-        await self.discover(host="192.0.2.1", port=8080)
+        await self.discover(
+            host="fd00::1", port=8080, addresses=["fd00::1", "192.0.2.1"]
+        )
+        self.assertEqual(self.entry.data["host"], "192.0.2.1")
         self.assertEqual(self.entry.data["port"], 8080)
         self.assertEqual(self.entry.data["password"], "saved-secret")
         self.flow.async_step_zeroconf_confirm.assert_not_awaited()

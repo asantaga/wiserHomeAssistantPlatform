@@ -36,6 +36,7 @@
     "abort": {
       "already_in_progress": "La configuration de la box Wiser est déjà en cours.",
       "already_configured": "Cet équipement est déjà configuré.",
+      "no_ipv4_address": "Aucune adresse IPv4 n’a été trouvée pour cette passerelle Wiser. Vérifiez qu’IPv4 est activé sur votre réseau.",
       "not_wiser_hub": "L’appareil détecté n’est pas une passerelle Wiser."
     },
     "error": {

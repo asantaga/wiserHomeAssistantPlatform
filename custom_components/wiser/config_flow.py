@@ -6,6 +6,7 @@ https://github.com/asantaga/wiserHomeAssistantPlatform
 """
 
 import logging
+from collections.abc import Iterable
 from typing import Any
 
 from aiohttp import ClientConnectionError, ClientPayloadError, InvalidURL
@@ -396,16 +397,13 @@ def get_unique_id(wiser_id: str):
 def _configured_hub_entry(
     hass: HomeAssistant,
     discovered_name: str,
-    host: str | None = None,
-    hostname: str | None = None,
+    addresses: Iterable[str] = (),
 ):
     """Return an existing entry matching a discovered Wiser hub."""
     discovered_folded = discovered_name.casefold()
     unique_id_prefix = f"{DOMAIN}-"
     discovered_addresses = {
-        str(value).casefold().rstrip(".")
-        for value in (host, hostname)
-        if value
+        address.casefold().rstrip(".") for address in addresses if address
     }
 
     legacy_entries = []
@@ -513,48 +511,52 @@ class WiserFlowHandler(config_entries.ConfigFlow, domain=DOMAIN):
         """Handle zeroconf discovery."""
         if not discovery_info.name.startswith("WiserHeat"):
             return self.async_abort(reason="not_wiser_hub")
-        host = discovery_info.host
         port = discovery_info.port
         zctype = discovery_info.type
         discovered_name = discovery_info.name.replace(f".{zctype}", "")
         discovered_hostname = discovery_info.hostname.replace(".local.", ".local")
+        ipv4_hosts = [
+            str(address)
+            for address in discovery_info.ip_addresses
+            if address.version == 4
+            and not address.is_link_local
+            and not address.is_unspecified
+        ]
         configured_entry = _configured_hub_entry(
             self.hass,
             discovered_name,
-            host,
-            discovered_hostname,
+            (*discovery_info.addresses, discovered_hostname),
         )
-        if configured_entry is not None:
-            await self.async_set_unique_id(
-                configured_entry.unique_id or get_unique_id(discovered_name)
-            )
-            if (
-                configured_entry.data.get(CONF_HOST) != host
-                or configured_entry.data.get(CONF_PORT) != port
-            ):
-                # The entry update listener reloads changed connection data.
-                self.hass.config_entries.async_update_entry(
-                    configured_entry,
-                    data={**configured_entry.data, CONF_HOST: host, CONF_PORT: port},
-                )
+        unique_id = configured_entry.unique_id if configured_entry is not None else None
+        entry_by_id = await self.async_set_unique_id(
+            unique_id or get_unique_id(discovered_name)
+        )
+        entry = configured_entry if configured_entry is not None else entry_by_id
+        if entry is not None:
+            if ipv4_hosts and entry.source != config_entries.SOURCE_IGNORE:
+                data = dict(entry.data)
+                if data.get(CONF_HOST) not in ipv4_hosts:
+                    data[CONF_HOST] = ipv4_hosts[0]
+                if port is not None and port != data.get(CONF_PORT, 80):
+                    data[CONF_PORT] = port
+                if data != entry.data:
+                    self.hass.config_entries.async_update_entry(entry, data=data)
+                    if entry.state is config_entries.ConfigEntryState.SETUP_RETRY:
+                        # Setup has not registered the update listener yet.
+                        self.hass.config_entries.async_schedule_reload(entry.entry_id)
             return self.async_abort(reason="already_configured")
 
-        name = discovered_name
+        if not ipv4_hosts:
+            return self.async_abort(reason="no_ipv4_address")
 
-        await self.async_set_unique_id(get_unique_id(name))
-        self._abort_if_unique_id_configured(
-            updates={CONF_HOST: host, CONF_PORT: port},
-            reload_on_update=False,
-        )
-
-        self.context.update({"title_placeholders": {"name": name}})
+        self.context.update({"title_placeholders": {"name": discovered_name}})
 
         self.discovery_info.update(
             {
-                CONF_HOST: host,
-                CONF_PORT: port,
+                CONF_HOST: ipv4_hosts[0],
+                CONF_PORT: port if port is not None else 80,
                 CONF_HOSTNAME: discovered_hostname,
-                CONF_NAME: name,
+                CONF_NAME: discovered_name,
             }
         )
         return await self.async_step_zeroconf_confirm()
